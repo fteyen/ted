@@ -235,18 +235,10 @@ const mahnText=m=>!m?"nicht gemahnt":m.auto?"automatisch gemahnt, "+zeigNote(m.n
 const mahnKnopf=(g,sid)=>{const m=mahnung(g,sid);return m?.auto?"":kn("mahnen",m?"Mahnung zurücknehmen":"Mahnen",{g,sid})};
 function vOffen(){
   if(!S.gruppen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
-  const g=ui.g, teil=["mahn","abg"].includes(ui.ot)?ui.ot:"haken";
-  const oben=gruppenWahl(q=>{const n=teil==="haken"?offeneE(q).length:teil==="abg"?fehltNoch(q).length:0;return n?` (${n})`:""})+`<select data-c="ot" class="breit" aria-label="Übersicht">${[["haken","Material und Verspätung"],["abg","Nicht abgegeben"],["mahn","Versetzung"]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
+  const g=ui.g, teil=ui.ot==="mahn"?"mahn":"abg";
+  const oben=gruppenWahl(q=>{const n=teil==="abg"?fehltNoch(q).length:0;return n?` (${n})`:""})+`<select data-c="ot" class="breit" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["mahn","Versetzung"]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
   if(teil==="abg") return bau(oben+zeitWahl(),vAbgaben(g));
-  return teil==="haken"?bau(oben+zeitWahl()+`<select data-c="oAlle" aria-label="Erledigte anzeigen">${opt("","Nur offene",ui.oAlle||"")}${opt("1","Auch erledigte",ui.oAlle)}</select>`,vHaken(g))
-  :bau(oben+`<select data-c="mf" aria-label="Schüler filtern">${[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]].map(([k,t])=>opt(k,t,ui.mf||"alle")).join("")}</select>`,vMahn(g));
-}
-function vHaken(g){
-  const z=S.zeitraeume.find(z=>z.id===ui.lz), E=S.e.filter(e=>e.g===g&&ABHAKEN.includes(e.a)&&(!z||(e.d>=z.von&&e.d<=z.bis))).sort((a,b)=>a.d<b.d?-1:1);
-  const zeige=E.filter(e=>ui.oAlle||!e.erl), Z=sch(g).filter(s=>zeige.some(e=>e.s===s.id));
-  const feld=(s,a)=>`<td class="l"><div class="haken">${zeige.filter(e=>e.s===s.id&&e.a===a).map(e=>kn("erledigt",(e.erl?"✓ ":"")+kurzDatum(e.d),{i:e.i},"vs erl "+(e.erl?"":farbe(a)),e.erl)).join("")}</div></td>`;
-  return `  ${Z.length?`<table><thead><tr><th>Name${klein(E.filter(e=>!e.erl).length+" offen · "+E.filter(e=>e.erl).length+" erledigt")}</th><th class="l">Verspätet</th><th class="l">Material fehlt</th><th></th></tr></thead><tbody>${Z.map(s=>{const o=zeige.filter(e=>e.s===s.id&&!e.erl);return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td>${feld(s,"ve")}${feld(s,"ma")}<td>${o.length?kn("alleErl","Alle erledigt",{ids:o.map(e=>e.i).join()},"vs"):""}</td></tr>`}).join("")}</tbody></table>`:"<p>Hier ist nichts offen.</p>"}
-  <p class="leise">Tippe ein Datum an, wenn es erledigt ist, z. B. weil die Eltern informiert sind.</p>`;
+  return bau(oben+`<select data-c="mf" aria-label="Schüler filtern">${[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]].map(([k,t])=>opt(k,t,ui.mf||"alle")).join("")}</select>`,vMahn(g));
 }
 /* je Schüler alles, was noch fehlt; rot = Frist vorbei */
 function vAbgaben(g){

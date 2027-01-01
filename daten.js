@@ -50,10 +50,10 @@ const DEMO_REIHEN = {
 function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function leererStand(){
-  return abschnitte({version:7, thema:"hell", drehen:false,
+  return abschnitte({version:8, thema:"hell", drehen:false,
     jahr:{von:"2026-09-02",bis:"2027-07-16"},
     zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
-    eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"",zg10:"2027-07-02"}, zeitraeume:[],
+    eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
     zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
@@ -108,6 +108,7 @@ function erneuern(s){
   /* sonst = Mittagspause, Aufsicht usw. im Wochenplan, nStd = Stunden je Tag */
   s.sonst??=[]; s.spaeter??=[]; s.nStd??=Math.max(6,...s.plan.map(p=>p.std));
   if(s.version===6){const j=s.jahr.von.startsWith("2026"),e=s.eck;if(j){e.ne2||="2027-07-05";e.zk2||="2027-07-09"}s.eck={ne10:j?"2027-06-25":"",zk10:"",zg10:j?"2027-07-02":"",...e};s.version=7}
+  if(s.version===7){if(s.jahr.von.startsWith("2026"))s.eck.zk10||="2027-06-29";s.version=8}
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
   s.mahn??={}; s.fest??={}; s.endn??=3;
   return s;

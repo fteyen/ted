@@ -238,9 +238,8 @@ const fehltNoch=(g,von="0000",bis="9999")=>leistungen(g,von,bis).filter(l=>l.d<=
 function offen(l,f){return sch(l.g).filter(s=>l.noten[s.id]&&l.noten[s.id]!=="n.v."&&!l[f][s.id])}
 
 /* ---------- Abhaken und Mahnen ---------- */
-/* Verspätungen und fehlendes Material lassen sich erledigen (e.erl = Datum), sie zählen weiter zur Bilanz */
+/* Verspätungen und fehlendes Material lassen sich beim Schüler erledigen (e.erl = Datum), sie zählen weiter zur Bilanz */
 const ABHAKEN=["ve","ma"];
-const offeneE=(g,sid)=>S.e.filter(e=>e.g===g&&ABHAKEN.includes(e.a)&&!e.erl&&(!sid||e.s===sid));
 const mangel=n=>WERT[n]>4.5;
 /* gemahnt ist, wer im 1. Halbjahr eine 5 oder 6 auf dem Zeugnis hatte oder von Hand gemahnt wurde */
 function mahnung(g,sid){
