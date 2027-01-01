@@ -120,8 +120,18 @@ function histSeite(){
   const N={}; for(const n of S.notiz) if(n.a==="t"&&schueler(n.s)) (N[n.r]??=[]).push(n);
   const L=termine(t.g).filter(q=>S.std[q.key]?.notiz||S.std[q.key]?.ha||N[q.key]).filter(q=>!ui.hr||q.r===t.r).reverse();
   return `<div class="decke dunkler" data-a="histZu"></div><aside class="seite" role="dialog" aria-label="Alle Stunden"><div class="zeile"><h1>${esc(gName(t.g))}, alle Stunden</h1><span class="lueck"></span>${kn("histZu","Schließen")}</div>
+  <div class="zeile">${kn("histNeu","+ Neue Notiz",{},"haupt")}<span class="leise">für ${langDatum(t.d)}</span></div>
   <div class="zeile"><input id="hsuche" data-k="hsuche" type="search" value="${esc(ui.hs||"")}" placeholder="Suchen" aria-label="Stunden durchsuchen">${t.r?kn("histReihe","Nur diese Reihe",{},"",!!ui.hr):""}</div>
   ${L.map(q=>{const i=S.std[q.key]||{};return `<div class="stk${q===t?" jetzt":""}"><div><button class="lk" data-a="stunde" data-key="${q.key}" title="Stunde öffnen"><b>${langDatum(q.d).slice(0,9)}</b></button><span class="leise">${q===t?"diese Stunde · ":""}${q.aus?"Ausfall":reiheText(q)}</span></div>${i.notiz?`<p>${esc(i.notiz)}</p>`:""}${i.ha?`<p><span class="leise">Hausaufgabe:</span> ${esc(i.ha)}</p>`:""}${(N[q.key]||[]).map(n=>`<p><span class="leise">${esc(schueler(n.s).vor+" "+schueler(n.s).nach)}:</span> ${esc(n.x)}</p>`).join("")}</div>`}).join("")}<p class="leise" id="hleer"${L.length?" hidden":""}>${L.length?"Keine Stunde gefunden.":"Noch nichts notiert."}</p></aside>`;
+}
+/* neue Notiz aus der Historie: für die ganze Klasse (Notiz zur Stunde) oder für einen Schüler */
+function histNotiz(){
+  const q=ui.nz, t=terminAus(q.r);
+  return `<div class="decke dunkler ganz" data-a="nzOk"></div><div class="fenster ganz" role="dialog" aria-label="Neue Notiz"><h2>Neue Notiz</h2>
+  <div class="zeile"><b>${esc(gName(q.g))}</b><span class="leise">${langDatum(t.d)}, ${t.std}. Stunde</span></div>
+  <div class="zeile"><label>Für <select id="nzf" aria-label="Für wen">${opt("","Ganze Klasse","")}${sch(q.g).map(s=>opt(s.id,s.nach+", "+s.vor,"")).join("")}</select></label></div>
+  <textarea id="nzx" data-k="nzx" rows="4" aria-label="Notiz"></textarea>
+  <div class="zeile" style="margin:12px 0 0"><span class="lueck"></span>${kn("nzZu","Abbrechen")}${kn("nzOk","Speichern",{},"haupt")}</div></div>`;
 }
 function histFiltern(){
   const e=$("#hsuche"); if(!e) return; ui.hs=e.value; const w=e.value.toLowerCase().split(/\s+/).filter(Boolean), K=$$(".stk"); let n=0;
@@ -202,6 +212,7 @@ function notizKnopf(a,r,sid,g,wort=""){
   return `<button data-a="notiz" data-t="${a}" data-r="${esc(r)}" data-s="${sid}" data-g="${g}" class="nz${n?" da":""}${wort?" wort":""}" title="${esc(n?.x||"Notiz")}" aria-label="Notiz${sid?" zu "+esc(schueler(sid).vor):""}${n?", vorhanden":""}">${bild("notiz")}${wort}</button>`;
 }
 function notizFenster(){
+  if(ui.nz.a==="neu") return histNotiz();
   const q=ui.nz, fest=q.a==="f", s=schueler(q.s), z=notizZu({...q,d:heute()}), G=s&&q.a==="s"?S.gruppen.filter(g=>sch(g.id).includes(s)):[];
   return `<div class="decke dunkler ganz" data-a="nzOk"></div><div class="fenster ganz" role="dialog" aria-label="Notiz"><h2>${s?esc(s.vor+" "+s.nach):"Notiz"}</h2>
   <div class="zeile">${fest?`<label>Kürzel <input id="nzk" maxlength="3" value="${esc(q.k||"")}" style="width:76px;text-transform:uppercase" aria-label="Kürzel"></label><span class="leise">Steht hinter dem Namen, ohne Kürzel ein „!“.</span>`:q.a==="s"?`<label>Fach <select id="nzg" aria-label="Fach">${opt("","Allgemein",q.g)}${G.map(g=>opt(g.id,g.fach,q.g)).join("")}</select></label>`:`<b>${esc(z.zu)}</b><span class="leise">${esc([z.fach,q.a==="t"?langDatum(z.d)+", "+z.wo:""].filter(Boolean).join(" · "))}</span>`}</div>

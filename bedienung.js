@@ -55,7 +55,7 @@ function zeichne(oben){
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -181,7 +181,12 @@ const A={
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
   stand:d=>{const t=STAENDIG.find(x=>x[0]===d.k)[1],da=n=>n.a==="f"&&n.s===d.sid&&n.k===d.k&&n.x===t,war=S.notiz.some(da);aendern(()=>{if(war)S.notiz=S.notiz.filter(n=>!da(n));else S.notiz.push({i:S.nr++,a:"f",s:d.sid,g:"",r:"",d:heute(),k:d.k,x:t})},schueler(d.sid).vor+": "+t+(war?" entfernt.":" eingetragen."));zeichne()},
   nzZu:()=>{ui.nz=null;zeichne()},
-  nzOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,k=$("#nzk")?.value.trim().toUpperCase(),alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
+  histNeu:()=>{ui.nz={a:"neu",r:ui.key,g:ui.key.split("|")[0]};notizAuf()},
+  /* Vorhandenes bleibt stehen, die neue Notiz kommt dahinter */
+  histOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),s=$("#nzf").value;ui.nz=null;
+    if(x) aendern(()=>{if(s){const n=notizAn("t",q.r,s);if(n)n.x+=" · "+x;else S.notiz.push({i:S.nr++,a:"t",s,g:q.g,r:q.r,d:heute(),x})}else{const i=S.std[q.r]??={};i.notiz=[i.notiz,x.replace(/\s*\n\s*/g," · ")].filter(Boolean).join(" · ")}},"Notiz gespeichert.");
+    ui.hs="";zeichne()},
+  nzOk:()=>{if(ui.nz.a==="neu")return A.histOk();const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,k=$("#nzk")?.value.trim().toUpperCase(),alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
     if(alt?alt.x!==x||alt.g!==g||alt.k!==k:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x,...(q.a==="f"?{k}:{})});else if(x)Object.assign(alt,{x,g},q.a==="f"?{k}:{});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
     zeichne()},
   nzWeg:d=>{ui.nz=null;aendern(()=>{S.notiz=S.notiz.filter(n=>n.i!=d.i)},"Notiz gelöscht.");zeichne()},
