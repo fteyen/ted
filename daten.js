@@ -187,6 +187,9 @@ function beispielStand(){
   const t=termine("10a-M").filter(t=>t.d<=HEUTE).pop();
   const p={id:"p"+S.nr++,kl:"10a",name:"Gruppenarbeit "+kurzDatum(t.d),ab:"",...vorlage("g4",mische(klasse("10a").schueler.map(s=>s.id),z))};
   S.plaene.push(p); S.std[t.key]={plan:p.id,notiz:"Gruppenarbeit: Brücken modellieren"};
+  /* Hausaufgaben in jeder zweiten Stunde und in der letzten vor heute */
+  for(const g of S.gruppen){const A=g.fach.startsWith("Mathe")?["Buch S. 84 Nr. 3 und 5","Arbeitsblatt fertig rechnen","Buch S. 91 Nr. 2 a bis d","Lernplan Aufgabe 4"]:["Buch S. 42 lesen, Nr. 2","Zeitungsartikel mitbringen","Stichworte zum Kurzvortrag"];
+    termine(g.id).filter(t=>t.d<=HEUTE).reverse().forEach((t,i)=>{if(i%2===0)(S.std[t.key]??={}).ha=A[(i/2)%A.length]})}
   neuRechnen();
   /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
   const b=S.zeitraeume.find(z=>z.id==="z1");

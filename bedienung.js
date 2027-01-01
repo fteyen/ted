@@ -138,6 +138,12 @@ const A={
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
   lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
+  zurReihe:d=>{geheZu("reihen");ui.g=d.g;ui.rneu=null;ui.rw=d.id;zeichne(1)},
+  zuNote:d=>{A.abschnitt(d);ui.filter="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
+  zuAnlass:d=>{const n=S.notiz.find(n=>n.i==d.i);if(!n)return;if(n.a==="l")return A.lstAuf({id:n.r});if(n.a==="z"){const [z,g]=n.r.split("@");return A.zuNote({z,g,sid:n.s})}A.stunde({key:n.r,m:"sitz"});ui.pop=n.s;zeichne()},
+  /* die Striche sind schmal: mit dem Finger gilt der nächste Strich mit Eintrag, mit der Maus genau der getroffene */
+  verl:(d,el,ev)=>{const maus=ev?.pointerType==="mouse"&&ev.target.closest("i"),L=[...el.querySelectorAll("i[data-e]")],weg=i=>{const r=i.getBoundingClientRect();return Math.abs(r.left+r.width/2-ev.clientX)};
+    const i=maus||(ev?.detail?L.reduce((a,b)=>weg(b)<weg(a)?b:a):L.at(-1));if(!i)return;const mit="e" in i.dataset;A.stunde({key:i.dataset.key,m:"sitz"});if(mit){ui.werk="";ui.pop=d.sid;zeichne()}},
   lstAuf:d=>{const l=S.lst.find(l=>l.id===d.id);if(!l)return;geheZu("schrift");ui.g=l.g;ui.lz="";ui.sf="";ui.lst=l.id;zeichne(1)},
   zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
   zaehlt:d=>{aendern(()=>{S.zaehlt[d.art]=S.zaehlt[d.art]?0:1});zeichne()},
@@ -281,6 +287,7 @@ const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.s
 const nachName=(a,b)=>(a.nach+a.vor).localeCompare(b.nach+b.vor,"de");
 
 const C={
+  stundenHa:el=>{aendern(()=>{const i=S.std[ui.key]??={},x=el.value.trim();if(x)i.ha=x;else delete i.ha});return 1},
   stundenNotiz:(el)=>{aendern(()=>{(S.std[ui.key]??={}).notiz=el.value});return 1},
   planWahl:el=>{const t=terminAus(ui.key);aendern(()=>{const i=S.std[t.key]??={};if(standardPlan(t)?.id===el.value)delete i.plan;else i.plan=el.value},"Sitzplan für diese Stunde gewechselt.")},
   mahnDatum:el=>{if(el.value)aendern(()=>{S.mahn[el.dataset.g+"|"+el.dataset.sid]=el.value})},

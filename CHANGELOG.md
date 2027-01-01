@@ -8,6 +8,8 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Rote Zahl an „Offenes“: so viele Schüler sind noch zu mahnen. Eine Woche vor dem Termin nennt Benoten ihre Namen.
 - Der Name einer Arbeit in Benoten und Einträge führt zu Schriftliches.
 - Knöpfe und Auswahlfelder der Kopfzeile bleiben beim Wechsel an ihrem Platz.
+- Hausaufgaben: bei der Stunde eintragen, in der nächsten stehen sie neben dem Pult und über der Liste. Eine fehlende Hausaufgabe bezieht sich auf die letzte.
+- Sprünge: Endnote und Notiz auf der Schülerseite, Strich im Verlauf, Name der Reihe im Sitzplan.
 
 ## 27.blaise
 - Stundenplan, Sitzplan, Einträge und Benoten haben je eine eigene Farbe, mit leicht gefärbtem Hintergrund.

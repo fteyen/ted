@@ -272,3 +272,11 @@ tr.ziel>td{background:var(--frei)}
 .feld{scrollbar-gutter:stable}
 .lk.lk{height:auto;min-height:36px;min-width:0;padding:0 2px;margin:0;background:transparent;box-shadow:none;color:inherit;font:inherit;line-height:1.25;white-space:normal;text-align:center;text-decoration:underline;text-underline-offset:3px}@media(hover:hover){.lk.lk:hover{background:var(--hov)}}
 @media(max-width:1150px){.oben .gruppen button{padding:0 7px}}
+/* Hausaufgaben */
+.haz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;margin:0 0 8px}.haz.mitp{grid-template-columns:minmax(0,1fr) 200px minmax(0,1fr);margin:7px 0}.haz .pult{margin:0;width:auto}
+.haz label{display:flex;align-items:center;gap:8px;min-width:0}.haz label b{font-size:14px;line-height:1.2;flex:none}.haz input{flex:1;min-width:0;width:0}
+.hah{height:44px;padding:0 10px;flex-direction:column;align-items:stretch;gap:0;text-align:left;min-width:0;line-height:1.25}.hah b{font-size:14px}.hah span{overflow:hidden;text-overflow:ellipsis}
+.hap{margin:-4px 0 10px}@media(max-width:600px){.haz{min-width:640px}}
+/* Sprünge: Name der Reihe, Strich im Verlauf, Endnote */
+.oben .rlk{flex:0 1 auto;border:0;color:var(--tx2);justify-content:flex-start}.rlk span{overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-underline-offset:3px}
+.verl{align-items:center}.verl i{height:22px}button.verl.verl{height:44px;padding:0;background:transparent;box-shadow:none;justify-content:flex-start}.lk.nl{min-width:44px}

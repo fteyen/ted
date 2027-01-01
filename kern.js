@@ -168,6 +168,15 @@ function vervollstaendige(p,kl){
   return q;
 }
 
+/* ---------- Hausaufgaben ---------- */
+/* S.std[key].ha = Text, steht bei der Stunde, in der sie aufgegeben wurde. Ausgefallene Stunden zählen nicht. */
+const haText=t=>!t.aus&&S.std[t.key]?.ha||"";
+/* aus der vorigen Stunde, also zu heute */
+function haHeute(t){const v=termine(t.g).slice(0,termine(t.g).indexOf(t)).findLast(q=>!q.aus);return v&&haText(v)?v:null}
+/* die letzte überhaupt: auf sie bezieht sich eine fehlende Hausaufgabe */
+function haLetzte(t){return t?termine(t.g).slice(0,termine(t.g).indexOf(t)).findLast(haText)||null:null}
+const haVon=e=>haLetzte(terminAus(e.g+"|"+e.d+"|"+e.t));
+
 /* ---------- Einträge ---------- */
 function eintrag(t,sid,a){return S.e.find(e=>e.s===sid&&e.g===t.g&&e.d===t.d&&e.t===t.std&&e.a===a)}
 function stundenEintraege(t){return S.e.filter(e=>e.g===t.g&&e.d===t.d&&e.t===t.std)}
