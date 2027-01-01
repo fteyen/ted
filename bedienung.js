@@ -3,7 +3,8 @@
 const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOffen,reihen:vReihen,kind:vKind,einst:vEinst};
 function zeichne(oben){
   const f=document.activeElement?.dataset?.k, y=$(".feld")?.scrollTop||0;
-  document.documentElement.dataset.thema=S.thema;
+  const d=document.documentElement;
+  if(d.dataset.thema!==S.thema||d.dataset.farbe!==S.farbe){Object.assign(d.dataset,{thema:S.thema,farbe:S.farbe});$("meta[name=theme-color]").content=getComputedStyle(d).getPropertyValue("--schiene").trim()}
   if(S.gruppen.length&&!gruppe(ui.g)) ui.g=S.gruppen[0].id;
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
@@ -166,8 +167,9 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
-  thema:d=>{S.thema=d.t;speichern();zeichne()}
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  thema:d=>{S.thema=d.t;speichern();zeichne()},
+  farbe:d=>{S.farbe=d.f;speichern();zeichne()}
 };
 function notizAuf(){zeichne();const t=$("#nzx");t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};

@@ -446,6 +446,7 @@ function vEinst(){
     <div class="zeile"><label>Markieren ab ${f("marke",1,20)} Einträgen</label><span class="leise">gilt für Verspätet, Stört, Unaufmerksam und Material, im Thema oder Zeitraum</span></div>
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }
-  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span></div>`;
+  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span>
+    <div class="zeile" style="margin:14px 0 0"><span class="lab">Farbe</span>${[["","Standard"],["blau","Tiefes Blau"],["sand","Warmer Sand"],["flieder","Helles Flieder"],["gruen","Zartes Grün"]].map(([f,n])=>kn("farbe",`<span class="probe" data-farbe="${f}" data-thema="${S.thema}"${f?"":` style="${S.thema==="dunkel"?"--schiene:#070b13;--akt:#3b6ae0;--bg:#11161f":"--schiene:#0f1b33;--akt:#0a3cc2;--bg:#e4e7ec"}"`}><i></i><i></i><i></i></span>${n}`,{f},"",S.farbe===f)).join("")}</div></div>`;
   return bau(oben,x);
 }

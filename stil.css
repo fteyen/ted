@@ -4,6 +4,15 @@
 --schiene:#0f1b33;--schieneT:#fff;--schieneH:#2b3c63;--los:#0b7a34;--losT:#fff;--sch:0 12px 32px rgba(20,40,80,.30),0 2px 6px rgba(20,40,80,.30);--h:48px;--h2:44px;--links:92px;--ft:Aptos,"Segoe UI",Roboto,system-ui,sans-serif}
 [data-thema=dunkel]{--bg:#11161f;--fl:#1d2430;--fl2:#2a3343;--tx:#f2f5fa;--tx2:#b9c4d6;--li:#8492aa;--li2:#3d4a60;--rand:#8492aa;--blau:#9dbdff;--hov:#3a4c75;--akt:#3b6ae0;--aktT:#fff;
 --gr:#8be0a8;--gr2:#1d4a31;--gr3:#2f7a50;--ro:#ffa3a3;--ro2:#5a2229;--ro3:#97363f;--ge:#ffe08a;--ge2:#54430f;--ge3:#7d6310;--mr:#2f5bd0;--pr:#93369a;--xr:#1c7a69;--frei:#333d4f;--schiene:#070b13;--schieneH:#2a3343;--sch:0 12px 32px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.6)}
+/* Farben zur Wahl, je hell und dunkel. Grün, Rot und Gelb der Einträge bleiben überall gleich. */
+[data-farbe=blau][data-thema=hell]{--bg:#e3e9f1;--fl:#ffffff;--fl2:#edf2f8;--tx:#0b1626;--tx2:#3a4a61;--li:#54657e;--li2:#bfcbdb;--blau:#12356b;--hov:#d3e0f3;--akt:#12356b;--frei:#c8d4e4;--schiene:#0a1f44;--schieneH:#1f3b6d;--mr:#1b4f9c;--pr:#8a1a8c;--rand:#54657e}
+[data-farbe=blau][data-thema=dunkel]{--bg:#0a1424;--fl:#13223a;--fl2:#1e3150;--tx:#f1f5fb;--tx2:#b3c3da;--li:#7e93b3;--li2:#33486a;--blau:#9cc2ff;--hov:#2c4a78;--akt:#2f62b5;--frei:#26395a;--schiene:#050c18;--schieneH:#1c3050;--mr:#2f62b5;--pr:#93369a;--rand:#7e93b3}
+[data-farbe=sand][data-thema=hell]{--bg:#efe6d8;--fl:#fffdf9;--fl2:#f7f0e4;--tx:#241a10;--tx2:#5a4a38;--li:#7a6650;--li2:#d8c9b3;--blau:#7a4420;--hov:#f0dcc3;--akt:#7a4420;--frei:#dfd0ba;--schiene:#3d2817;--schieneH:#5f4128;--mr:#1f5a80;--pr:#8c2f4f;--rand:#7a6650}
+[data-farbe=sand][data-thema=dunkel]{--bg:#1a140e;--fl:#2a2119;--fl2:#3a2f24;--tx:#f8f1e6;--tx2:#d0c0a9;--li:#a08c72;--li2:#574737;--blau:#e8bd8a;--hov:#5a4229;--akt:#94582b;--frei:#46392b;--schiene:#0f0a06;--schieneH:#3a2c1e;--mr:#2d6a92;--pr:#a03c62;--rand:#a08c72}
+[data-farbe=flieder][data-thema=hell]{--bg:#eae6f3;--fl:#ffffff;--fl2:#f4f1fa;--tx:#17102a;--tx2:#4a4162;--li:#685d85;--li2:#cfc6e0;--blau:#5b2fb0;--hov:#e2d8fa;--akt:#5b2fb0;--frei:#d6cdea;--schiene:#2a1a55;--schieneH:#47318a;--mr:#1f4fc0;--pr:#a01c6c;--rand:#685d85}
+[data-farbe=flieder][data-thema=dunkel]{--bg:#14101f;--fl:#221b33;--fl2:#312847;--tx:#f5f2fb;--tx2:#c6bcdc;--li:#9587b5;--li2:#483c63;--blau:#c7aeff;--hov:#4c3a7d;--akt:#7047cf;--frei:#3b3154;--schiene:#0b0714;--schieneH:#2f2548;--mr:#2f5bd0;--pr:#b03080;--rand:#9587b5}
+[data-farbe=gruen][data-thema=hell]{--bg:#e6efe2;--fl:#ffffff;--fl2:#f1f7ee;--tx:#10200f;--tx2:#3d523a;--li:#587056;--li2:#c3d4bd;--blau:#a3296f;--hov:#fbdcec;--akt:#a3296f;--frei:#cfdfc9;--schiene:#16402a;--schieneH:#2a6244;--mr:#1d5fa8;--pr:#6d2fa0;--rand:#587056}
+[data-farbe=gruen][data-thema=dunkel]{--bg:#0f1810;--fl:#1a281b;--fl2:#26382a;--tx:#f0f7ee;--tx2:#b9cfb6;--li:#84a081;--li2:#3a5039;--blau:#ff9fcd;--hov:#5d2f4a;--akt:#b23a7c;--frei:#2e4430;--schiene:#070e08;--schieneH:#22361f;--mr:#2b68b0;--pr:#8443b8;--rand:#84a081}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;height:100dvh;overflow:hidden;padding-left:var(--links);background:var(--bg);color:var(--tx);font:16px/1.4 var(--ft);-webkit-tap-highlight-color:transparent}
@@ -84,19 +93,21 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .gang{min-height:20px}.umbau .sitz{cursor:grab;touch-action:none}
 /* Fenster und Seitenfeld */
 .fenster{position:fixed;max-height:calc(100dvh - 20px);overflow:auto;z-index:30;background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li);padding:14px;width:442px;max-width:calc(100vw - 20px)}
-.fenster h2{background:var(--mr);color:var(--balkenT);margin:-14px -14px 12px;padding:10px 14px}
+.fenster h2{background:var(--akt);color:var(--balkenT);margin:-14px -14px 12px;padding:10px 14px}
 .fenster .zeile{margin-bottom:10px}.fenster .seg button{width:60px;padding:0}.fenster .lab{width:90px;min-width:90px}
 .fenster .arten{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .decke{position:fixed;inset:0;z-index:25;background:transparent}.decke.unter{top:41px;left:var(--links)}[data-weg]{white-space:nowrap}.decke.dunkler{background:rgba(10,20,40,.45)}
 .seite{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(540px,100vw);background:var(--fl);box-shadow:var(--sch);padding:0 20px 20px;overflow:auto}
-.seite>.zeile:first-child{position:sticky;top:0;z-index:6;background:var(--mr);color:var(--balkenT);margin:0 -20px 14px;padding:8px 20px}.seite>.zeile:first-child button{color:var(--tx)}
+.seite>.zeile:first-child{position:sticky;top:0;z-index:6;background:var(--akt);color:var(--balkenT);margin:0 -20px 14px;padding:8px 20px}.seite>.zeile:first-child button{color:var(--tx)}
 .seite th{position:static}
 /* Notizen: gefüllt, wenn eine da ist */
 .nz{width:48px;height:var(--h2);padding:0;color:var(--tx2)}.nz.wort{width:auto;height:var(--h);padding:0 12px;color:var(--tx)}.nz.da.da{background:var(--ge2);color:var(--ge);box-shadow:inset 0 0 0 1px var(--ge)}
 .nz svg,.nzz svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}.nzz{float:right;width:20px;height:20px;background:var(--ge2);color:var(--ge)}.nzz svg{width:16px;height:16px;margin:2px;display:block}.nzz+.warn{margin-right:3px}
 .decke.ganz{z-index:31}.fenster.ganz{z-index:32;top:54px;left:0;right:0;margin:auto;width:520px}td.text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:180px}
-.ks{display:inline-block;background:var(--akt);color:var(--aktT);font-size:12px;font-weight:700;line-height:18px;padding:0 5px;margin-left:6px;vertical-align:2px;text-decoration:none}button .ks{margin-left:0}.vn .ks{margin-left:6px}.fenster h2 .ks,.seite h1 .ks{background:#fff;color:#0a3cc2}
+.ks{display:inline-block;background:var(--akt);color:var(--aktT);font-size:12px;font-weight:700;line-height:18px;padding:0 5px;margin-left:6px;vertical-align:2px;text-decoration:none}button .ks{margin-left:0}.vn .ks{margin-left:6px}.fenster h2 .ks,.seite h1 .ks{background:#fff;color:var(--akt)}
 h1 .ks{font-size:15px;line-height:24px;padding:0 8px;vertical-align:4px}.fest{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--fl);box-shadow:inset 0 0 0 1px var(--li),inset 5px 0 0 var(--akt);padding:10px 12px 10px 18px;margin-bottom:14px}.fest .leise{min-width:150px;font-weight:600}
+/* drei Farben als Probe: Leiste, Auswahl, Hintergrund */
+.probe{display:inline-flex;background:transparent;box-shadow:0 0 0 1px #fff,0 0 0 2px var(--li)}.probe i{width:14px;height:22px;background:var(--schiene)}.probe i+i{background:var(--akt)}.probe i+i+i{background:var(--bg)}
 /* Tabellen */
 table{border-collapse:collapse;width:100%;background:var(--fl);outline:1px solid var(--li);outline-offset:-1px}
 th,td{padding:3px 8px;border-bottom:1px solid var(--li2);text-align:center;height:50px}
