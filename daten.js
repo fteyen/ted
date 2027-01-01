@@ -1,0 +1,168 @@
+/* Feste Daten: Ferien NRW, Notenwerte, Eintragsarten, Beispielklassen */
+"use strict";
+
+/* Ferienordnung NRW bis 2029/30 (schulministerium.nrw) */
+const FERIEN = [
+  ["Sommerferien","2026-07-20","2026-09-01"],["Herbstferien","2026-10-17","2026-10-31"],["Weihnachtsferien","2026-12-23","2027-01-06"],
+  ["Osterferien","2027-03-22","2027-04-03"],["Pfingstferien","2027-05-18","2027-05-18"],["Sommerferien","2027-07-19","2027-08-31"],
+  ["Herbstferien","2027-10-23","2027-11-06"],["Weihnachtsferien","2027-12-24","2028-01-08"],["Osterferien","2028-04-10","2028-04-22"],
+  ["Sommerferien","2028-07-10","2028-08-22"],["Herbstferien","2028-10-23","2028-11-04"],["Weihnachtsferien","2028-12-21","2029-01-05"],
+  ["Osterferien","2029-03-26","2029-04-07"],["Pfingstferien","2029-05-22","2029-05-22"],["Sommerferien","2029-07-02","2029-08-14"],
+  ["Herbstferien","2029-10-15","2029-10-27"],["Weihnachtsferien","2029-12-20","2030-01-04"],
+  ["Osterferien","2030-04-15","2030-04-27"],["Sommerferien","2030-06-24","2030-08-06"]
+];
+/* Ausgabe der Halbjahreszeugnisse: BASS 12-65 Nr. 1, geändert am 14.10.2024 */
+const ZEUGNIS={"2026/27":"2027-02-12","2027/28":"2028-02-04","2028/29":"2029-01-26","2029/30":"2030-01-25"};
+
+const NOTEN = [["1+",.7],["1",1],["1-",1.3],["2+",1.7],["2",2],["2-",2.3],["3+",2.7],["3",3],["3-",3.3],["4+",3.7],["4",4],["4-",4.3],["5+",4.7],["5",5],["5-",5.3],["6",6]];
+const WERT = Object.fromEntries(NOTEN);
+
+/* m und s haben Werte von -2 bis +2, alle anderen Arten gibt es je Stunde einmal */
+const ARTEN = {
+  m:  {name:"Mitarbeit", kurz:"M"},
+  s:  {name:"Schriftliche Mitarbeit", kurz:"S"},
+  ha: {name:"Hausaufgabe fehlt", kurz:"HA"},
+  ab: {name:"Abwesend", kurz:"fehlt"},
+  ve: {name:"Verspätet", kurz:"spät"},
+  st: {name:"Stört den Unterricht", kurz:"stört"},
+  un: {name:"Unaufmerksam", kurz:"unaufm."},
+  ma: {name:"Material fehlt", kurz:"Material"}
+};
+
+const DEMO_NAMEN = {
+"9b":"Adler Mia|Aydın Emre|Bachmann Jonas|Becker Lina|Brandt Finn|Çelik Elif|Dietrich Paul|Engel Sophie|Fischer Ben|Gerlach Nele|Hartmann Luca|Horn Clara|Ivanov Maxim|Jansen Marie|Kaya Deniz|Keller Tom|Lorenz Hannah|Maurer Noah|Nowak Julia|Otto Erik|Pohl Leonie|Richter Jan|Sommer Ida|Vogt Malik|Winter Amelie",
+"10a":"Albrecht Tim|Arslan Zeynep|Baumann Lea|Berger Felix|Böhm Charlotte|Demir Can|Ebert Lukas|Franke Emma|Graf Anton|Haas Maya|Hoffmann Moritz|Huber Lara|Jung Oskar|Kühn Frieda|Lang Samuel|Lehmann Alina|Marek Filip|Neumann Greta|Özdemir Kerem|Peters Johanna|Roth David|Schulte Pia|Simon Levi|Thiele Rosa|Yıldız Aylin",
+"10c":"Ahmadi Sara|Arnold Max|Beck Theresa|Busch Henri|Conrad Zoe|Dogan Mert|Ernst Helena|Fuchs Jakob|Günther Ella|Heinrich Leo|Hübner Carla|Jäger Niklas|Kaiser Melina|Kowalski Adam|Krämer Lotta|Ludwig Vincent|Möller Annika|Nguyen Minh|Petrov Nina|Rahimi Amir|Sauer Jule|Schreiber Till|Stein Romy|Wagner Julian|Ziegler Marlene"};
+
+const DEMO_REIHEN = {
+"9b-M":[["Reelle Zahlen",18],["Ähnlichkeit",20],["Kreis und Kreisteile",20],["Satz des Pythagoras",20],["Zylinder, Pyramide, Kegel",22],["Daten und Zufall",14]],
+"10a-M":[["Quadratische Gleichungen",20],["Parabeln und Brücken",20],["Potenzen und Wachstum",20],["Trigonometrie",22],["Prüfungsvorbereitung",20],["Daten und Zufall",12]],
+"10c-M":[["Quadratische Gleichungen",20],["Parabeln und Brücken",20],["Potenzen und Wachstum",20],["Trigonometrie",22],["Prüfungsvorbereitung",20],["Daten und Zufall",12]],
+"9b-P":[["Jugend und Recht",12],["Demokratie in Deutschland",16],["Medien und Meinung",12],["Soziale Marktwirtschaft",16]],
+"10a-P":[["Europa",14],["Frieden und Sicherheit",14],["Globalisierung",14],["Wahlen und Parteien",12]],
+"10c-P":[["Europa",14],["Frieden und Sicherheit",14],["Globalisierung",14],["Wahlen und Parteien",12]]};
+
+/* Zufall mit festem Startwert: die Beispieldaten sehen immer gleich aus */
+function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function leererStand(){
+  return abschnitte({version:4, thema:"hell", drehen:false,
+    jahr:{von:"2026-09-02",bis:"2027-07-16"},
+    zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
+    eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"",zk2:""}, zeitraeume:[],
+    frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
+    tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
+    zaehlt:{m:1,s:1,st:1,un:1,ma:1}, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
+}
+
+/* Abschnitte aus den Eckdaten: Beginn – Beratungstag – Halbjahreszeugnis – Beratungstag – Ende.
+   Die Kennungen bleiben gleich, damit Noten beim Verschieben eines Datums erhalten bleiben. Eigene Zeiträume stehen dahinter. */
+const FEST=["z1","za","z2","z3","zb","z4"];
+function abschnitte(s){
+  const {b1,hz,b2}=s.eck,{von,bis}=s.jahr,n=plus(hz,1),kurz=d=>kurzDatum(d),L=[];
+  if(b1>von&&b1<=hz) L.push({id:"z1",name:"Bis Beratung "+kurz(b1),von,bis:plus(b1,-1)},{id:"za",name:"Beratung bis Halbjahr",von:b1,bis:hz});
+  L.push({id:"z2",name:"1. Halbjahr",von,bis:hz});
+  if(b2>n&&b2<=bis) L.push({id:"z3",name:"Bis Beratung "+kurz(b2),von:n,bis:plus(b2,-1)},{id:"zb",name:"Beratung bis Schuljahresende",von:b2,bis});
+  L.push({id:"z4",name:"2. Halbjahr",von:n,bis});
+  s.zeitraeume=[...L,...s.zeitraeume.filter(z=>!FEST.includes(z.id))]; return s;
+}
+/* Beginn, Zeugnisse und Ende eines Schuljahres, soweit amtlich bekannt */
+function jahrDaten(j){
+  const s1=FERIEN.find(f=>f[0]==="Sommerferien"&&f[1].startsWith(j)), s2=FERIEN.find(f=>f[0]==="Sommerferien"&&f[1].startsWith(j+1)), name=j+"/"+String(j+1).slice(2);
+  if(!s1||!s2||!ZEUGNIS[name]) return null;
+  let bis=plus(s2[1],-1); while(tagNr(bis)%6===0) bis=plus(bis,-1);
+  return {name,von:plus(s1[2],1),hz:ZEUGNIS[name],bis};
+}
+
+/* ältere Stände auf den heutigen Aufbau bringen */
+function erneuern(s){
+  if(s.version===1){
+    const n=leererStand(); for(const f of ["tage","gewicht","skala"]) s[f]=n[f];
+    if(!s.frei.length) s.frei=n.frei;
+    /* Noten eines Zeitraums galten früher für alle Fächer der Klasse */
+    for(const k of Object.keys(s.noten)){const [a,id,sid,t]=k.split("|");if(a!=="z")continue;const kl=s.klassen.find(k=>k.schueler.some(x=>x.id===sid));
+      for(const g of s.gruppen) if(g.kl===kl?.id) s.noten[["z",id+"@"+g.id,sid,t].join("|")]=s.noten[k]; delete s.noten[k]}
+    delete s.teiler; s.version=2;
+  }
+  if(s.version===2){
+    const j=+s.jahr.von.slice(0,4), d=jahrDaten(j);
+    s.eck={b1:j===2026?"2026-12-03":"",hz:d?.hz||(j+1)+"-01-31",b2:j===2026?"2027-05-03":""};
+    if(d&&j!==2026) s.jahr.bis=d.bis;
+    s.tage=s.tage.filter(t=>!(t.name==="Beratungstag"&&t.d==="2027-05-03"));
+    if(j===2026&&!s.frei.some(f=>f.von==="2027-04-29")) s.frei.push({name:"Fortbildungstag",von:"2027-04-29",bis:"2027-04-29"});
+    abschnitte(s); s.version=3;
+  }
+  if(s.version===3){
+    const j=s.jahr.von.startsWith("2026"); s.eck={ne:j?"2027-02-04":"",zk:j?"2027-02-08":"",ne2:"",zk2:"",...s.eck};
+    if(j){const f=s.frei.find(f=>f.von==="2027-04-29"&&f.name==="Fortbildungstag");if(f)f.name="Fortbildungstag 2";
+      if(!s.frei.some(f=>f.von==="2027-02-16"))s.frei.push({name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"})}
+    s.frei.sort((a,b)=>a.von<b.von?-1:1); s.version=4;
+  }
+  s.mahn??={}; s.fest??={}; s.endn??=3;
+  return s;
+}
+/* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
+function naechstesJahr(alt,mitKlassen){
+  const d=jahrDaten(+alt.jahr.von.slice(0,4)+1); if(!d) return null;
+  const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:""}; n.frei=[]; abschnitte(n);
+  for(const f of ["thema","drehen","zeiten","zaehlt","gewicht","skala"]) n[f]=structuredClone(alt[f]);
+  n.nr=alt.nr;
+  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1)}
+  return {name:d.name,s:n};
+}
+
+function beispielStand(){
+  S=leererStand(); neuRechnen();
+  const z=wuerfel(2027), HEUTE="2026-12-22";
+  for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1]}})});
+  for(const k of ["9b","10a","10c"]){
+    S.gruppen.push({id:k+"-M",kl:k,fach:"Mathematik",raum:"B 204"});
+    S.gruppen.push({id:k+"-P",kl:k,fach:"Politik",raum:"A 112"});
+  }
+  const w=[["10a-M","10a-M","9b-M","10c-P","10c-M","10c-M"],["9b-M","9b-M",0,"10a-P","10c-M",0],["10c-M",0,"10a-M",0,"9b-P","9b-P"],["10a-P","10c-P",0,"9b-M",0,0],[0,"10a-M",0,0,0,0]];
+  w.forEach((t,i)=>t.forEach((g,j)=>{if(g)S.plan.push({tag:i+1,std:j+1,g})}));
+  for(const g in DEMO_REIHEN) for(const [titel,std] of DEMO_REIHEN[g]) S.reihen.push({id:"r"+S.nr++,g,titel,std,ab:""});
+  for(const k of S.klassen){
+    S.plaene.push({id:"p"+S.nr++,kl:k.id,name:"Tischreihen",ab:"2026-09-02|1",...vorlage("reihen",k.schueler.map(s=>s.id))});
+  }
+  neuRechnen();
+  const koennen={};
+  for(const k of S.klassen) for(const s of k.schueler) koennen[s.id]=z()*2-.6;
+  for(const g of S.gruppen){
+    const sch=klasse(g.kl).schueler;
+    for(const t of termine(g.id)){
+      if(t.d>HEUTE) break;
+      for(const s of sch){
+        const k=koennen[s.id];
+        if(z()<.045){S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a:"ab",w:1,ok:z()<.75});continue}
+        const neu=(a,w=1)=>S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a,w});
+        if(z()<.3+Math.abs(k)*.15){const x=k+z()*1.6-.7;neu("m",x>1.1?2:x>0?1:x>-1.1?-1:-2)}
+        if(z()<.1){const x=k+z()*1.6-.7;neu("s",x>1?2:x>0?1:x>-1?-1:-2)}
+        if(z()<.02) neu("ve");
+        if(k<.2&&z()<.05) neu("st");
+        if(k<.4&&z()<.05) neu("un");
+        if(z()<.03) neu("ma");
+      }
+    }
+    for(const r of S.reihen.filter(r=>r.g===g.id)){
+      const sp=spanne(r); if(!sp||sp.bis>HEUTE) continue;
+      const mathe=g.fach==="Mathematik", t=sp.termine[sp.termine.length-2];
+      const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,gew:1,u:true,b:mathe,noten:{},uok:{},bok:{}};
+      const frisch=sp.bis>"2026-11-20";
+      for(const s of sch){
+        const x=Math.min(5.6,Math.max(.7,3.1-koennen[s.id]*1.5+z()*1.4-.7));
+        l.noten[s.id]=z()<.03?"n.v.":noteAus(x);
+        if(l.noten[s.id]!=="n.v."&&z()<(frisch?.72:1)) l.uok[s.id]=1;
+        if(l.noten[s.id]!=="n.v."&&z()<(frisch?.6:1)) l.bok[s.id]=1;
+        /* das zuletzt beendete Thema bleibt offen: dort kann das Benoten ausprobiert werden */
+        if(sp.bis<="2026-11-20") S.noten["r|"+r.id+"|"+s.id+"|m"]=noteAus(Math.min(5,Math.max(.7,2.9-koennen[s.id]*1.5+z()*.8-.4)));
+      }
+      S.lst.push(l);
+    }
+  }
+  /* eine vergangene Gruppenarbeit, damit der Verlauf der Sitzpläne etwas zeigt */
+  const t=termine("10a-M").filter(t=>t.d<=HEUTE).pop();
+  const p={id:"p"+S.nr++,kl:"10a",name:"Gruppenarbeit "+kurzDatum(t.d),ab:"",...vorlage("g4",mische(klasse("10a").schueler.map(s=>s.id),z))};
+  S.plaene.push(p); S.std[t.key]={plan:p.id,notiz:"Gruppenarbeit: Brücken modellieren"};
+  neuRechnen();
+}

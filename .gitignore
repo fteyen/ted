@@ -1,0 +1,26 @@
+# Echte Daten gehören nie ins Projekt
+*.ted
+*.xlsx
+*.xls
+*.ods
+*.csv
+*.crdownload
+/daten/
+/sicherung/
+
+# Zugangsdaten
+.env*
+*.key
+*.pem
+
+# System und Werkzeuge
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*
+*.tmp
+*.log
+.vscode/
+.idea/
+.claude/
+node_modules/

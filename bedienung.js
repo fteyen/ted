@@ -1,0 +1,209 @@
+/* Zeichnen, Klicks, Eingaben, Ziehen */
+"use strict";
+const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOffen,reihen:vReihen,einst:vEinst};
+function zeichne(oben){
+  const f=document.activeElement?.dataset?.k, H=$("#inhalt"), y=H.scrollTop;
+  document.documentElement.dataset.thema=S.thema;
+  if(S.gruppen.length&&!gruppe(ui.g)) ui.g=S.gruppen[0].id;
+  if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
+  if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
+  $("#kopf").innerHTML=kopf();
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"");
+  $("#leiste").innerHTML="";
+  $("#kopf [data-a=zurueck]").disabled=!rueck.length;
+  if(ui.pop) platziere();
+  H.scrollTop=oben?0:y; if(oben) H.scrollLeft=0;
+  if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
+  try{const {entwurf,pop,detail,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+}
+function platziere(){
+  const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
+  const r=s.getBoundingClientRect(), b=f.offsetWidth, h=f.offsetHeight;
+  const l=$("main").getBoundingClientRect().left+10;
+  let x=r.right+10; if(x+b>innerWidth-10) x=r.left-b-10; if(x<l) x=Math.max(l,Math.min(innerWidth-b-10,r.left));
+  const y=Math.max(10,Math.min(innerHeight-h-10,r.top));
+  f.style.left=x+"px"; f.style.top=y+"px";
+}
+/* nur berechnete Felder erneuern, damit die Eingabe nicht unterbrochen wird */
+function auffrischen(){
+  const t=document.createElement("div"); t.innerHTML=ANSICHT[ui.v]();
+  for(const e of $$("#inhalt [data-live]")){const n=$(`[data-live="${e.dataset.live}"]`,t);if(n&&n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML}
+  const alt=$(".listeL"), neu=$(".listeL",t); if(alt&&neu) alt.innerHTML=neu.innerHTML;
+  $("#kopf [data-a=zurueck]").disabled=!rueck.length;
+}
+let mz; function melde(text,ohne){ohne||=!T;const m=$("#meldung");m.innerHTML=`<span>${esc(text)}</span>${rueck.length&&!ohne?kn("zurueck","Rückgängig"):""}`;m.style.display="flex";clearTimeout(mz);mz=setTimeout(()=>m.style.display="none",6000)}
+function datei(name,inhalt){const a=document.createElement("a");a.href=URL.createObjectURL(inhalt);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function entwurfAus(t){const p=planFuer(t);ui.entwurf={name:p.name,z:p.z,sp:p.sp,sitze:{...p.sitze}};ui.pop=null;ui.wahl=null}
+function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
+function tausche(a,z,c){const s=ui.entwurf.sitze,b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
+const geheZu=v=>{ui.v=v;ui.pop=ui.detail=ui.entwurf=ui.wahl=null};
+
+const A={
+  ansicht:d=>{geheZu(d.v);if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
+  jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
+  zurueck:()=>{const x=rueck.pop();if(x){S=JSON.parse(x);speichern();$("#meldung").style.display="none";zeichne()}},
+  gruppe:d=>{ui.g=d.g;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
+  woche:d=>{ui.w=+d.n?plus(ui.w,+d.n):montag(jetzt().t?.d||heute());zeichne()},
+  stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
+  modus:d=>{ui.modus=d.m;ui.pop=null;zeichne()},
+  werk:d=>{ui.werk=d.w;ui.pop=null;zeichne()},
+  sitz:d=>{if(!ui.werk){ui.pop=d.sid;return zeichne()}const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,ui.werk));zeichne()},
+  stufe:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.w));zeichne()},
+  wert:d=>{const t=terminAus(ui.key),w=+d.w,e=eintrag(t,d.sid,d.art);aendern(()=>setze(t,d.sid,d.art,e&&e.w===w?null:w));zeichne()},
+  art:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.art));zeichne()},
+  popZu:()=>{ui.pop=null;zeichne()},
+  zufall:()=>{const t=terminAus(ui.key),r=t.r&&reihe(t.r),sp=r&&spanne(r),sam=sammeln(t.g,sp?sp.von:t.d,t.d),da=sch(t.g).filter(s=>!eintrag(t,s.id,"ab")&&s.id!==ui.pop);
+    /* bevorzugt Schüler mit den wenigsten Einträgen im Thema */
+    const n=s=>sam[s.id].filter(e=>e.a==="m"||e.a==="s").length; da.sort((a,b)=>n(a)-n(b)); const k=da.slice(0,Math.max(5,Math.ceil(da.length/2))); ui.werk="";ui.pop=k[Math.floor(Math.random()*k.length)]?.id||null;zeichne()},
+  drehen:()=>{S.drehen=!S.drehen;speichern();ui.pop=null;zeichne()},
+  ausfall:()=>{const t=terminAus(ui.key);aendern(()=>{(S.std[t.key]??={}).aus=!t.aus},t.aus?"Stunde findet statt. Die Reihe ist neu verteilt.":"Ausfall eingetragen. Die Reihe verschiebt sich nach hinten.");zeichne()},
+  umbau:()=>{entwurfAus(terminAus(ui.key));zeichne()},
+  gruppen:()=>{const t=terminAus(ui.key);entwurfAus(t);aufbau("g4",true);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;zeichne()},
+  umbauZurueck:()=>{ui.entwurf=ui.wahl=null;zeichne()},
+  vorlage:d=>{aufbau(d.v,false);ui.wahl=null;zeichne()},
+  mischen:()=>{const s=ui.entwurf.sitze,i=Object.keys(s),p=mische(Object.values(s));i.forEach((k,n)=>s[k]=p[n]);ui.wahl=null;zeichne()},
+  platz:d=>{ui.entwurf[d.f]++;zeichne()},
+  planSpeichern:d=>{const t=terminAus(ui.key),e=ui.entwurf,kl=gruppe(t.g).kl;aendern(()=>{
+      const p={id:"p"+S.nr++,kl,name:e.name||"Sitzplan",ab:d.fuer==="ab"?abWert(t.d,t.std):"",z:e.z,sp:e.sp,sitze:e.sitze}, info=S.std[t.key]??={};
+      if(p.ab){S.plaene=S.plaene.filter(q=>!(q.kl===kl&&q.ab===p.ab));delete info.plan}else info.plan=p.id;
+      S.plaene.push(p)},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
+  detail:d=>{ui.detail=d.sid;ui.pop=null;ui.ganz="";zeichne()}, detailZu:()=>{ui.detail=null;zeichne()}, ganz:d=>{ui.ganz=d.w;zeichne()},
+  entsch:d=>{aendern(()=>{const e=S.e.find(e=>e.i==d.i);e.ok=!e.ok});zeichne()},
+  loeschE:d=>{aendern(()=>{S.e=S.e.filter(e=>e.i!=d.i)},"Eintrag gelöscht.");zeichne()},
+  ber:d=>{ui.stand=null;ui.ber=d.b;zeichne()},
+  vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
+  zeig:d=>{ui.zeig=d.z;zeichne()},
+  zaehlt:d=>{aendern(()=>{S.zaehlt[d.art]=S.zaehlt[d.art]?0:1});zeichne()},
+  nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
+  vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
+  zeitVorschlaege:()=>{const B=bereich(),Th=themenIm(B),L=leistungen(ui.g,B.von,B.bis),g=gruppe(ui.g);let n=0;aendern(()=>{for(const s of sch(ui.g)) for(const f of ["m","s","e"]){const k=["z",B.id+"@"+ui.g,s.id,f].join("|"),v=zeitNoten(B,s.id,Th,L,g)[f];if(!S.noten[k]&&v!=null){S.noten[k]=noteAus(v);n++}}});melde(n+" Noten eingetragen.");zeichne()},
+  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=(i?i.value:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  fixExcel:()=>{const b=jahrBlaetter().find(b=>b.name==="Endnoten"),n=gName(ui.g);datei(`Ted ${n} Endnoten.xlsx`,excel([{name:b.name,zeilen:b.zeilen.filter((z,i)=>!i||z[0]===n)}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  excelJahr:()=>{datei(`Ted Noten ${T.aktiv.replace("/","-")}.xlsx`,excel(jahrBlaetter()));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  sperren, skala:d=>{aendern(()=>{S.skala.art=d.s});zeichne()},
+  jahrWahl:d=>{if(d.j===T.aktiv)return;T.aktiv=d.j;S=T.jahre[d.j];neuesJahr();melde("Schuljahr "+d.j,1)},
+  jahrNeu:d=>{const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],!!d.k);T.jahre[n.name]=n.s;T.aktiv=n.name;S=n.s;neuesJahr();melde(n.name+" angelegt. Trage jetzt Beratungstage und freie Tage ein.",1)},
+  wiederAb:()=>{ui.box=null;zeichne()},
+  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
+  pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));await neuesPasswort(a);await speichern();if(!tresor.offen){melde("Passwort geändert. Speichere am besten gleich eine neue Sicherung.",1);zeichne()}},
+  tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
+  tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
+  fix:()=>{const B=bereich(),ohne=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;
+    if(ohne===sch(ui.g).length) return melde("Es ist noch keine Note eingetragen. „Leere mit Ø füllen“ übernimmt die Durchschnitte.",1);
+    aendern(()=>fixiere(B,ui.g),"Endnoten sind gespeichert."+(ohne?" "+ohne+" Schüler ohne Note.":""));zeichne()},
+  fixAuf:()=>{const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Die Endnoten sind wieder änderbar. Der bisherige Stand bleibt unter „Endnoten“.");zeichne()},
+  fixStand:d=>{ui.stand=d.s;zeichne()}, fixZu:()=>{ui.stand=null;zeichne()},
+  oTeil:d=>{ui.ot=d.t;zeichne()}, oAlle:d=>{ui.oAlle=d.w;zeichne()}, mFilter:d=>{ui.mf=d.f;zeichne()},
+  erledigt:d=>{const e=S.e.find(e=>e.i==d.i);aendern(()=>{if(e.erl)delete e.erl;else e.erl=heute()},e.erl?"Wieder offen.":"Erledigt.");zeichne()},
+  alleErl:d=>{const ids=d.ids.split(",");aendern(()=>{for(const e of S.e)if(ids.includes(String(e.i)))e.erl=heute()},ids.length===1?"Erledigt.":ids.length+" Einträge erledigt.");zeichne()},
+  mahnen:d=>{const k=d.g+"|"+d.sid,s=schueler(d.sid),war=S.mahn[k];aendern(()=>{if(war)delete S.mahn[k];else S.mahn[k]=heute()},s.vor+" "+s.nach+(war?": Mahnung zurückgenommen.":" ist gemahnt."));zeichne()},
+  lstZeit:d=>{ui.lz=d.z;ui.lst=null;zeichne()},
+  abschnitt:d=>{geheZu("noten");ui.ber="z:"+d.z;zeichne(1)},
+  passend:d=>{const r=reihe(d.id),n=spanne(r).termine.filter(t=>t.d<=d.bis).reduce((a,t)=>a+t.len,0);aendern(()=>{r.std=n},r.titel+" hat jetzt "+n+" Stunden. Die folgenden Reihen rücken nach.");zeichne()},
+  lst:d=>{ui.lst=d.id;zeichne()},
+  neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,gew:1,u:d.art!=="Abgabe",b:d.art==="Arbeit",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
+  lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l)},l.titel+" gelöscht.");ui.lst=null;zeichne()},
+  lstSchalter:d=>{const l=aktLst();aendern(()=>{l[d.f]=!l[d.f]});zeichne()},
+  haken:(d,el)=>{const l=aktLst();aendern(()=>{if(l[d.f][d.sid])delete l[d.f][d.sid];else l[d.f][d.sid]=1});el.setAttribute("aria-pressed",!!l[d.f][d.sid]);auffrischen()},
+  alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
+  tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
+  zumThema:d=>{geheZu("noten");ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
+  schieb:d=>{aendern(()=>{const r=reihe(d.id),R=S.reihen.filter(x=>x.g===r.g),n=R[R.indexOf(r)+ +d.n],i=S.reihen.indexOf(r),j=S.reihen.indexOf(n);[S.reihen[i],S.reihen[j]]=[S.reihen[j],S.reihen[i]]},"Reihenfolge geändert, Termine sind neu verteilt.");zeichne()},
+  reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht.");zeichne()},
+  impPruefen:()=>{ui.impOk=1;zeichne()},
+  impFertig:()=>{const R=impLesen(ui.imp).filter(r=>!r.fehler);aendern(()=>{for(const r of R)for(const g of r.ziel)S.reihen.push({id:"r"+S.nr++,g:g.id,titel:r.titel,std:r.std,ab:r.ab})},"Reihen sind eingetragen und im Stundenplan verteilt.");ui.imp="";ui.impOk=0;zeichne()},
+  kap:d=>{ui.kap=d.k;zeichne()}, pinsel:d=>{ui.pinsel=d.g;zeichne()},
+  planFeld:d=>{aendern(()=>{const p=S.plan.find(p=>p.tag==d.tag&&p.std==d.std);if(p)S.plan.splice(S.plan.indexOf(p),1);if(ui.pinsel&&p?.g!==ui.pinsel)S.plan.push({tag:+d.tag,std:+d.std,g:ui.pinsel})});zeichne()},
+  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
+  klasseNeu:()=>{const n=$("#nk-name").value.trim(),f=[$("#nk-m").checked&&"Mathematik",$("#nk-p").checked&&"Politik",$("#nk-i").checked&&"Informatik",$("#nk-x").value.trim()].filter(Boolean);
+    if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
+    const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
+    aendern(()=>{const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
+  schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
+  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
+  zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
+  zrNeu:()=>{aendern(()=>S.zeitraeume.push({id:"x"+S.nr++,name:"Neuer Zeitraum",von:S.jahr.von,bis:S.jahr.bis}));zeichne()},
+  freiWeg:d=>{aendern(()=>S.frei.splice(+d.i,1),"Freier Tag gelöscht.");zeichne()},
+  freiNeu:()=>{aendern(()=>S.frei.push({name:"Beweglicher Ferientag",von:"2027-02-08",bis:"2027-02-08"}));zeichne()},
+  sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
+  beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
+  leeren:()=>{rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","eck","zeitraeume","frei","tage","zaehlt","gewicht","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  thema:d=>{S.thema=d.t;speichern();zeichne()}
+};
+const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
+const nachName=(a,b)=>(a.nach+a.vor).localeCompare(b.nach+b.vor,"de");
+
+const C={
+  stundenNotiz:(el)=>{aendern(()=>{(S.std[ui.key]??={}).notiz=el.value});return 1},
+  planWahl:el=>{const t=terminAus(ui.key);aendern(()=>{const i=S.std[t.key]??={};if(standardPlan(t)?.id===el.value)delete i.plan;else i.plan=el.value},"Sitzplan für diese Stunde gewechselt.")},
+  mahnDatum:el=>{if(el.value)aendern(()=>{S.mahn[el.dataset.g+"|"+el.dataset.sid]=el.value})},
+  planName:el=>{ui.entwurf.name=el.value;return 1},
+  endn:el=>{S.endn=+el.value;speichern()},
+  filter:el=>{ui.filter=el.value},
+  von:el=>{if(!el.value)return;const B=bereich();ui.von=el.value;ui.bis=B.bis<el.value?el.value:B.bis;ui.ber="f:"},
+  bis:el=>{if(!el.value)return;const B=bereich();ui.bis=el.value;ui.von=B.von>el.value?el.value:B.von;ui.ber="f:"},
+  lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{l[f]=f==="gew"?+el.value:el.value});if(f==="titel"){auffrischen();return 1}},
+  reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
+  imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
+  impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
+  gr:el=>{const g=gruppe(el.dataset.id),f=el.dataset.f;aendern(()=>{g[f]=el.value})},
+  zeit:el=>{aendern(()=>{S.zeiten[el.dataset.i][el.dataset.j]=el.value});return 1},
+  jahr:el=>{if(el.value)aendern(()=>{S.jahr[el.dataset.f]=el.value;abschnitte(S)})},
+  eck:el=>{const f=el.dataset.f;if(!el.value&&f==="hz")return;aendern(()=>{S.eck[f]=el.value;abschnitte(S)},"Abschnitte sind neu berechnet.")},
+  springe:el=>{if(el.value)ui.w=montag(el.value)},
+  zr:el=>{if(el.value)aendern(()=>{S.zeitraeume.find(z=>z.id===el.dataset.id)[el.dataset.f]=el.value})},
+  frei:el=>{aendern(()=>{const f=S.frei[el.dataset.i];f[el.dataset.f]=el.value;if(f.bis<f.von)f.bis=f.von})},
+  wieder:async el=>{try{ui.box=await liesDatei(el.files[0]);zeichne();$("#wpw").focus()}catch(e){melde("Das ist keine Sicherung von Ted.",1)}},
+  skala:el=>{const v=+el.value,f=el.dataset.f;if(f==="null"?v>=2&&v<=5:v>=10&&v<=100)aendern(()=>{S.skala[f]=v})},
+  gewicht:el=>{aendern(()=>{S.gewicht[el.dataset.fach]=Math.max(0,Math.min(100,+el.value||0))})},
+  sperre:el=>{T.sperre=Math.max(0,Math.min(600,+el.value||0));speichern();return 1},
+  tag:el=>{if(el.value)aendern(()=>{S.tage[el.dataset.i][el.dataset.f]=el.value})}
+};
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click",ev=>{const el=ev.target.closest("[data-a]");if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
+document.addEventListener("change",ev=>{
+  const el=ev.target; if(el.classList.contains("note")) return notenEingabe(el);
+  const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),150);
+});
+function notenEingabe(el){
+  const n=notenText(el.value); if(n===null){el.classList.add("falsch");melde("Erlaubt sind 1+ bis 6 und n für „nicht vorhanden“.",1);return false}
+  el.classList.remove("falsch"); el.value=zeigNote(n);
+  if(el.dataset.note){const k=el.dataset.note;if((S.noten[k]||"")===n)return true;aendern(()=>{if(n)S.noten[k]=n;else delete S.noten[k]})}
+  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]})}
+  auffrischen(); return true;
+}
+function weiter(el,n){if(!notenEingabe(el))return;const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`),z=a[a.indexOf(el)+n];if(z){z.focus();z.select()}else el.blur()}
+document.addEventListener("focusin",ev=>{
+  if(!ev.target.classList?.contains("note")) return; ev.target.select();
+  if(!$("#leiste").innerHTML) $("#leiste").innerHTML=NOTEN.map(([n])=>kn("tipp",zeigNote(n),{n})).join("")+kn("tipp","n. v.",{n:"n.v."},"w")+kn("tipp","Leeren",{n:""},"w");
+  const r=ev.target.getBoundingClientRect(); if(r.bottom>innerHeight-130) $("#inhalt").scrollBy(0,r.bottom-innerHeight+190);
+});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(!document.activeElement?.classList.contains("note"))$("#leiste").innerHTML=""},120));
+$("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste").addEventListener("mousedown",ev=>ev.preventDefault());
+document.addEventListener("keydown",ev=>{
+  const el=ev.target;
+  if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
+  if(ev.key==="Escape"){if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
+});
+/* Sitze ziehen: Maus, Stift und Finger */
+let zug=null;
+document.addEventListener("pointerdown",ev=>{const b=ev.target.closest(".umbau .sitz");if(b){zug={b,x:ev.clientX,y:ev.clientY,weg:false}}});
+document.addEventListener("pointermove",ev=>{if(!zug)return;const dx=ev.clientX-zug.x,dy=ev.clientY-zug.y;if(!zug.weg&&Math.hypot(dx,dy)<6)return;zug.weg=true;zug.b.classList.add("zieht");zug.b.style.transform=`translate(${dx}px,${dy}px)`});
+document.addEventListener("pointerup",ev=>{
+  if(!zug) return; const {b,weg}=zug,sid=b.dataset.sid; zug=null;
+  if(weg){const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest("[data-z]");if(z)tausche(sid,+z.dataset.z,+z.dataset.s);ui.wahl=null}
+  else if(ui.wahl&&ui.wahl!==sid){tausche(ui.wahl,+b.dataset.z,+b.dataset.s);ui.wahl=null}
+  else ui.wahl=ui.wahl===sid?null:sid;
+  zeichne();
+});
+document.addEventListener("pointercancel",()=>{if(zug){zug=null;zeichne()}});
+document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer");if(l&&ui.wahl){tausche(ui.wahl,+l.dataset.z,+l.dataset.s);ui.wahl=null;zeichne()}});
+addEventListener("resize",()=>{if(ui.pop)platziere()});
+setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf(),$("#kopf [data-a=zurueck]").disabled=!rueck.length},60000);
+
+function neuesJahr(){rueck=[];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
+/* nach dem Öffnen: letzte Ansicht wiederherstellen */
+function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1)}
+start();

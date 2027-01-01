@@ -1,0 +1,334 @@
+/* Alle Ansichten: jede Funktion gibt fertiges HTML zurück */
+"use strict";
+const ui={v:"plan",w:null,g:null,key:null,modus:"sitz",werk:"",entwurf:null,ber:null,von:null,bis:null,filter:"alle",zeig:"noten",lst:null,kap:"klassen",pop:null,detail:null,pinsel:null,imp:"",wahl:null,box:null};
+const kn=(a,text,daten={},kl="",an)=>`<button data-a="${a}"${Object.entries(daten).map(([k,v])=>` data-${k}="${esc(v)}"`).join("")}${kl?` class="${kl}"`:""}${an===undefined?"":` aria-pressed="${!!an}"`}>${text}</button>`;
+/* am Tablet keine Bildschirmtastatur, dafür die Notenleiste */
+const GROB=matchMedia("(pointer:coarse)").matches?' inputmode="none"':"";
+const opt=(w,t,a)=>`<option value="${esc(w)}"${w===a?" selected":""}>${esc(t)}</option>`;
+const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stunde`;
+const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:"ohne Reihe"};
+
+/* Zeichen der Leiste, 24 × 24, nur Linien */
+const ZEICHEN={plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
+const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
+function kopf(){
+  const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["reihen","Reihen"],["einst","Einrichten"]];
+  return `<b>Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
+  <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n,{v},"",ui.v===v)).join("")}</nav><span class="lueck"></span>
+  ${kn("zurueck",bild("zurueck")+"Rückgängig")}${kn("sperren",bild("sperren")+"Sperren")}`;
+}
+const gruppenWahl=()=>`<div class="zeile"><span class="lab">Gruppe</span>${S.gruppen.map(g=>kn("gruppe",esc(gName(g.id)),{g:g.id},"",ui.g===g.id)).join("")}</div>`;
+
+/* ---------- Stundenplan ---------- */
+function vPlan(){
+  const n=Math.max(6,...S.plan.map(p=>p.std)), naechste=jetzt().t?.key, h=heute(); let x="";
+  for(let i=0;i<5;i++){const d=plus(ui.w,i);x+=`<div class="tag${d===h?" heut":""}" style="grid-column:${i+2};grid-row:1">${TAGE[i+1]} ${kurzDatum(d)}${anlaesse(d).map(t=>`<span class="hinweis">${esc(t)}</span>`).join("")}</div>`}
+  for(let s=1;s<=n;s++){const z=S.zeiten[s-1]||["",""];x+=`<div class="zeit" style="grid-column:1;grid-row:${s+1}"><b>${s}.</b>${z[0]}<br>${z[1]}</div>`}
+  for(let i=0;i<5;i++){
+    const d=plus(ui.w,i), f=d<S.jahr.von||d>S.jahr.bis?(frei(d)||"Kein Unterricht"):frei(d);
+    if(f){x+=`<div class="ferien" style="grid-column:${i+2};grid-row:2/span ${n}">${esc(f)}</div>`;continue}
+    for(const t of alleTermine().filter(t=>t.d===d)){
+      const g=gruppe(t.g), e=stundenEintraege(t).length, l=S.lst.filter(l=>l.g===t.g&&l.d===d);
+      x+=`<div class="block ${fachKlasse(g.fach)}${t.key===naechste?" naechste":""}${t.aus?" aus":""}" style="grid-column:${i+2};grid-row:${t.std+1}/span ${t.len}">
+      <button class="auf" data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"><b>${esc(gName(t.g))}</b><span>${t.aus?"Ausfall":reiheText(t)}</span>${l.map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}</button>
+      <div class="fuss">${kn("stunde",e?(e===1?"1 Eintrag":e+" Einträge"):"Einträge",{key:t.key,m:"liste"})}</div></div>`;
+    }
+  }
+  return `<div class="zeile"><h1>${kw(ui.w)}. Kalenderwoche</h1><span class="leise">${kurzDatum(ui.w)}–${kurzDatum(plus(ui.w,4))}${plus(ui.w,4).slice(0,4)}</span><span class="lueck"></span>
+  <select data-c="springe" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${[[S.eck.b1,"Beratungstag"],[S.eck.ne,"Ende der Noteneingabe"],[S.eck.zk,"Zeugniskonferenz"],[S.eck.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[S.eck.b2,"Beratungstag"],[S.eck.ne2,"Ende der Noteneingabe"],[S.eck.zk2,"Zeugniskonferenz"],[S.jahr.bis,"Letzter Schultag"]].filter(x=>x[0]).map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select>${kn("woche","‹ Zurück",{n:-7})}${kn("woche","Aktuelle Woche",{n:0})}${kn("woche","Weiter ›",{n:7})}</div><div class="woche">${x}</div>`;
+}
+
+/* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
+function werkzeuge(t){
+  const w=[["","Auswählen"],["m+","Mitarbeit +"],["m-","Mitarbeit −"],["s+","Schriftlich +"],["s-","Schriftlich −"],["ha","Hausaufgabe fehlt"],["ab","Abwesend"],["ve","Verspätet"],["st","Stört"],["un","Unaufmerksam"],["ma","Material fehlt"]];
+  for(const l of leistungen(t.g,"0000",t.d).slice(-2)) for(const [f,an,n] of [["uok",l.u,"Unterschrift"],["bok",l.b,"Berichtigung"]]) if(an){const o=offen(l,f).length;if(o||ui.werk===`l:${l.id}:${f}`)w.push([`l:${l.id}:${f}`,`✓ ${n} ${esc(l.titel)} (${o} offen)`])}
+  return `<div class="zeile werk">${w.map(([k,n])=>kn("werk",n,{w:k},"",ui.werk===k)).join("")}</div>`;
+}
+const wertMarke=(e,n)=>`<span class="mk ${e.w>1?"pos2":e.w>0?"pos":e.w<-1?"neg2":e.w<0?"neg":""}">${n} ${plusText(e.w)}</span>`;
+function marken(es){
+  return es.map(e=>e.a==="m"||e.a==="s"?wertMarke(e,ARTEN[e.a].kurz):e.a==="ab"?`<span class="mk ${e.ok?"":"neg"}">${e.ok?"entschuldigt":"fehlt"}</span>`:`<span class="mk neg">${ARTEN[e.a].kurz}</span>`).join("");
+}
+function sitzInhalt(s,es,b,mk=[]){return `<span class="vn">${esc(s.vor)}${mk.length?`<span class="warn" aria-label="Markiert: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}">!</span>`:""}</span><span class="nn"><span>${esc(s.nach)}</span>${b?`<i title="Stand im Thema">${b.n?plusText(b.sum):"–"}</i>`:""}</span><span class="marken">${marken(es)}</span>`}
+function vStunde(){
+  const t=terminAus(ui.key); if(!t) return `<h1>Keine Stunde vorhanden</h1><p>Lege zuerst unter „Einrichten“ einen Stundenplan an.</p>`;
+  const T=termine(t.g), i=T.indexOf(t), info=S.std[t.key]||{};
+  const plan=ui.entwurf||planFuer(t), std=standardPlan(t), plaene=S.plaene.filter(p=>p.kl===gruppe(t.g).kl);
+  let x=`<div class="zeile"><h1>${esc(gName(t.g))}</h1><span>${langDatum(t.d)} · ${stdText(t)}</span><span class="leise">${t.aus?"Ausfall":reiheText(t)}</span><span class="lueck"></span>
+  ${ui.entwurf?"":`${i>0?kn("stunde","‹ Vorige",{key:T[i-1].key}):""}${i<T.length-1?kn("stunde","Nächste ›",{key:T[i+1].key}):""}<span class="seg">${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}</span>`}</div>`;
+  if(ui.entwurf) return x+vUmbau(t,plan);
+  x+=`<div class="zeile"><input data-c="stundenNotiz" data-k="sn" value="${esc(info.notiz||"")}" placeholder="Stundeninhalt" aria-label="Stundeninhalt" style="flex:1;min-width:200px">
+  ${ui.modus==="sitz"?`<select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select>${kn("umbau","Sitze ändern")}${kn("gruppen","Gruppenarbeit")}${kn("zufall","Zufall")}${kn("drehen","Plan drehen")}`:""}
+  ${kn("ausfall",t.aus?"Findet doch statt":"Ausfall")}</div>`;
+  return x+(ui.modus==="sitz"?werkzeuge(t)+sitzRaster(t,plan):vListe(t));
+}
+function sitzRaster(t,plan,umbau){
+  const es={}; for(const e of stundenEintraege(t)) (es[e.s]??=[]).push(e);
+  const r=t.r&&reihe(t.r), sp=r&&spanne(r), sam=sp&&!umbau?sammeln(t.g,sp.von,t.d):null, lw=ui.werk.startsWith("l:")&&!umbau?ui.werk.split(":"):null, l=lw&&S.lst.find(l=>l.id===lw[1]);
+  const voll={}; for(const s in plan.sitze) voll[plan.sitze[s].join()]=s;
+  const spalten=[...Array(plan.sp).keys()], zeilen=[...Array(plan.z).keys()]; if(S.drehen){spalten.reverse();zeilen.reverse()}
+  const P=Object.values(plan.sitze), cVoll=new Set(P.map(p=>p[1])), rVoll=new Set(P.map(p=>p[0]));
+  let x="";
+  for(const z of zeilen) for(const c of spalten){
+    const sid=voll[z+","+c], ort=`data-z="${z}" data-s="${c}"`, s=sid&&schueler(sid);
+    if(!s){x+=rVoll.has(z)&&cVoll.has(c)||umbau?`<div class="leer${rVoll.has(z)&&cVoll.has(c)?"":" gang"}" ${ort} ${umbau?"":`style="box-shadow:none"`}></div>`:"<div></div>";continue}
+    const e=es[sid]||[], of=l&&l.noten[sid]&&l.noten[sid]!=="n.v."&&!l[lw[2]][sid];
+    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[])}</button>`;
+  }
+  const pult=`<div class="pult">Pult</div>`;
+  return `${S.drehen?pult:""}<div class="raum${umbau?" umbau":""}" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":umbau?"34px":"16px").join(" ")};${umbau?"grid-auto-rows:84px":""}">${x}</div>${S.drehen?"":pult}`;
+}
+function vUmbau(t,p){
+  return `<div class="zeile"><input data-c="planName" data-k="pn" value="${esc(p.name)}" aria-label="Name des Sitzplans">${kn("umbauZurueck","Abbrechen")}<span class="lueck"></span>${kn("planSpeichern","Nur für diese Stunde",{fuer:"eine"},ui.entwurf.gruppe?"haupt":"")}${kn("planSpeichern","Ab dieser Stunde",{fuer:"ab"},ui.entwurf.gruppe?"":"haupt")}</div>
+  <div class="zeile"><span class="lab">Aufbau</span>${[["reihen","Tischreihen"],["u","U-Form"],["einzel","Einzeltische"],["g2","2er"],["g3","3er"],["g4","4er"],["g5","5er"],["g6","6er"]].map(([v,n])=>kn("vorlage",n,{v},"",ui.entwurf.art===v)).join("")}${kn("mischen","Neu mischen")}${kn("platz","+ Spalte",{f:"sp"})}${kn("platz","+ Zeile",{f:"z"})}</div>
+  <p class="leise">Ziehe einen Namen auf einen anderen Platz oder tippe zwei Namen nacheinander an. Frühere Stunden behalten ihren Sitzplan.</p>${sitzRaster(t,p,true)}`;
+}
+/* je Stunde -2 bis +2, eine Doppelstunde also -4 bis +4 */
+const wertWahl=(sid,a,e,len)=>`<span class="seg${len>1?" eng":""}">${Array.from({length:4*len+1},(_,i)=>i-2*len).map(w=>kn("wert",plusText(w),{sid,art:a,w},"",e&&e.w===w)).join("")}</span>`;
+/* Liste bei Doppelstunden: − Wert +, sonst würde die Tabelle zu breit */
+const zaehler=(sid,a,e)=>`<span class="seg zaehl">${kn("stufe","−",{sid,w:a+"-"})}<output class="${e?(e.w>0?"gruen":e.w<0?"rot":""):""}">${e?plusText(e.w):""}</output>${kn("stufe","+",{sid,w:a+"+"})}</span>`;
+function vListe(t){
+  const feld=(sid,a,e)=>t.len>1?zaehler(sid,a,e):wertWahl(sid,a,e,1);
+  const es={}; for(const e of stundenEintraege(t)) (es[e.s]??={})[e.a]=e;
+  return `<table><thead><tr><th>Name</th><th>Mitarbeit</th><th>Schriftliche Mitarbeit</th>${["ha","ab","ve","st","un","ma"].map(a=>`<th>${ARTEN[a].name}</th>`).join("")}</tr></thead><tbody>${sch(t.g).map(s=>{const e=es[s.id]||{};
+  return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td><td>${feld(s.id,"m",e.m)}</td><td>${feld(s.id,"s",e.s)}</td>${["ha","ab","ve","st","un","ma"].map(a=>`<td>${a==="ab"&&e.ab?kn("art",e.ab.ok?"entschuldigt":"fehlt",{sid:s.id,art:a},"vs",true):`<button class="hk" data-a="art" data-sid="${s.id}" data-art="${a}" aria-pressed="${!!e[a]}" aria-label="${ARTEN[a].name}, ${esc(s.vor)}">✓</button>`}</td>`).join("")}</tr>`}).join("")}</tbody></table>`;
+}
+function fenster(){
+  const t=terminAus(ui.key), s=schueler(ui.pop); if(!t||!s) return "";
+  const e=a=>eintrag(t,s.id,a), ab=e("ab"), r=t.r&&reihe(t.r), mk=r?markiert(sammeln(t.g,spanne(r).von,t.d)[s.id]):[];
+  return `<div class="decke" data-a="popZu"></div><div class="fenster" role="dialog" aria-label="${esc(s.vor)}"><h2>${esc(s.vor+" "+s.nach)}</h2>${mk.length?`<p class="rot" style="margin:-4px 0 10px">Im Thema: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}</p>`:""}
+  <div class="zeile"><span class="lab">Mitarbeit</span>${wertWahl(s.id,"m",e("m"),t.len)}</div><div class="zeile"><span class="lab">Schriftlich</span>${wertWahl(s.id,"s",e("s"),t.len)}</div>
+  <div class="arten">${kn("art",ab?(ab.ok?"Entschuldigt":"Fehlt"):"Abwesend",{sid:s.id,art:"ab"},"",!!ab)}${[["ha","Hausaufgabe fehlt"],["ve","Verspätet"],["st","Stört"],["un","Unaufmerksam"],["ma","Material fehlt"]].map(([a,n])=>kn("art",n,{sid:s.id,art:a},"",!!e(a))).join("")}</div>
+  <div class="zeile" style="margin:0">${kn("detail","Alle Einträge",{sid:s.id})}<span class="lueck"></span>${kn("popZu","Fertig",{},"haupt")}</div></div>`;
+}
+
+/* ---------- Benoten ---------- */
+function bereich(){
+  const [a,id]=(ui.ber||"").split(":");
+  if(a==="r"){const r=reihe(id),sp=r&&r.g===ui.g&&spanne(r);if(sp)return {art:"r",id,name:r.titel,von:sp.von,bis:sp.bis,std:sp.std}}
+  if(a==="z"){const z=S.zeitraeume.find(z=>z.id===id);if(z)return {art:"z",id,name:z.name,von:z.von,bis:z.bis,std:termine(ui.g).filter(t=>!t.aus&&t.d>=z.von&&t.d<=z.bis).reduce((s,t)=>s+t.len,0)}}
+  if(a==="f"&&ui.von&&ui.bis) return {art:"f",id:"frei",name:"Eigener Zeitraum",von:ui.von,bis:ui.bis,std:termine(ui.g).filter(t=>!t.aus&&t.d>=ui.von&&t.d<=ui.bis).reduce((s,t)=>s+t.len,0)};
+  if(a==="u") return {art:"u",id:"u",name:"Endnoten",von:S.jahr.von,bis:S.jahr.bis,std:0};
+  /* Vorgabe: zuletzt beendetes Thema, sonst das erste */
+  const R=S.reihen.filter(r=>r.g===ui.g).map(r=>[r,spanne(r)]).filter(x=>x[1]);
+  const r=R.filter(([,sp])=>sp.bis<heute()).at(-1)||R[0]; if(!r){ui.ber="z:"+S.zeitraeume[0].id;return S.zeitraeume.length?bereich():null}
+  ui.ber="r:"+r[0].id; return bereich();
+}
+const notenFeld=(art,id,sid,teil,platz="")=>`<input class="note" data-note="${[art,id,sid,teil].join("|")}" data-k="${art+id+sid+teil}" data-spalte="${art+id+teil}" value="${zeigNote(note(art,id,sid,teil))}" autocomplete="off"${GROB} aria-label="Note ${esc(schueler(sid).vor)}"${platz}>`;
+function verlauf(T,es){
+  const m={}; for(const e of es)(m[e.d+"|"+e.t]??=[]).push(e);
+  return `<span class="verl">${T.map(t=>{const x=m[t.d+"|"+t.std]||[],b=bilanz(x).sum,ab=x.find(e=>e.a==="ab");return `<i class="${ab?"f":b>1?"b":b>0?"a":b<-1?"d":b<0?"c":""}" title="${langDatum(t.d)}${x.length?": "+x.map(e=>ARTEN[e.a].name+(e.a==="m"||e.a==="s"?" "+plusText(e.w):"")).join(", "):""}"></i>`}).join("")}</span>`;
+}
+function vNoten(){
+  if(!S.gruppen.length) return `<h1>Noch keine Klasse</h1>`;
+  const B=bereich(), g=gruppe(ui.g), h=heute();
+  let x=gruppenWahl()+`<div class="zeile"><span class="lab">Thema</span>${S.reihen.filter(r=>r.g===ui.g).map(r=>{const sp=spanne(r),da=sch(ui.g).filter(s=>note("r",r.id,s.id,"m")).length;return sp?kn("ber",esc(r.titel)+(da&&da>=sch(ui.g).length?" ✓":""),{b:"r:"+r.id},"",ui.ber==="r:"+r.id):""}).join("")}</div>
+  <div class="zeile"><span class="lab">Zeitraum</span>${S.zeitraeume.map(z=>kn("ber",esc(z.name)+(fixiert(z.id,ui.g)?" ✓":""),{b:"z:"+z.id},"",ui.ber==="z:"+z.id)).join("")}${kn("ber","Endnoten",{b:"u:"},"",ui.ber==="u:")}${kn("vierWochen","Letzte 4 Wochen")}<input type="date" data-c="von" value="${B?B.von:""}" aria-label="von"><span>bis</span><input type="date" data-c="bis" value="${B?B.bis:""}" aria-label="bis"></div>`;
+  if(!B) return x;
+  if(B.art==="u") return x+vFixiert(g);
+  const SS=sch(ui.g), sam=sammeln(ui.g,B.von,B.bis), T=termine(ui.g).filter(t=>!t.aus&&t.d>=B.von&&t.d<=B.bis), latte=messlatte(ui.g,B.von,B.bis,sam), L=leistungen(ui.g,B.von,B.bis);
+  const noten=B.art==="z"&&ui.zeig==="noten";
+  const istOffen=s=>B.art==="r"?!note("r",B.id,s.id,"m"):B.art==="z"?!note("z",B.id+"@"+ui.g,s.id,"e"):!sam[s.id].length;
+  const F={alle:()=>1,offen:istOffen,ohne:s=>!sam[s.id].some(e=>["m","s","ha"].includes(e.a)),minus:s=>bilanz(sam[s.id]).sum<0,marke:s=>markiert(sam[s.id]).length,fehlt:s=>sam[s.id].filter(e=>e.a==="ab"&&!e.ok).length>0,mahn:s=>mahnung(ui.g,s.id)};
+  const Z=SS.filter(F[ui.filter]);
+  x+=`<div class="zeile"><h1>${esc(B.name)}</h1><span class="leise">${kurzDatum(B.von)}${B.von.slice(0,4)}–${kurzDatum(B.bis)}${B.bis.slice(0,4)} · ${B.std} Stunden${B.art==="r"&&B.bis>h?" · läuft noch oder ist geplant":""}</span><span class="lueck"></span>
+  ${B.art==="z"?`<span class="seg">${kn("zeig","Noten",{z:"noten"},"",ui.zeig==="noten")}${kn("zeig","Einträge",{z:"ein"},"",ui.zeig!=="noten")}</span>`:""}
+  <select data-c="filter" aria-label="Schüler filtern">${[["alle","Alle Schüler"],["offen","Ohne Note"],["ohne","Ohne Mitarbeitseintrag"],["minus","Negative Bilanz"],["marke","Ab 3 markiert"],["fehlt","Unentschuldigt gefehlt"],["mahn","Gemahnt"]].map(([w,t])=>opt(w,t,ui.filter)).join("")}</select><select data-c="endn" aria-label="Endnoten anzeigen">${[[3,"Letzte drei Endnoten"],[1,"Nur letzte Endnote"],[0,"Keine Endnoten"]].map(([w,t])=>opt(w,t,S.endn)).join("")}</select>${kn("tabelle","Als Excel speichern")}</div>`;
+  const [ne,zk]=B.art==="z"?fristen(B.id):[];
+  if(ne||zk) x+=`<p>${[ne&&"Noteneingabe bis <b>"+langDatum(ne)+"</b>",zk&&"Zeugniskonferenz "+langDatum(zk)].filter(Boolean).join(" · ")}</p>`;
+  return x+(noten?tabZeitraum(B,Z,L,g):tabEintraege(B,Z,L,sam,T.filter(t=>t.d<=h),latte));
+}
+/* Spalten mit den letzten Endnoten des Fachs, auch aus früheren Schuljahren */
+function endSpalten(g,ohne){
+  const E=endnoten(g,S.endn,ohne);
+  return {kopf:E.map(e=>`<th class="en" title="${esc(e.f.name)} ${e.jahr}"><span class="leise">Endnote</span><br>${esc(e.kurz)}</th>`).join(""),zelle:sid=>E.map(e=>{const n=e.f.z[sid]?.e;return `<td class="en"><b class="${mangel(n)?"rot":""}">${zeigNote(n)||"–"}</b></td>`}).join("")};
+}
+function tabEintraege(B,Z,L,sam,T,latte){
+  const en=endSpalten(ui.g);
+  const mitNote=B.art==="r";
+  const pm=(es,a)=>{const p=es.filter(e=>e.a===a&&e.w>0).reduce((s,e)=>s+e.w,0),n=es.filter(e=>e.a===a&&e.w<0).reduce((s,e)=>s+e.w,0)-(a==="s"?es.filter(e=>e.a==="ha").length:0);return `<td class="zahl">${p?`<span class="gruen">+${p}</span>`:""} ${n?`<span class="rot">−${-n}</span>`:""}</td>`};
+  const anz=(es,a)=>{const n=es.filter(e=>e.a===a).length;return `<td>${es.filter(e=>e.a===a&&!e.erl).length>=MARKE&&a!=="ve"?`<span class="mk neg2">${n}</span>`:n||""}</td>`};
+  return `<div class="zeile"><span class="lab">Zählt mit</span>${Object.keys(S.zaehlt).concat(["ve","ab"].filter(a=>!(a in S.zaehlt))).map(a=>kn("zaehlt",ARTEN[a].name,{art:a},"",!!S.zaehlt[a])).join("")}<span class="lueck"></span></div><div class="zeile"><span class="lab">Note 1</span><span class="seg">${kn("skala","Bester Schüler",{s:"best"},"",S.skala.art==="best")}${kn("skala","Nach Stunden",{s:"std"},"",S.skala.art==="std")}</span>${S.skala.art==="std"?`<span>ab <input type="number" min="10" max="100" step="5" data-c="skala" data-f="proz" value="${S.skala.proz}" style="width:76px" aria-label="Prozent für Note 1"> % von ${latte.moeglich} möglichen Punkten</span>`:""}<span>Note bei 0 Punkten <input type="number" min="2" max="5" step="0.5" data-c="skala" data-f="null" value="${S.skala.null}" style="width:70px" aria-label="Note bei 0 Punkten"></span><b>1 ab ${plusText(latte.eins)}${latte.wer?" ("+esc(latte.wer)+")":""}</b><span class="lueck"></span>${mitNote?kn("vorschlaege","Leere mit Vorschlag füllen"):""}</div>
+  <table><thead><tr><th>Name</th>${en.kopf}<th>Verlauf</th><th>Gefehlt<br>(unentsch.)</th><th>Verspätet</th><th>Mitarbeit</th><th>Schriftliche<br>Mitarbeit</th><th>Stört</th><th>Unauf-<br>merksam</th><th>Material<br>fehlt</th><th>Bilanz</th><th>Vorschlag</th>${mitNote?"<th>Mündlich</th>":""}${L.map(l=>`<th>${esc(l.titel)}</th>`).join("")}${L.length>1?"<th>Ø schriftlich</th>":""}</tr></thead><tbody>
+  ${Z.map(s=>{const es=sam[s.id],b=bilanz(es),v=vorschlag(es,latte),f=es.filter(e=>e.a==="ab"),u=f.filter(e=>!e.ok).length;
+  return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td>${en.zelle(s.id)}<td>${verlauf(T,es)}</td><td>${f.length||""}${u?` <span class="rot">(${u})</span>`:""}</td>${anz(es,"ve")}${pm(es,"m")}${pm(es,"s")}${anz(es,"st")}${anz(es,"un")}${anz(es,"ma")}<td><b>${b.n?plusText(b.sum):"–"}</b></td><td>${v?(mitNote?kn("nimm",zeigNote(v),{note:["r",B.id,s.id,"m"].join("|"),w:v},"vs"):zeigNote(v)):"–"}</td>${mitNote?`<td>${notenFeld("r",B.id,s.id,"m")}</td>`:""}${L.map(l=>`<td>${zeigNote(l.noten[s.id])||"–"}</td>`).join("")}${L.length>1?`<td>${dez(schnitt(L.map(l=>[l.noten[s.id],l.gew])))}</td>`:""}</tr>`}).join("")}</tbody></table>${Z.length?"":"<p>Kein Schüler passt zu diesem Filter.</p>"}`;
+}
+/* Themen zählen nach ihren Stunden, die im Zeitraum liegen */
+function themenIm(B,g=ui.g){return S.reihen.filter(r=>r.g===g).map(r=>{const sp=spanne(r);if(!sp)return null;const n=sp.termine.filter(t=>t.d>=B.von&&t.d<=B.bis).reduce((a,t)=>a+t.len,0);return n?{r,n}:null}).filter(Boolean)}
+function zeitNoten(B,sid,Th,L,g){
+  const m=schnitt(Th.map(x=>[note("r",x.r.id,sid,"m"),x.n])), s=schnitt(L.map(l=>[l.noten[sid],l.gew]));
+  const M=note("z",B.id+"@"+g.id,sid,"m")||(m?noteAus(m):""), Sx=note("z",B.id+"@"+g.id,sid,"s")||(s?noteAus(s):"");
+  return {m,s,e:schnitt([[M,gewicht(g.id).gm],[Sx,gewicht(g.id).gs]])};
+}
+/* im 2. Halbjahr neben dem Namen: gemahnt oder Stand 5 ohne Mahnung */
+function mahnMarke(g,sid){const m=mahnung(g,sid),n=stand2(g,sid);return m?' <span class="mk">gemahnt</span>':n&&mangel(n.n)?' <span class="mk neg2">nicht gemahnt</span>':""}
+function tabZeitraum(B,Z,L,g){
+  const fix=fixiert(B.id,g.id); if(fix) return tabFix(fix,Z,B,g);
+  const Th=themenIm(B), benotet=Th.some(x=>sch(ui.g).some(s=>note("r",x.r.id,s.id,"m")));
+  const zweites=B.von>S.eck.hz, en=endSpalten(g.id);
+  const vk=(v,sid,teil)=>v==null?"–":kn("nimm",dez(v),{note:["z",B.id+"@"+g.id,sid,teil].join("|"),w:noteAus(v)},"vs");
+  return `${benotet?"":`<p class="rot">In diesem Zeitraum ist noch kein Thema benotet. Wähle oben ein Thema aus und trage die Mitarbeitsnoten ein.</p>`}
+  <div class="zeile"><span class="leise">Mündlich ${gewicht(g.id).gm} % · Schriftlich ${gewicht(g.id).gs} % · Themen zählen nach ihrer Stundenzahl</span><span class="lueck"></span>${kn("zeitVorschlaege","Leere mit Ø füllen")}${FIXBAR.includes(B.id)?kn("fix","Als Endnote speichern",{},"haupt"):""}</div>
+  <table><thead><tr><th>Name</th>${en.kopf}${Th.map(x=>`<th>${esc(x.r.titel)}<br><span class="leise">${x.n} Std.</span></th>`).join("")}<th>Ø</th><th>Mündlich</th>${L.map(l=>`<th>${esc(l.titel)}</th>`).join("")}<th>Ø</th><th>Schriftlich</th><th>Ø gesamt</th><th>${/beratung/i.test(B.name)?"Zwischennote":"Endnote"}</th></tr></thead><tbody>
+  ${Z.map(s=>{const n=zeitNoten(B,s.id,Th,L,g);return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${zweites?`<span data-live="w${s.id}">${mahnMarke(g.id,s.id)}</span>`:""}</td>${en.zelle(s.id)}${Th.map(x=>`<td>${zeigNote(note("r",x.r.id,s.id,"m"))||"–"}</td>`).join("")}<td data-live="m${s.id}">${vk(n.m,s.id,"m")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"m")}</td>${L.map(l=>`<td>${zeigNote(l.noten[s.id])||"–"}</td>`).join("")}<td data-live="s${s.id}">${vk(n.s,s.id,"s")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"s")}</td><td data-live="e${s.id}">${vk(n.e,s.id,"e")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"e")}</td></tr>`}).join("")}</tbody></table>`;
+}
+
+/* gespeicherte Endnote: nur lesen, bis sie zum Ändern freigegeben wird */
+function tabFix(f,Z,B,g,alt){
+  const en=endSpalten(g.id,f), n=x=>zeigNote(x)||"–", o=x=>x==null?"–":dez(x);
+  return `<div class="zeile"><b>${esc(f.name)}, Endnote gespeichert am ${langDatum(f.d)}</b><span class="leise">Mündlich ${f.gm} % · Schriftlich ${f.gs} %</span><span class="lueck"></span>${alt?kn("fixZu","Zurück"):kn("fixAuf","Endnote ändern")}</div>
+  <table><thead><tr><th>Name</th>${en.kopf}${f.th.map(([t,k])=>`<th>${esc(t)}<br><span class="leise">${k} Std.</span></th>`).join("")}<th>Ø</th><th>Mündlich</th>${f.l.map(t=>`<th>${esc(t)}</th>`).join("")}<th>Ø</th><th>Schriftlich</th><th>Ø gesamt</th><th>${esc(f.name)}</th></tr></thead><tbody>
+  ${Z.map(s=>{const z=f.z[s.id]||{t:f.th.map(()=>""),l:f.l.map(()=>"")};return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${f.von>S.eck.hz?mahnMarke(g.id,s.id):""}</td>${en.zelle(s.id)}${z.t.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.om)}</td><td><b>${n(z.m)}</b></td>${z.l.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.os)}</td><td><b>${n(z.s)}</b></td><td>${o(z.oe)}</td><td class="endnote"><b>${n(z.e)}</b></td></tr>`}).join("")}</tbody></table>`;
+}
+/* alle Endnoten einer Gruppe nebeneinander, darunter frühere Stände */
+function vFixiert(g){
+  const P=FIXBAR.filter(z=>S.zeitraeume.some(q=>q.id===z)).map(z=>[z,fixiert(z,g.id)]);
+  const alle=FIXBAR.flatMap(z=>staende(z,g.id).map((f,i)=>({z,i,f}))), alt=alle.filter(x=>x.f!==fixiert(x.z,g.id));
+  const w=alle.find(x=>x.z+":"+x.i===ui.stand);
+  if(w) return `<div class="zeile"><h1>${esc(gName(g.id))}</h1></div>`+tabFix(w.f,sch(g.id),null,g,true);
+  return `<div class="zeile"><h1>Endnoten</h1><span class="leise">${esc(gName(g.id))} · ${T.aktiv}</span><span class="lueck"></span>${P.some(x=>x[1])?kn("fixExcel","Als Excel speichern"):""}</div>
+  <table class="zwei"><thead><tr><th rowspan="2">Name</th>${P.map(([z,f])=>`<th colspan="3" class="gr">${kn("ber",esc(f?f.name:FIXNAME[z]()),{b:"z:"+z})}<br><span class="leise">${f?"gespeichert am "+langDatum(f.d).slice(3):"noch nicht gespeichert"}</span></th>`).join("")}</tr><tr>${P.map(()=>'<th class="gr">Mündlich</th><th>Schriftlich</th><th>Note</th>').join("")}</tr></thead><tbody>
+  ${sch(g.id).map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td>${P.map(([,f])=>{const z=f?.z[s.id]||{};return `<td class="gr">${zeigNote(z.m)||"–"}</td><td>${zeigNote(z.s)||"–"}</td><td><b class="${mangel(z.e)?"rot":""}">${zeigNote(z.e)||"–"}</b></td>`}).join("")}</tr>`).join("")}</tbody></table>
+  ${alt.length?`<br><div class="zeile"><span class="lab">Frühere Stände</span>${alt.map(x=>kn("fixStand",esc(x.f.name)+", "+langDatum(x.f.d).slice(3),{s:x.z+":"+x.i})).join("")}</div>`:""}`;
+}
+
+/* ---------- Einzelner Schüler ---------- */
+function seite(){
+  const s=schueler(ui.detail), g=ui.v==="stunde"?terminAus(ui.key)?.g:ui.g; if(!s||!g) return "";
+  const alle=S.e.filter(e=>e.s===s.id&&e.g===g), B=ui.v==="noten"?bereich():(()=>{const t=terminAus(ui.key),r=t?.r&&reihe(t.r),sp=r&&spanne(r);return sp?{name:r.titel,von:sp.von,bis:sp.bis}:null})();
+  const es=(ui.ganz||!B?alle:alle.filter(e=>e.d>=B.von&&e.d<=B.bis)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.t-a.t), b=bilanz(es);
+  const L=S.lst.filter(l=>l.g===g&&l.noten[s.id]&&(ui.ganz||!B||(l.d>=B.von&&l.d<=B.bis)));
+  return `<div class="decke dunkler" data-a="detailZu"></div><aside class="seite" role="dialog" aria-label="${esc(s.vor)}"><div class="zeile"><h1>${esc(s.vor+" "+s.nach)}</h1><span class="lueck"></span>${kn("detailZu","Schließen")}</div>
+  <div class="zeile"><span class="seg">${kn("ganz",B?esc(B.name):"Auswahl",{w:""},"",!ui.ganz)}${kn("ganz","Ganzes Schuljahr",{w:"1"},"",!!ui.ganz)}</span></div>
+  <p>${esc(gName(g))} · ${es.length} Einträge · Bilanz <b>${b.n?plusText(b.sum):"–"}</b></p>
+  ${FIXBAR.some(z=>fixiert(z,g)?.z[s.id])?`<table><thead><tr><th>Endnoten</th><th>Mündlich</th><th>Schriftlich</th><th>Note</th></tr></thead><tbody>${FIXBAR.map(z=>{const f=fixiert(z,g),n=f?.z[s.id];return n?`<tr><td>${esc(f.name)}</td><td>${zeigNote(n.m)||"–"}</td><td>${zeigNote(n.s)||"–"}</td><td><b>${zeigNote(n.e)||"–"}</b></td></tr>`:""}).join("")}</tbody></table><br>`:""}
+  <div class="zeile"><span>Versetzung: <b>${mahnText(mahnung(g,s.id))}</b></span>${mahnKnopf(g,s.id)}</div>
+  ${L.length?`<table><tbody>${L.map(l=>`<tr><td>${esc(l.titel)}</td><td>${kurzDatum(l.d)}</td><td><b>${zeigNote(l.noten[s.id])}</b></td></tr>`).join("")}</tbody></table><br>`:""}
+  <table><tbody>${es.map(e=>`<tr><td>${langDatum(e.d).slice(0,9)}</td><td class="l">${e.a==="m"||e.a==="s"?wertMarke(e,ARTEN[e.a].name):ARTEN[e.a].name}</td><td>${e.a==="ab"?kn("entsch",e.ok?"entschuldigt":"unentschuldigt",{i:e.i},"vs",e.ok):ABHAKEN.includes(e.a)?kn("erledigt",e.erl?"✓ erledigt "+kurzDatum(e.erl):"erledigen",{i:e.i},"vs",e.erl):""}</td><td>${kn("loeschE","Löschen",{i:e.i},"vs")}</td></tr>`).join("")}</tbody></table>${es.length?"":"<p>Keine Einträge in diesem Zeitraum.</p>"}</aside>`;
+}
+
+/* ---------- Offenes: abhaken und mahnen ---------- */
+const mahnText=m=>!m?"nicht gemahnt":m.auto?"automatisch gemahnt, "+zeigNote(m.n)+" im 1. Halbjahr":"gemahnt am "+langDatum(m.d).slice(3);
+const mahnKnopf=(g,sid)=>{const m=mahnung(g,sid);return m?.auto?"":kn("mahnen",m?"Mahnung zurücknehmen":"Mahnen",{g,sid})};
+function vOffen(){
+  if(!S.gruppen.length) return `<h1>Noch keine Klasse</h1>`;
+  const g=ui.g, teil=ui.ot==="mahn"?"mahn":"haken";
+  const x=`<div class="zeile"><span class="lab">Gruppe</span>${S.gruppen.map(q=>{const n=offeneE(q.id).length;return kn("gruppe",esc(gName(q.id))+(teil==="haken"&&n?` (${n})`:""),{g:q.id},"",g===q.id)}).join("")}</div>
+  <div class="zeile"><span class="seg">${kn("oTeil","Verspätet und Material",{t:"haken"},"",teil==="haken")}${kn("oTeil","Versetzung",{t:"mahn"},"",teil==="mahn")}</span></div>`;
+  return x+(teil==="haken"?vHaken(g):vMahn(g));
+}
+function vHaken(g){
+  const z=S.zeitraeume.find(z=>z.id===ui.lz), E=S.e.filter(e=>e.g===g&&ABHAKEN.includes(e.a)&&(!z||(e.d>=z.von&&e.d<=z.bis))).sort((a,b)=>a.d<b.d?-1:1);
+  const zeige=E.filter(e=>ui.oAlle||!e.erl), Z=sch(g).filter(s=>zeige.some(e=>e.s===s.id));
+  const feld=(s,a)=>`<td class="l"><div class="haken">${zeige.filter(e=>e.s===s.id&&e.a===a).map(e=>kn("erledigt",(e.erl?"✓ ":"")+kurzDatum(e.d),{i:e.i},"vs erl",e.erl)).join("")}</div></td>`;
+  return `<div class="zeile"><span class="lab">Zeitraum</span>${kn("lstZeit","Alle",{z:""},"",!ui.lz)}${S.zeitraeume.map(z=>kn("lstZeit",esc(z.name),{z:z.id},"",ui.lz===z.id)).join("")}</div>
+  <div class="zeile"><h1>Verspätet und Material</h1><span class="leise">${E.filter(e=>!e.erl).length} offen · ${E.filter(e=>e.erl).length} erledigt</span><span class="lueck"></span><span class="seg">${kn("oAlle","Nur offene",{w:""},"",!ui.oAlle)}${kn("oAlle","Alle",{w:"1"},"",!!ui.oAlle)}</span></div>
+  <p class="leise">Tippe ein Datum an, wenn es erledigt ist, z. B. weil die Eltern informiert sind.</p>
+  ${Z.length?`<table><thead><tr><th>Name</th><th class="l">Verspätet</th><th class="l">Material fehlt</th><th></th></tr></thead><tbody>${Z.map(s=>{const o=zeige.filter(e=>e.s===s.id&&!e.erl);return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td>${feld(s,"ve")}${feld(s,"ma")}<td>${o.length?kn("alleErl","Alle erledigt",{ids:o.map(e=>e.i).join()},"vs"):""}</td></tr>`}).join("")}</tbody></table>`:"<p>Hier ist nichts offen.</p>"}`;
+}
+function vMahn(g){
+  const R=sch(g).map(s=>({s,h:note("z","z2@"+g,s.id,"e"),n:stand2(g,s.id),m:mahnung(g,s.id)})), fehlt=R.filter(x=>!x.h).length;
+  const F={alle:()=>1,gef:x=>!x.m&&x.n&&mangel(x.n.n),gem:x=>x.m}, f=F[ui.mf]?ui.mf:"alle", Z=R.filter(F[f]);
+  return `<div class="zeile"><h1>Versetzungsgefährdung</h1><span class="leise">${R.filter(F.gem).length} gemahnt</span><span class="lueck"></span><span class="seg">${[["alle","Alle"],["gef","Stand 5, nicht gemahnt ("+R.filter(F.gef).length+")"],["gem","Gemahnt"]].map(([k,t])=>kn("mFilter",t,{f:k},"",f===k)).join("")}</span></div>
+  <p class="leise">Wer im 1. Halbjahr eine 5 oder 6 auf dem Zeugnis hatte, ist automatisch gemahnt.</p>
+  ${fehlt?`<div class="zeile"><span class="rot">Bei ${fehlt} Schülern fehlt noch die Endnote im 1. Halbjahr.</span>${kn("abschnitt","Endnoten eintragen",{z:"z2"})}</div>`:""}
+  ${Z.length?`<table><thead><tr><th>Name</th><th>1. Halbjahr</th><th>Stand 2. Halbjahr</th><th class="l">Mahnung</th><th></th></tr></thead><tbody>${Z.map(({s,h,n,m})=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td><td>${h?`<b class="${mangel(h)?"rot":""}">${zeigNote(h)}</b>`:"–"}</td><td>${n?`<b class="${mangel(n.n)?"rot":""}">${zeigNote(n.n)}</b> <span class="leise">${n.woher}</span>`:"–"}</td><td class="l">${m?.auto?"Automatisch durch das Zeugnis":m?`<span>Gemahnt am <input type="date" data-c="mahnDatum" data-g="${g}" data-sid="${s.id}" value="${m.d}" aria-label="Datum der Mahnung"></span>`:n&&mangel(n.n)?'<span class="rot">noch nicht gemahnt</span>':""}</td><td>${mahnKnopf(g,s.id)}</td></tr>`).join("")}</tbody></table>`:"<p>Kein Schüler passt zu diesem Filter.</p>"}`;
+}
+
+/* ---------- Schriftliche Leistungen ---------- */
+const lstListe=()=>{const z=S.zeitraeume.find(z=>z.id===ui.lz);return leistungen(ui.g,z?z.von:"0000",z?z.bis:"9999").reverse()};
+const aktLst=()=>{const L=lstListe();return L.find(l=>l.id===ui.lst)||L[0]};
+function vSchrift(){
+  if(!S.gruppen.length) return `<h1>Noch keine Klasse</h1>`;
+  const L=lstListe(), l=aktLst();
+  let x=gruppenWahl()+`<div class="zeile"><span class="lab">Zeitraum</span>${kn("lstZeit","Alle",{z:""},"",!ui.lz)}${S.zeitraeume.map(z=>kn("lstZeit",esc(z.name),{z:z.id},"",ui.lz===z.id)).join("")}</div>`+`<div class="zeile"><h1>Schriftliche Leistungen</h1><span class="lueck"></span>${["Arbeit","Test","Abgabe"].map(a=>kn("neueLst","+ "+a,{art:a})).join("")}</div>
+  <div class="listeL">${L.map(q=>{const d=offen(q,"uok").length,b=offen(q,"bok").length,n=Object.keys(q.noten).length;return `<button data-a="lst" data-id="${q.id}" aria-pressed="${q===l}"><b>${esc(q.titel)}</b><span>${kurzDatum(q.d)} · ${n}/${sch(ui.g).length} Noten${q.u&&d?` · ${d} Unterschriften offen`:""}${q.b&&b?` · ${b} Berichtigungen offen`:""}</span></button>`}).join("")}</div>`;
+  if(!l) return x+`<p>Keine Leistung in diesem Zeitraum. Lege oben eine Arbeit, einen Test oder eine Abgabe an.</p>`;
+  const sp=[l.u&&["uok","Unterschrift"],l.b&&["bok","Berichtigung"]].filter(Boolean);
+  return x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600"><input type="date" data-c="lstFeld" data-f="d" value="${l.d}" aria-label="Datum"><label>Gewicht <input type="number" data-c="lstFeld" data-f="gew" min="0" max="5" step="0.5" value="${l.gew}" style="width:72px"></label>${kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)}${kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)}${kn("lstLoeschen","Löschen")}</div>
+  <div data-live="spiegel">${spiegel(l)}</div></div>
+  <table><thead><tr><th>Name</th><th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}</tr></thead><tbody>${sch(ui.g).map(s=>`<tr><td>${esc(s.nach+", "+s.vor)}</td><td><input class="note" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}"></td>${sp.map(([f,n])=>`<td><button class="hk" data-a="haken" data-f="${f}" data-sid="${s.id}" aria-pressed="${!!l[f][s.id]}" aria-label="${n} ${esc(s.vor)}">✓</button></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function spiegel(l){
+  const n=[0,0,0,0,0,0]; for(const s of sch(l.g)){const x=l.noten[s.id];if(WERT[x]!=null)n[+x[0]-1]++}
+  const m=Math.max(1,...n), d=schnitt(Object.values(l.noten).map(x=>[x,1]));
+  return `<div class="zeile" style="align-items:flex-end;margin:0"><div class="spiegel">${n.map((a,i)=>`<div>${a||""}<i style="height:${a/m*30}px"></i>${i+1}</div>`).join("")}</div><span>Durchschnitt <b>${d?dez(d):"–"}</b></span></div>`;
+}
+
+/* ---------- Reihen ---------- */
+function vReihen(){
+  const ges=abstand(S.jahr.von,S.jahr.bis)+1, pos=d=>Math.max(0,Math.min(100,abstand(S.jahr.von,d)/ges*100)), br=(a,b)=>pos(plus(b,1))-pos(a), h=heute();
+  let mon="",d=S.jahr.von.slice(0,7); while(d<=S.jahr.bis.slice(0,7)){mon+=`<span style="left:${pos(d+"-01")}%">${MONATE[+d.slice(5)-1]}</span>`;d=plus(d+"-28",7).slice(0,7)}
+  const fer=FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von])).filter(f=>f[2]>=S.jahr.von&&f[1]<=S.jahr.bis).map(f=>`<div class="fer" title="${esc(f[0])}" style="left:${pos(f[1])}%;width:${br(f[1],f[2])}%"></div>`).join("");
+  let x=`<div class="zeile"><h1>Unterrichtsreihen ${S.jahr.von.slice(0,4)}/${S.jahr.bis.slice(2,4)}</h1><span class="leise">Ferien und Feiertage sind ausgespart. Blaue Linien: Beratungstage und Halbjahreszeugnisse.</span></div>
+  <div class="band"><div class="mon">${mon}</div>${S.gruppen.map(g=>`<div class="rz"><b>${esc(gName(g.id))}</b>${S.reihen.filter(r=>r.g===g.id).map(r=>{const sp=spanne(r);return sp?`<button class="rb ${fachKlasse(g.fach)}" data-a="zumThema" data-g="${g.id}" data-id="${r.id}" title="${esc(r.titel)}: ${langDatum(sp.von)} bis ${langDatum(sp.bis)}" style="left:${pos(sp.von)}%;width:${br(sp.von,sp.bis)}%"><span>${esc(r.titel)}</span></button>`:""}).join("")}</div>`).join("")}${fer}${[S.eck.b1,S.eck.hz,S.eck.b2].filter(Boolean).map(d=>`<div class="jz ek" title="${esc(anlaesse(d)[0])} ${kurzDatum(d)}" style="left:${pos(d)}%"></div>`).join("")}${h>=S.jahr.von&&h<=S.jahr.bis?`<div class="jz" title="Heute" style="left:${pos(h)}%"></div>`:""}</div>`+gruppenWahl();
+  if(!ui.g) return x;
+  const R=S.reihen.filter(r=>r.g===ui.g), T=termine(ui.g).filter(t=>!t.aus), ges2=T.reduce((a,t)=>a+t.len,0), sum=R.reduce((a,r)=>a+r.std,0);
+  x+=`<p>${ges2} Stunden stehen im Schuljahr zur Verfügung, ${sum} sind verplant.${sum>ges2?` <span class="rot">${sum-ges2} Stunden zu viel.</span>`:""}</p>
+  ${planung(ui.g)}
+  <table><thead><tr><th>Thema</th><th>Stunden</th><th>Beginn festlegen</th><th>Von</th><th>Bis</th><th></th></tr></thead><tbody>${R.map((r,i)=>{const sp=spanne(r);return `<tr><td><input data-c="reihe" data-f="titel" data-id="${r.id}" data-k="rt${r.id}" value="${esc(r.titel)}" aria-label="Thema" style="width:100%"></td><td><input type="number" min="1" max="200" data-c="reihe" data-f="std" data-id="${r.id}" value="${r.std}" aria-label="Stunden" style="width:76px"></td><td><input type="date" data-c="reihe" data-f="ab" data-id="${r.id}" value="${r.ab||""}" aria-label="Fester Beginn"></td><td>${sp?langDatum(sp.von):`<span class="rot">passt nicht</span>`}</td><td>${sp?langDatum(sp.bis)+(sp.std<r.std?` <span class="rot">(${sp.std} von ${r.std} Std.)</span>`:""):""}</td><td><button data-a="schieb" data-id="${r.id}" data-n="-1" ${i?"":"disabled"} aria-label="nach oben">↑</button> <button data-a="schieb" data-id="${r.id}" data-n="1" ${i<R.length-1?"":"disabled"} aria-label="nach unten">↓</button> ${kn("reiheWeg","Löschen",{id:r.id})}</td></tr>`}).join("")}</tbody></table><br>
+  <div class="karte"><h2>Reihen eintragen oder importieren</h2><p class="leise">Eine Reihe je Zeile. Für die gewählte Gruppe: <b>Parabeln und Brücken; 20</b>. Für andere Klassen: <b>10a; Mathematik; Parabeln und Brücken; 20</b>. Mit <b>10</b> statt 10a gilt die Zeile für alle 10. Klassen. Aus Excel kannst du die Spalten direkt einfügen.</p>
+  <textarea rows="5" data-c="imp" data-k="imp" aria-label="Reihen">${esc(ui.imp)}</textarea><div class="zeile" style="margin:10px 0"><label class="kn">Datei öffnen<input type="file" accept=".csv,.txt" data-c="impDatei" hidden></label>${kn("impPruefen","Prüfen")}</div><div data-live="imp">${impVorschau()}</div></div>`;
+  return x;
+}
+/* Planung nach Abschnitten: Was wird bis zum Beratungstag oder Halbjahr fertig? */
+function planung(g){
+  const h=heute(), ids=S.zeitraeume.filter(z=>["z1","za","z3","zb"].includes(z.id)||(z.id==="z2"&&!S.zeitraeume.some(z=>z.id==="z1"))||(z.id==="z4"&&!S.zeitraeume.some(z=>z.id==="z3")));
+  const T=termine(g).filter(t=>!t.aus), std=L=>L.reduce((a,t)=>a+t.len,0), R=S.reihen.filter(r=>r.g===g).map(r=>[r,spanne(r)]).filter(x=>x[1]);
+  return `<table class="plan"><thead><tr><th>Abschnitt</th><th>Stunden</th><th>Noch übrig</th><th>Ohne Reihe</th><th class="l">Wird fertig</th><th class="l">Läuft darüber hinaus</th></tr></thead><tbody>${ids.map(z=>{
+    const ne=fristen(z.id)[0], L=T.filter(t=>t.d>=z.von&&t.d<=z.bis), rest=std(L.filter(t=>t.d>=h)), leer=std(L.filter(t=>!t.r)), fertig=R.filter(([r,sp])=>sp.bis>=z.von&&sp.bis<=z.bis&&sp.std>=r.std), q=R.find(([r,sp])=>sp.von<=z.bis&&sp.bis>z.bis);
+    return `<tr><td>${kn("abschnitt",esc(z.name),{z:z.id})} <span class="leise" style="white-space:nowrap">${kurzDatum(z.von)}–${kurzDatum(z.bis)}</span></td><td>${std(L)}</td><td>${z.bis<h?"–":rest}${ne&&ne>=h?`<br><span class="leise">${std(L.filter(t=>t.d>=h&&t.d<=ne))} bis Noteneingabe</span>`:""}</td><td>${leer||""}</td><td class="l">${fertig.map(([r])=>esc(r.titel)).join(", ")||'<span class="rot">kein Thema</span>'}</td><td class="l">${q?esc(q[0].titel)+(z.bis>=h?" "+kn("passend","Bis dahin beenden",{id:q[0].id,bis:z.bis}):""):""}</td></tr>`}).join("")}</tbody></table><br>`;
+}
+function impLesen(text){
+  return text.split(/\r?\n/).map(z=>z.trim()).filter(Boolean).map(z=>{
+    let f=z.split(/[;\t]/).map(x=>x.trim().replace(/^"|"$/g,"")), ziel=[], titel, std, ab="";
+    if(f.length>=4){
+      const [k,fach]=f; titel=f[2]; std=parseInt(f[3]); ab=f[4]||"";
+      ziel=S.gruppen.filter(g=>{const n=klasse(g.kl).name.toLowerCase(),q=k.toLowerCase();return (n===q||(/^\d+$/.test(q)&&parseInt(n)===+q))&&fach&&g.fach.toLowerCase().startsWith(fach.toLowerCase().slice(0,4))});
+      if(!ziel.length) return {z,fehler:/stunden|std/i.test(f[3])?"Überschrift, wird übersprungen":"Klasse oder Fach nicht gefunden"};
+    } else {
+      if(f.length===1){const m=z.match(/^(.*?)[\s,]+(\d+)\s*(h|std\.?|stunden)?$/i);f=m?[m[1],m[2]]:f}
+      titel=f[0]; std=parseInt(f[1]); ab=f[2]||""; ziel=[gruppe(ui.g)];
+    }
+    const m=ab.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if(m) ab=`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    if(ab&&!/^\d{4}-\d\d-\d\d$/.test(ab)) return {z,fehler:"Datum bitte als TT.MM.JJJJ"};
+    if(!titel||!(std>0&&std<=200)) return {z,fehler:"Stundenzahl fehlt"};
+    return {z,titel,std,ab,ziel};
+  });
+}
+function impVorschau(){
+  if(!ui.impOk||!ui.imp.trim()) return "";
+  const R=impLesen(ui.imp), gut=R.filter(r=>!r.fehler);
+  return `<table><tbody>${R.map(r=>r.fehler?`<tr><td>${esc(r.z)}</td><td colspan="2" class="rot l">${r.fehler}</td></tr>`:`<tr><td>${esc(r.titel)}</td><td>${r.std} Stunden</td><td class="l">${r.ziel.map(g=>esc(gName(g.id))).join(", ")}</td></tr>`).join("")}</tbody></table><br>${gut.length?kn("impFertig",`${gut.length===1?"1 Reihe":gut.length+" Reihen"} hinten anfügen`,{},"haupt"):""}`;
+}
+
+/* ---------- Einrichten ---------- */
+function vEinst(){
+  const K=[["klassen","Klassen"],["jahr","Schuljahr und Gewichtung"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["sicher","Sicherung"],["bild","Darstellung"]];
+  let x=`<div class="zeile">${K.map(([k,n])=>kn("kap",n,{k},"",ui.kap===k)).join("")}</div>`;
+  if(ui.kap==="klassen") x+=S.klassen.map(k=>`<div class="karte"><div class="zeile"><h2>Klasse ${esc(k.name)}</h2><span class="leise">${k.schueler.length} Schüler</span><span class="lueck"></span>${kn("klasseWeg","Klasse löschen",{id:k.id})}</div>
+    ${S.gruppen.filter(g=>g.kl===k.id).map(g=>`<div class="zeile"><span class="lab">${esc(g.fach)}</span><label>Raum <input data-c="gr" data-f="raum" data-id="${g.id}" value="${esc(g.raum)}" style="width:110px"></label></div>`).join("")}
+    <details><summary>Schüler anzeigen</summary><p>${k.schueler.map(s=>`${esc(s.nach)}, ${esc(s.vor)} ${kn("schuelerWeg","×",{kl:k.id,sid:s.id},"vs")}`).join(" &nbsp; ")}</p></details>
+    <div class="zeile" style="margin:10px 0 0"><input data-k="ns${k.id}" id="ns-${k.id}" placeholder="Nachname, Vorname" aria-label="Neuer Schüler">${kn("schuelerNeu","Schüler hinzufügen",{kl:k.id})}</div></div>`).join("")+
+    `<div class="karte"><h2>Neue Klasse</h2><div class="zeile"><input id="nk-name" placeholder="Klasse, z. B. 8a" aria-label="Klasse"><label><input type="checkbox" id="nk-m" checked style="height:20px;width:20px;vertical-align:middle"> Mathematik</label><label><input type="checkbox" id="nk-p" style="height:20px;width:20px;vertical-align:middle"> Politik</label><label><input type="checkbox" id="nk-i" style="height:20px;width:20px;vertical-align:middle"> Informatik</label><input id="nk-x" placeholder="Weiteres Fach" aria-label="Weiteres Fach"></div><textarea id="nk-liste" rows="5" placeholder="Ein Schüler je Zeile: Nachname, Vorname" aria-label="Schülerliste"></textarea><div class="zeile" style="margin:10px 0 0">${kn("klasseNeu","Klasse anlegen",{},"haupt")}</div></div>`;
+  if(ui.kap==="stunden"){
+    ui.pinsel??=S.gruppen[0]?.id;
+    x+=`<div class="karte"><h2>Stundenplan</h2><p class="leise">Wähle eine Gruppe und tippe die Stunden an. Nochmal antippen leert die Stunde.</p><div class="zeile">${S.gruppen.map(g=>kn("pinsel",esc(gName(g.id)),{g:g.id},"",ui.pinsel===g.id)).join("")}</div>
+    <table class="raster"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th>${[1,2,3,4,5].map(t=>`<th>${TAGE[t]}</th>`).join("")}</tr></thead><tbody>${S.zeiten.map((z,i)=>`<tr><td>${i+1}.</td>${[0,1].map(j=>`<td><input type="time" data-c="zeit" data-i="${i}" data-j="${j}" value="${z[j]}" aria-label="${i+1}. Stunde ${j?"Ende":"Beginn"}"></td>`).join("")}${[1,2,3,4,5].map(t=>{const p=S.plan.find(p=>p.tag===t&&p.std===i+1);return `<td><button data-a="planFeld" data-tag="${t}" data-std="${i+1}" class="${p?fachKlasse(gruppe(p.g).fach):""}" aria-label="${TAGE[t]} ${i+1}. Stunde">${p?esc(gName(p.g)):""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  if(ui.kap==="zeit") x+=`<div class="karte"><h2>Beratungstage und Zeugnisse ${T.aktiv}</h2><p class="leise">Aus diesen Tagen bildet Ted alle Abschnitte zum Filtern und Planen. Noten bleiben erhalten, wenn du einen Tag verschiebst.</p>
+    ${[["jahr","von","Erster Schultag",S.jahr.von],["eck","b1","Beratungstag",S.eck.b1],["eck","ne","Ende der Noteneingabe",S.eck.ne],["eck","zk","Zeugniskonferenz",S.eck.zk],["eck","hz","Halbjahreszeugnisse",S.eck.hz],["eck","b2","Beratungstag",S.eck.b2],["eck","ne2","Ende der Noteneingabe",S.eck.ne2],["eck","zk2","Zeugniskonferenz",S.eck.zk2],["jahr","bis","Letzter Schultag",S.jahr.bis]].map(([c,f,n,w])=>`<div class="zeile"><span class="lab" style="min-width:180px">${n}</span><input type="date" data-c="${c}" data-f="${f}" value="${w}" aria-label="${n}">${f==="hz"?`<span class="leise">Das 2. Halbjahr beginnt am ${langDatum(halbjahrStart())}</span>`:""}${c==="eck"&&!w?'<span class="rot">bitte eintragen</span>':""}</div>`).join("")}</div>
+    <div class="karte"><h2>Eigene Zeiträume</h2>${S.zeitraeume.filter(z=>!FEST.includes(z.id)).map(z=>`<div class="zeile"><input data-c="zr" data-f="name" data-id="${z.id}" value="${esc(z.name)}" aria-label="Name"><input type="date" data-c="zr" data-f="von" data-id="${z.id}" value="${z.von}" aria-label="von"><span>bis</span><input type="date" data-c="zr" data-f="bis" data-id="${z.id}" value="${z.bis}" aria-label="bis">${kn("zrWeg","Löschen",{id:z.id})}</div>`).join("")}${kn("zrNeu","+ Zeitraum")}</div>
+    <div class="karte"><h2>Termine der nächsten Schuljahre in NRW</h2><table class="plan"><thead><tr><th>Schuljahr</th><th>Erster Schultag</th><th>Halbjahreszeugnisse</th><th>2. Halbjahr beginnt</th><th>Letzter Schultag</th></tr></thead><tbody>${Object.keys(ZEUGNIS).map(n=>jahrDaten(+n.slice(0,4))).map(d=>`<tr><td>${d.name}</td><td>${langDatum(d.von)}</td><td>${langDatum(d.hz)}</td><td>${langDatum(d.name===T.aktiv?halbjahrStart():plus(d.hz,3))}</td><td>${langDatum(d.bis)}</td></tr>`).join("")}</tbody></table><p class="leise" style="margin-bottom:0">Beim Anlegen eines neuen Schuljahres übernimmt Ted diese Tage. Bewegliche Ferientage und Beratungstage legt deine Schule fest.</p></div>
+    <div class="karte"><h2>Freie Tage der Schule</h2><p class="leise">Ferien und Feiertage in NRW sind schon eingetragen. Hier fehlen bewegliche Ferientage, pädagogische Tage und Klassenfahrten.</p>${S.frei.map((f,i)=>`<div class="zeile"><input data-c="frei" data-f="name" data-i="${i}" value="${esc(f.name)}" aria-label="Name"><input type="date" data-c="frei" data-f="von" data-i="${i}" value="${f.von}" aria-label="von"><span>bis</span><input type="date" data-c="frei" data-f="bis" data-i="${i}" value="${f.bis}" aria-label="bis">${kn("freiWeg","Löschen",{i})}</div>`).join("")}${kn("freiNeu","+ Freier Tag")}</div>
+    <div class="karte"><h2>Termine im Stundenplan</h2><p class="leise">Nur ein Hinweis über dem Tag, der Unterricht bleibt stehen. Ist der Tag unterrichtsfrei, trage ihn oben als freien Tag ein.</p>${S.tage.map((f,i)=>`<div class="zeile"><input data-c="tag" data-f="name" data-i="${i}" value="${esc(f.name)}" aria-label="Name"><input type="date" data-c="tag" data-f="d" data-i="${i}" value="${f.d}" aria-label="Datum">${kn("tagWeg","Löschen",{i})}</div>`).join("")}${kn("tagNeu","+ Termin")}</div>`;
+  if(ui.kap==="jahr"){const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],false);
+    x+=`<div class="karte"><h2>Schuljahr</h2><div class="zeile">${Object.keys(T.jahre).sort().map(j=>kn("jahrWahl",j,{j},"",j===T.aktiv)).join("")}</div>${n?`<div class="zeile" style="margin:0">${kn("jahrNeu",n.name+" mit Klassen anlegen",{k:"1"})}${kn("jahrNeu",n.name+" leer anlegen",{k:""})}</div><p class="leise">Mit Klassen: 9b wird zu 10b. Noten, Einträge, Stundenplan und Reihen beginnen neu, das alte Schuljahr bleibt erhalten.</p>`:""}</div>
+    <div class="karte"><h2>Gewichtung ${T.aktiv}</h2>${[...new Set([...Object.keys(S.gewicht),...S.gruppen.map(g=>g.fach)])].map(f=>`<div class="zeile"><span class="lab" style="min-width:130px">${esc(f)}</span><label>Schriftlich <input type="number" min="0" max="100" step="5" data-c="gewicht" data-fach="${esc(f)}" value="${S.gewicht[f]??50}" style="width:80px"> %</label><span class="leise">Mündlich ${100-(S.gewicht[f]??50)} %</span></div>`).join("")}<p class="leise" style="margin:0">Gilt nur für dieses Schuljahr.</p></div>`}
+  if(ui.kap==="sicher") x+=`<div class="karte"><h2>Sicherung</h2><p>Alle Daten liegen verschlüsselt auf diesem Gerät. Die Sicherungsdatei ist mit deinem Ted-Passwort geschützt. Damit überträgst du Ted auch auf ein anderes Gerät.</p><p>Letzte Sicherung: <b>${T.sicherung?langDatum(T.sicherung):"noch keine"}</b></p>
+    <div class="zeile">${kn("sichern","Sicherung speichern",{},"haupt")}<label class="kn">Sicherung laden<input type="file" data-c="wieder" hidden></label></div>${ui.box?`<div class="zeile"><input type="password" id="wpw" placeholder="Passwort der Sicherung" aria-label="Passwort der Sicherung" autocomplete="off">${kn("wiederLaden","Alles ersetzen",{},"haupt")}${kn("wiederAb","Abbrechen")}</div><p class="rot">Alle Daten in Ted werden durch die Sicherung ersetzt.</p>`:""}</div>
+    <div class="karte"><h2>Excel</h2><p>Alle Noten und Einträge aus ${T.aktiv}, je Gruppe ein Blatt. <span class="rot">Die Excel-Datei ist nicht verschlüsselt.</span></p>${kn("excelJahr","Als Excel speichern")}</div>
+    <div class="karte"><h2>Passwort</h2><div class="zeile"><input type="password" id="pwn" placeholder="Neues Passwort" aria-label="Neues Passwort" autocomplete="new-password"><input type="password" id="pwn2" placeholder="Wiederholen" aria-label="Neues Passwort wiederholen" autocomplete="new-password">${kn("pwNeu","Passwort ändern")}</div><p class="leise">Ältere Sicherungen behalten ihr altes Passwort.</p><label>Sperren nach <input type="number" min="0" max="600" data-c="sperre" value="${T.sperre}" style="width:80px"> Minuten ohne Bedienung</label> <span class="leise">0 = nie</span></div>
+    <div class="karte"><h2>Schuljahr ${T.aktiv} zurücksetzen</h2><div class="zeile" style="margin:0">${T.aktiv==="2026/27"?kn("beispiel","Beispieldaten neu laden"):""}${kn("leeren","Alles leeren")}</div></div>`;
+  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"],["kontrast","Kontrast"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span></div>`;
+  return x;
+}
