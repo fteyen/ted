@@ -83,7 +83,7 @@ const A={
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
   vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
   zeitVorschlaege:()=>{let n=0;aendern(()=>{n=fuelleZeit(bereich(),ui.g)});melde(n+" Noten eingetragen.");zeichne()},
-  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=($(".nz",c)?($(".nz.da",c)?.title||""):i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=($(".ks",c)?$(".ks",c).parentNode.firstChild.textContent:$(".nz",c)?($(".nz.da",c)?.title||""):i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   fixExcel:()=>{const b=jahrBlaetter().find(b=>b.name==="Endnoten"),n=gName(ui.g);datei(`Ted ${n} Endnoten.xlsx`,excel([{name:b.name,zeilen:b.zeilen.filter((z,i)=>!i||z[0]===n)}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   excelJahr:()=>{datei(`Ted Noten ${T.aktiv.replace("/","-")}.xlsx`,excel(jahrBlaetter()));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   sperren, skala:d=>{aendern(()=>{S.skala.art=d.s});zeichne()},
@@ -98,9 +98,10 @@ const A={
   kind:d=>{if(!d.sid)return;geheZu("kind");ui.kind=d.sid;ui.kl=S.klassen.find(k=>k.schueler.some(s=>s.id===d.sid)).id;ui.nf="";zeichne(1)},
   notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||""};notizAuf()},
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
+  stand:d=>{const t=STAENDIG.find(x=>x[0]===d.k)[1],da=n=>n.a==="f"&&n.s===d.sid&&n.k===d.k&&n.x===t,war=S.notiz.some(da);aendern(()=>{if(war)S.notiz=S.notiz.filter(n=>!da(n));else S.notiz.push({i:S.nr++,a:"f",s:d.sid,g:"",r:"",d:heute(),k:d.k,x:t})},schueler(d.sid).vor+": "+t+(war?" entfernt.":" eingetragen."));zeichne()},
   nzZu:()=>{ui.nz=null;zeichne()},
-  nzOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
-    if(alt?alt.x!==x||alt.g!==g:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x});else if(x)Object.assign(alt,{x,g});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
+  nzOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,k=$("#nzk")?.value.trim().toUpperCase(),alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
+    if(alt?alt.x!==x||alt.g!==g||alt.k!==k:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x,...(q.a==="f"?{k}:{})});else if(x)Object.assign(alt,{x,g},q.a==="f"?{k}:{});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
     zeichne()},
   nzWeg:d=>{ui.nz=null;aendern(()=>{S.notiz=S.notiz.filter(n=>n.i!=d.i)},"Notiz gelöscht.");zeichne()},
   fix:()=>{const B=bereich(),ohne=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;

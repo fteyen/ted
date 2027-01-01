@@ -119,7 +119,9 @@ function naechstesJahr(alt,mitKlassen){
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
   for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
-  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1)}
+  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1);
+    /* eigene ständige Notizen gehen mit, Klassensprecher werden neu gewählt */
+    n.notiz=structuredClone((alt.notiz||[]).filter(q=>q.a==="f"&&!STAENDIG.some(([k,t])=>k===q.k&&t===q.x)))}
   return {name:d.name,s:n};
 }
 
@@ -187,4 +189,5 @@ function beispielStand(){
   nz("t","10a-12","10a-M",t.key,t.d,"Aufgabe 4 noch einmal besprechen.");
   nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
   nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
+  for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
 }

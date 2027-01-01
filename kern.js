@@ -308,19 +308,21 @@ function endnoten(g,n,ohne){
 }
 
 /* ---------- Notizen ---------- */
-/* S.notiz = [{i,a,s,g,r,d,x}]: a = "s" allgemein, "t" Stunde, "l" Arbeit oder Test, "z" Endnote; s = Schüler ("" = ganze Arbeit),
+/* S.notiz = [{i,a,s,g,r,d,x}]: a = "f" ständig (k = Kürzel hinter dem Namen), "s" allgemein, "t" Stunde, "l" Arbeit oder Test, "z" Endnote; s = Schüler ("" = ganze Arbeit),
    r = worauf sie sich bezieht, d = Tag, x = Text. Allgemeine gibt es beliebig viele, sonst eine je Schüler und Anlass. */
+const STAENDIG=[["KS","Klassensprecher"],["SV","Stellvertretung"]];
+const staendig=sid=>S.notiz.filter(n=>n.a==="f"&&n.s===sid);
 const notizAn=(a,r,sid)=>S.notiz.find(n=>n.a===a&&n.r===r&&n.s===sid);
 function notizZu(n,s=S){
   const g=s.gruppen.find(g=>g.id===n.g), fach=g?fachKurz(g.fach):"";
   if(n.a==="t"){const [,d,std]=n.r.split("|");return {d,zu:"Stunde",fach,wo:std+". Stunde"}}
   if(n.a==="l") return {d:n.d,zu:s.lst.find(l=>l.id===n.r)?.titel||"Schriftliches",fach,wo:""};
   if(n.a==="z"){const z=n.r.split("@")[0],b=s.eck[z==="z1"?"b1":"b2"];return {d:n.d,zu:z==="z2"?"Halbjahresnote":z==="z4"?"Zeugnisnote":"Beratungstag"+(b?" "+kurzDatum(b):""),fach,wo:""}}
-  return {d:n.d,zu:"Allgemein",fach,wo:""};
+  return {d:n.d,zu:n.a==="f"?"Ständig":"Allgemein",fach,wo:""};
 }
 /* alle Notizen zu einem Schüler, neueste zuerst, auch aus früheren Schuljahren */
 function notizenVon(sid){
-  return Object.keys(T.jahre).filter(j=>j<=T.aktiv).flatMap(j=>{const s=j===T.aktiv?S:T.jahre[j];return (s.notiz||[]).filter(n=>n.s===sid).map(n=>({n,jahr:j,alt:j!==T.aktiv,...notizZu(n,s)}))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.n.i-a.n.i);
+  return Object.keys(T.jahre).filter(j=>j<=T.aktiv).flatMap(j=>{const s=j===T.aktiv?S:T.jahre[j];return (s.notiz||[]).filter(n=>n.s===sid&&!(n.a==="f"&&j===T.aktiv)).map(n=>({n,jahr:j,alt:j!==T.aktiv,...notizZu(n,s)}))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.n.i-a.n.i);
 }
 
 /* ---------- Länge der Reihen ---------- */
