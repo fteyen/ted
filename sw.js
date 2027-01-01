@@ -1,6 +1,6 @@
 /* Ted ohne Internet: zuerst die neueste Fassung holen, sonst die gespeicherte nehmen. Hier liegen nur Programmdateien, nie Schülerdaten. */
 /* Buildnummer gilt ab ted-48 */
-const FACH="ted-50",DATEIEN=["./","index.html","stil.css","schrift/archivo.woff2","schrift/archivo-erweitert.woff2","daten.js","kern.js","tresor.js","abgleich.js","xlsx.js","ansichten.js","einlesen.js","kalender.js","bedienung.js","manifest.webmanifest","bild.svg","bild-192.png","bild-512.png"];
+const FACH="ted-51",DATEIEN=["./","index.html","stil.css","schrift/archivo.woff2","schrift/archivo-erweitert.woff2","daten.js","kern.js","tresor.js","abgleich.js","xlsx.js","ansichten.js","einlesen.js","kalender.js","bedienung.js","manifest.webmanifest","bild.svg","bild-192.png","bild-512.png"];
 addEventListener("install",e=>e.waitUntil(caches.open(FACH).then(c=>c.addAll(DATEIEN)).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("ted-")&&x!==FACH).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;

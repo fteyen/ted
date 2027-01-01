@@ -100,11 +100,12 @@ function vStunde(){
   const T=termine(t.g), i=T.indexOf(t), info=S.std[t.key]||{};
   const plan=ui.entwurf||planFuer(t), std=standardPlan(t), plaene=S.plaene.filter(p=>p.kl===gruppe(t.g).kl);
   if(ui.entwurf) return vUmbau(t,plan);
+  if(ui.modus==="druck") return vBlatt(t);
   const pfeil=(k,z,n)=>`<button data-a="stunde" data-key="${k?.key||""}" class="pfeil" aria-label="${n}"${k?"":" disabled"}>${z}</button>`;
   return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span><span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>
   <input data-c="stundenNotiz" data-k="sn" value="${esc(info.notiz||"")}" placeholder="Stundeninhalt" aria-label="Stundeninhalt">${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
   ui.modus==="sitz"?sitzRaster(t,plan):vListe(t), ui.modus==="sitz"?werkzeuge(t):"",
-  `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}`:""}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}${kn("ausfall",t.aus?"Stunde findet doch statt":"Stunde fällt aus")}`);
+  `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}${kn("modus","Drucken oder als Bild",{m:"druck"})}`:""}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}${kn("ausfall",t.aus?"Stunde findet doch statt":"Stunde fällt aus")}`);
 }
 function sitzRaster(t,plan,umbau){
   const es={}; for(const e of stundenEintraege(t)) (es[e.s]??=[]).push(e);
@@ -122,6 +123,32 @@ function sitzRaster(t,plan,umbau){
   }
   const pult=`<div class="pult">Pult</div>`;
   return `${S.drehen?pult:""}<div class="raum${umbau?" umbau":""}" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":umbau?"34px":"16px").join(" ")};${umbau?"grid-auto-rows:84px":""}">${x}</div>${S.drehen?"":pult}`;
+}
+/* nur die Namen auf ihren Plätzen, ohne Einträge, Kürzel und Notizen, als Blatt A4 quer */
+function vBlatt(t){
+  const voll=ui.namen!=="vor";
+  return bau(`<h1>${esc(gName(t.g))}</h1><span>Sitzplan ohne Einträge</span><span class="lueck"></span>${kn("modus","Fertig",{m:"sitz"})}`,
+  `<canvas id="blatt" width="2970" height="2100" role="img" aria-label="Sitzplan ${esc(gName(t.g))}"></canvas>`,"",
+  `${kn("umbau","Sitze ändern")}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}`,
+  `<span class="seg">${kn("blattNamen","Vor- und Nachname",{n:""},"",voll)}${kn("blattNamen","Nur Vorname",{n:"vor"},"",!voll)}</span>${kn("drehen","Plan drehen")}<span class="lueck"></span>${kn("blattBild","Als Bild speichern")}${kn("blattDruck","Drucken",{},"haupt")}`);
+}
+function blattMalen(){
+  const c=$("#blatt"), t=terminAus(ui.key); if(!c||!t) return;
+  const p=planFuer(t), x=c.getContext("2d"), B=c.width, H=c.height, R=120, f=(n,g)=>{x.font=g+" "+n+"px Archivo, Arial, sans-serif"};
+  const orte=Object.values(p.sitze), sp=[...new Set(orte.map(o=>o[1]))], ze=[...new Set(orte.map(o=>o[0]))], voll=ui.namen!=="vor";
+  const auf=(L,n)=>{L.sort((a,b)=>a-b);const o={};let q=0;L.forEach((v,i)=>{if(i){q+=1+Math.min(v-L[i-1]-1,1)*n}o[v]=q});return [o,q+1]};
+  const [X,nx]=auf(sp,.3), [Y,ny]=auf(ze,.3);
+  x.fillStyle="#fff";x.fillRect(0,0,B,H);x.fillStyle="#0b1626";x.textBaseline="alphabetic";x.textAlign="left";
+  f(76,700);x.fillText("Sitzplan "+gName(t.g),R,R+60);f(44,400);x.textAlign="right";x.fillText(langDatum(t.d).slice(3)+(langDatum(t.d).length<12?t.d.slice(0,4):""),B-R,R+60);
+  const pult=100, oben=R+130+(S.drehen?pult+50:0), hoch=H-R-oben-(S.drehen?0:pult+50), bw=(B-2*R)/nx, bh=Math.min(hoch/ny,330), a=14;
+  x.textAlign="center";x.lineWidth=4;x.strokeStyle="#0b1626";
+  const passt=(s,n,g,max)=>{f(n,g);const b=x.measureText(s).width;if(b>max){n=Math.max(22,Math.floor(n*max/b));f(n,g)}while(x.measureText(s).width>max&&s.length>3)s=s.replace(/.…?$/,"…");return s};
+  for(const id in p.sitze){
+    const s=schueler(id); if(!s) continue; let [z,q]=p.sitze[id], l=X[q], o=Y[z]; if(S.drehen){l=nx-1-l;o=ny-1-o}
+    const L=R+l*bw+a, O=oben+o*bh+a, W=bw-2*a, K=bh-2*a, M=L+W/2, g=Math.min(64,K*.34);
+    x.strokeRect(L,O,W,K); x.fillText(passt(s.vor,g,700,W-28),M,O+K/2+(voll?-g*.1:g*.36)); if(voll) x.fillText(passt(s.nach,g*.76,400,W-28),M,O+K/2+g*.85);
+  }
+  const py=S.drehen?R+130:oben+ny*bh+50; x.strokeRect(B/2-300,py,600,pult); f(48,400); x.fillText("Pult",B/2,py+66);
 }
 function vUmbau(t,p){
   return bau(`<input data-c="planName" data-k="pn" value="${esc(p.name)}" aria-label="Name des Sitzplans"><span class="lueck"></span>${kn("umbauZurueck","Abbrechen")}${kn("planSpeichern","Nur für diese Stunde",{fuer:"eine"},ui.entwurf.gruppe?"haupt":"")}${kn("planSpeichern","Ab dieser Stunde",{fuer:"ab"},ui.entwurf.gruppe?"":"haupt")}`,

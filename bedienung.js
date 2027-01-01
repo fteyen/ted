@@ -50,7 +50,7 @@ function zeichne(oben){
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
   if(ui.pop) platziere();
-  obenKnopf();
+  obenKnopf(); blattMalen();
   const pf=$(".arten2"); if(pf&&pf.getBoundingClientRect().right>$(".feld").getBoundingClientRect().right-12) pf.classList.add("links");
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
@@ -82,7 +82,7 @@ function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)ret
 const geheZu=v=>{ui.v=v;ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
-  ansicht:d=>{
+  ansicht:d=>{if(ui.modus==="druck")ui.modus="sitz";
     /* der gewählte Zeitraum bleibt beim Wechsel; nur die Endnoten-Übersicht gibt es unter Einträge nicht, sie kommt beim Zurückwechseln wieder */
     if(d.v==="ein"){geheZu("noten");ui.zeig="ein";if(ui.ber==="u:"){ui.ber=ui.berVor||null;ui.berU=true}return zeichne(1)}
     if(d.v==="noten"){ui.zeig="noten";if(ui.berU){ui.berVor=ui.ber;ui.ber="u:"}ui.berU=false}
@@ -112,6 +112,9 @@ const A={
   zufall:()=>{const t=terminAus(ui.key),r=t.r&&reihe(t.r),sp=r&&spanne(r),sam=sammeln(t.g,sp?sp.von:t.d,t.d),da=sch(t.g).filter(s=>!eintrag(t,s.id,"ab")&&s.id!==ui.pop);
     /* bevorzugt Schüler mit den wenigsten Einträgen im Thema */
     const n=s=>sam[s.id].filter(e=>e.a==="m"||e.a==="s").length; da.sort((a,b)=>n(a)-n(b)); const k=da.slice(0,Math.max(5,Math.ceil(da.length/2))); ui.werk="";ui.pop=k[Math.floor(Math.random()*k.length)]?.id||null;zeichne()},
+  blattNamen:d=>{ui.namen=d.n;zeichne()},
+  blattDruck:()=>print(),
+  blattBild:()=>$("#blatt").toBlob(b=>{const t=terminAus(ui.key);datei("Sitzplan "+gName(t.g).replace(/[\\/:*?"<>|]/g," ")+" "+t.d+".png",b);melde("Der Sitzplan ist als Bild gespeichert. Das Bild ist nicht verschlüsselt.",1)},"image/png"),
   drehen:()=>{ui.menue=null;S.drehen=!S.drehen;speichern();ui.pop=null;zeichne()},
   ausfall:()=>{ui.menue=null;const t=terminAus(ui.key);aendern(()=>{(S.std[t.key]??={}).aus=!t.aus},t.aus?"Stunde findet statt. Die Reihe ist neu verteilt.":"Ausfall eingetragen. Die Reihe verschiebt sich nach hinten.");zeichne()},
   menue:d=>{const m=d?.m||true;ui.menue=ui.menue===m?null:m;ui.pop=null;zeichne()},
@@ -464,7 +467,7 @@ start();
 /* „Nach oben“ unter der Liste, nur wenn sie länger als der Bildschirm ist */
 function obenKnopf(){
   const f=$("main .feld"); if(!f) return;
-  $(".nachoben",f)?.remove(); if($(".raum",f)||f.scrollHeight<=f.clientHeight+40) return;
+  $(".nachoben",f)?.remove(); if($(".raum,#blatt",f)||f.scrollHeight<=f.clientHeight+40) return;
   const T=[...f.children].filter(e=>e.tagName==="TABLE").at(-1), k='<div class="nachoben">'+kn("nachOben","↑ Nach oben")+"</div>";
   T?T.insertAdjacentHTML("afterend",k):f.insertAdjacentHTML("beforeend",k);
 }
