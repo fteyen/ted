@@ -18,7 +18,9 @@ function kopf(){
   ${kn("sperren",bild("sperren")+"Sperren")}`;
 }
 /* Aufbau jeder Ansicht: schmale Zeile oben, darunter der Inhalt (scrollt für sich), rechts Werkzeuge, dazu ein Klappfeld für Seltenes */
-const bau=(oben,inhalt,rechts="",klapp="")=>`<div class="oben">${oben}<button data-a="zurueck" class="rueck" title="Rückgängig"${rueck.length?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div><div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp">${klapp}</div>`:""}`;
+/* beim Umsetzen der Plätze hat der Entwurf eigene Schritte (ui.er) */
+const kannZurueck=()=>!!(ui.entwurf?ui.er?.length:rueck.length);
+const bau=(oben,inhalt,rechts="",klapp="")=>`<div class="oben">${oben}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div><div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp">${klapp}</div>`:""}`;
 const mehr=name=>kn("menue",name+" ▾",{},"",!!ui.menue);
 const gruppenWahl=(zusatz=()=>"")=>`<div class="gruppen">${S.gruppen.map(g=>kn("gruppe",esc(gName(g.id))+zusatz(g.id),{g:g.id},"",ui.g===g.id)).join("")}</div>`;
 const zeitWahl=()=>`<select data-c="lz" aria-label="Zeitraum">${opt("","Ganzes Jahr",ui.lz||"")}${S.zeitraeume.map(z=>opt(z.id,z.name,ui.lz)).join("")}</select>`;

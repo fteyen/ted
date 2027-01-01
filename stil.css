@@ -76,6 +76,9 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .sitz.fehlt{background:var(--frei)}.sitz.fehlt .vn{text-decoration:line-through}
 .sitz.wahl{box-shadow:inset 0 0 0 3px var(--blau)}.sitz.offen{background:var(--ro2)}.sitz.zieht{opacity:.85;position:relative;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 3px var(--blau)}
 .leer{height:84px;box-shadow:inset 0 0 0 1px var(--li2);min-width:0}
+/* Zielfeld beim Verschieben; nach dem Antippen eines Namens sind alle freien Plätze markiert */
+.umbau .ziel.ziel{background:var(--gr2);box-shadow:inset 0 0 0 4px var(--gr);outline:3px solid var(--gr)}
+.umbau:has(.sitz.wahl) .leer{cursor:pointer;box-shadow:inset 0 0 0 2px var(--gr)}
 .gang{min-height:20px}.umbau .sitz{cursor:grab;touch-action:none}
 /* Fenster und Seitenfeld */
 .fenster{position:fixed;max-height:calc(100dvh - 20px);overflow:auto;z-index:30;background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li);padding:14px;width:442px;max-width:calc(100vw - 20px)}
@@ -127,6 +130,7 @@ body:has(#leiste:not(:empty)) #meldung{bottom:84px}
 .seg.eng button,.fenster .seg.eng button{width:47px;padding:0}.zaehl output{width:48px;height:var(--h);display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-left:-1px;box-shadow:inset 0 0 0 1px var(--rand)}.zaehl button{width:48px;padding:0;font-size:22px}
 /* Darüberfahren nur mit der Maus, sonst bleibt die Farbe nach dem Tippen stehen */
 @media(hover:hover){
+.umbau:has(.sitz.wahl) [data-z]:not(.wahl):hover{background:var(--gr2);box-shadow:inset 0 0 0 4px var(--gr)!important}
 button:not([aria-pressed=true],.haupt,:disabled):hover{background:var(--hov);box-shadow:inset 0 0 0 1px var(--blau)}
 #kopf button:not([aria-pressed=true],.haupt,:disabled):hover{background:var(--schieneH);box-shadow:none}
 .band .rb:hover{box-shadow:inset 0 5px 0 var(--fr),inset 0 0 0 1px var(--fr)!important}

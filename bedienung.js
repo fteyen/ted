@@ -10,11 +10,11 @@ function zeichne(oben){
   $("#kopf").innerHTML=kopf();
   $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"");
   $("#leiste").innerHTML="";
-  $(".rueck").disabled=!rueck.length;
+  $(".rueck").disabled=!kannZurueck();
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {entwurf,pop,detail,nz,menue,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -29,19 +29,21 @@ function auffrischen(){
   const t=document.createElement("div"); t.innerHTML=ANSICHT[ui.v]();
   for(const e of $$("#inhalt [data-live]")){const n=$(`[data-live="${e.dataset.live}"]`,t);if(n&&n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML}
   const alt=$(".listeL"), neu=$(".listeL",t); if(alt&&neu) alt.innerHTML=neu.innerHTML;
-  $(".rueck").disabled=!rueck.length;
+  $(".rueck").disabled=!kannZurueck();
 }
 let mz; function melde(text,ohne){ohne||=!T;const m=$("#meldung");m.innerHTML=`<span>${esc(text)}</span>${rueck.length&&!ohne?kn("zurueck","Rückgängig"):""}`;m.style.display="flex";clearTimeout(mz);mz=setTimeout(()=>m.style.display="none",6000)}
 function datei(name,inhalt){const a=document.createElement("a");a.href=URL.createObjectURL(inhalt);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function entwurfAus(t){const p=planFuer(t);ui.entwurf={name:p.name,z:p.z,sp:p.sp,sitze:{...p.sitze}};ui.pop=null;ui.wahl=null}
+function entwurfAus(t){const p=planFuer(t);ui.entwurf={name:p.name,z:p.z,sp:p.sp,sitze:{...p.sitze}};ui.er=[];$("#meldung").style.display="none";ui.pop=null;ui.wahl=null}
 function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
-function tausche(a,z,c){const s=ui.entwurf.sitze,b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
+const merke=()=>ui.er.push(JSON.stringify(ui.entwurf));
+function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)return;merke();const b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
 const geheZu=v=>{ui.v=v;ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
   ansicht:d=>{geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
   jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
-  zurueck:()=>{const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x);
+  zurueck:()=>{if(ui.entwurf){const e=ui.er.pop();if(e){ui.entwurf={...JSON.parse(e),name:ui.entwurf.name};ui.wahl=null;zeichne()}return}
+    const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x);
     /* eine zurückgenommene Freigabe gehört auch nicht ins Archiv */
     const da=new Set(ids());if(T.archiv)T.archiv=T.archiv.filter(q=>!vor.includes(q.i)||da.has(q.i));speichern();$("#meldung").style.display="none";zeichne()}},
   gruppe:d=>{ui.g=d.g;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
@@ -63,9 +65,9 @@ const A={
   umbau:()=>{ui.menue=null;entwurfAus(terminAus(ui.key));zeichne()},
   gruppen:()=>{const t=terminAus(ui.key);entwurfAus(t);aufbau("g4",true);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;zeichne()},
   umbauZurueck:()=>{ui.entwurf=ui.wahl=null;zeichne()},
-  vorlage:d=>{aufbau(d.v,false);ui.wahl=null;zeichne()},
-  mischen:()=>{const s=ui.entwurf.sitze,i=Object.keys(s),p=mische(Object.values(s));i.forEach((k,n)=>s[k]=p[n]);ui.wahl=null;zeichne()},
-  platz:d=>{ui.entwurf[d.f]++;zeichne()},
+  vorlage:d=>{merke();aufbau(d.v,false);ui.wahl=null;zeichne()},
+  mischen:()=>{merke();const s=ui.entwurf.sitze,i=Object.keys(s),p=mische(Object.values(s));i.forEach((k,n)=>s[k]=p[n]);ui.wahl=null;zeichne()},
+  platz:d=>{merke();ui.entwurf[d.f]++;zeichne()},
   planSpeichern:d=>{const t=terminAus(ui.key),e=ui.entwurf,kl=gruppe(t.g).kl;aendern(()=>{
       const p={id:"p"+S.nr++,kl,name:e.name||"Sitzplan",ab:d.fuer==="ab"?abWert(t.d,t.std):"",z:e.z,sp:e.sp,sitze:e.sitze}, info=S.std[t.key]??={};
       if(p.ab){S.plaene=S.plaene.filter(q=>!(q.kl===kl&&q.ab===p.ab));delete info.plan}else info.plan=p.id;
@@ -279,7 +281,9 @@ document.addEventListener("keydown",ev=>{
 /* Sitze ziehen: Maus, Stift und Finger */
 let zug=null;
 document.addEventListener("pointerdown",ev=>{const b=ev.target.closest(".umbau .sitz");if(b){zug={b,x:ev.clientX,y:ev.clientY,weg:false}}});
-document.addEventListener("pointermove",ev=>{if(!zug)return;const dx=ev.clientX-zug.x,dy=ev.clientY-zug.y;if(!zug.weg&&Math.hypot(dx,dy)<6)return;zug.weg=true;zug.b.classList.add("zieht");zug.b.style.transform=`translate(${dx}px,${dy}px)`});
+document.addEventListener("pointermove",ev=>{if(!zug)return;const dx=ev.clientX-zug.x,dy=ev.clientY-zug.y;if(!zug.weg&&Math.hypot(dx,dy)<6)return;zug.weg=true;zug.b.classList.add("zieht");zug.b.style.transform=`translate(${dx}px,${dy}px) scale(.8)`;
+  /* das Feld unter dem Finger zeigen: dort landet der Name */
+  const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".umbau [data-z]");if(z!==zug.ziel){zug.ziel?.classList.remove("ziel");z?.classList.add("ziel");zug.ziel=z}});
 document.addEventListener("pointerup",ev=>{
   if(!zug) return; const {b,weg}=zug,sid=b.dataset.sid; zug=null;
   if(weg){const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest("[data-z]");if(z)tausche(sid,+z.dataset.z,+z.dataset.s);ui.wahl=null}
