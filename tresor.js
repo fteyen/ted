@@ -301,4 +301,7 @@ try{bewegung(localStorage.getItem("ted-bewegt")!=="0")}catch(e){}
 let streifen=false;
 function zeilenfarbe(an){streifen=an;try{if(an)localStorage.setItem("ted-streifen",1);else localStorage.removeItem("ted-streifen");localStorage.removeItem("ted-zeilen")}catch(e){}document.documentElement.toggleAttribute("data-zeilen",an)}
 try{zeilenfarbe(localStorage.getItem("ted-streifen")==="1")}catch(e){}
+let kopfbunt=true;
+function kopffarbe(an){kopfbunt=an;try{if(an)localStorage.removeItem("ted-kopf");else localStorage.setItem("ted-kopf",0)}catch(e){}document.documentElement.toggleAttribute("data-kopf",an)}
+{let an=true;try{an=localStorage.getItem("ted-kopf")!=="0"}catch(e){}kopffarbe(an)}
 try{vergroessern(+localStorage.getItem("ted-gross")||0)}catch(e){}

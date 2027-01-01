@@ -159,7 +159,34 @@ function planFuer(t){
   const g=gruppe(t.g), o=S.std[t.key]?.plan, meine=S.plaene.filter(p=>p.kl===g.kl);
   const std=standardPlan(t); return vervollstaendige((o&&meine.find(p=>p.id===o))||std||{id:"",kl:g.kl,name:"Tischreihen",ab:"",...vorlage("reihen",sch(t.g).map(s=>s.id))},g.kl);
 }
-function standardPlan(t){return S.plaene.filter(p=>p.kl===gruppe(t.g).kl&&p.ab&&p.ab<=abWert(t.d,t.std)).sort((a,b)=>a.ab<b.ab?-1:1).at(-1)}
+/* Gruppenplan: p.gr=1, gilt nur im Fach p.g, seit Beginn p.seit, bis ausschließlich p.bis. Er geht dem normalen Sitzplan vor. */
+function standardPlan(t){const x=abWert(t.d,t.std);return S.plaene.filter(p=>p.kl===gruppe(t.g).kl&&(!p.g||p.g===t.g)&&p.ab&&p.ab<=x&&(!p.bis||x<p.bis)).sort((a,b)=>(a.gr||0)-(b.gr||0)||(a.ab<b.ab?-1:1)).at(-1)}
+/* Gruppenarbeit beenden: ab dieser Stunde gilt wieder der normale Sitzplan, frühere Stunden behalten die Gruppen.
+   Die Leistung bekommt die erste und letzte Gruppenstunde als Datum. Gab es keine Gruppenstunde und steht nichts darin, verschwindet sie. */
+const planRoh=t=>S.plaene.find(p=>p.id===S.std[t.key]?.plan)||standardPlan(t);
+function grSchluss(t){
+  const i=S.std[t.key], x=abWert(t.d,t.std), e=i?.plan&&S.plaene.find(p=>p.id===i.plan), ids=new Set(); if(e?.gr){delete i.plan;ids.add(e.lst)}
+  const q=standardPlan(t);
+  if(q?.gr){
+    for(const p of S.plaene) if(p.gr&&p.g===q.g&&p.seit===q.seit){p.bis=x;ids.add(p.lst)}
+    const fest=new Set(Object.values(S.std).map(i=>i.plan)); S.plaene=S.plaene.filter(p=>!p.bis||p.ab<p.bis||fest.has(p.id));
+  }
+  for(const l of S.lst.filter(l=>ids.has(l.id))){
+    const D=termine(l.g).filter(u=>!u.aus&&planRoh(u)?.lst===l.id).map(u=>u.d); delete l.auf;
+    if(D.length){l.d=D.at(-1);if(D[0]<l.d)l.von=D[0];else delete l.von}
+    else if(!Object.keys(l.noten).length&&!Object.values(l.gt||{}).some(Boolean)&&!S.notiz.some(n=>n.a==="l"&&n.r===l.id)){S.lst=S.lst.filter(y=>y!==l);for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst}
+  }
+}
+/* Leistung zu einer Stunde: gewählt (S.std[key].lst, "-" = keine), sonst die Gruppenarbeit des Sitzplans, sonst am selben Tag oder im Zeitraum von bis */
+function stdLst(t){
+  const i=S.std[t.key]?.lst, L=S.lst.filter(l=>l.g===t.g), p=planRoh(t); if(i==="-") return null;
+  return i&&L.find(l=>l.id===i)||p?.gr&&L.find(l=>l.id===p.lst)||L.find(l=>l.d===t.d)||L.find(l=>l.von&&l.von<=t.d&&t.d<=l.d)||null;
+}
+/* Thema der Stunde: eigenes, sonst das der Gruppenarbeit (l.th) */
+const stdThema=t=>S.std[t.key]?.th??stdLst(t)?.th??"";
+/* l.d zählt für Zeitraum und Note; l.von = Beginn, l.auf=1 solange die Gruppenarbeit läuft */
+const lstDatum=l=>l.auf?"läuft seit "+kurzDatum(l.d):l.von?kurzDatum(l.von)+"–"+kurzDatum(l.d):kurzDatum(l.d);
+const lstStunden=l=>termine(l.g).filter(t=>!t.aus&&stdLst(t)===l);
 /* neue Schüler bekommen einen freien Platz, abgemeldete verschwinden */
 function vervollstaendige(p,kl){
   const ids=leute(klasse(kl)).map(s=>s.id), q={...p,sitze:{}}, belegt=new Set();
@@ -308,8 +335,8 @@ const grTischeVon=t=>{const ids=new Set(sch(t.g).map(s=>s.id));return tischGrupp
 /* zu welcher Leistung die Gruppen dieser Stunde gehören. Gibt es noch keine, entsteht sie mit der ersten Eingabe (id "neu"). */
 const grLst=t=>S.lst.filter(l=>l.g===t.g&&mitGruppen(l)).sort((a,b)=>a.d<b.d?1:-1);
 function grAkt(t){
-  const L=grLst(t), l=ui.grl!=="neu"&&(L.find(l=>l.id===ui.grl)||L.find(l=>l.d===t.d)); if(l) return l;
-  const n={id:"neu",...lstBau("Gruppenarbeit",t.g,t)}; grAusTischen(n,grTischeVon(t)); return n;
+  const L=grLst(t), v=stdLst(t), l=ui.grl!=="neu"&&(L.find(l=>l.id===ui.grl)||v&&L.find(l=>l===v)||L.find(l=>l.d===t.d)); if(l) return l;
+  const n={id:"neu",...lstBau("Gruppenarbeit",t.g,t)}; grAusTischen(n,grTischeVon(t)); if(S.std[t.key]?.th)n.titel=n.th=S.std[t.key].th; return n;
 }
 const gewicht=g=>{const s=S.gewicht[gruppe(g).fach]??50;return {gm:100-s,gs:s}};
 /* ab S.wert.marke Einträgen derselben Art im Thema oder Zeitraum wird markiert */

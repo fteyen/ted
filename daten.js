@@ -170,6 +170,7 @@ function demoEintraege(g,z,koennen,HEUTE){
 function demoStunden(g,HEUTE){
   const A=g.fach.startsWith("Mathe")?["Buch S. 84 Nr. 3 und 5","Arbeitsblatt fertig rechnen","Buch S. 91 Nr. 2 a bis d","Lernplan Aufgabe 4"]:["Buch S. 42 lesen, Nr. 2","Zeitungsartikel mitbringen","Stichworte zum Kurzvortrag"];
     termine(g.id).filter(t=>t.d<=HEUTE).reverse().forEach((t,i)=>{if(i%2===0)(S.std[t.key]??={}).ha=A[(i/2)%A.length];
+      if(i<24&&i%4===1)(S.std[t.key]??={}).th=["Einführung","Stationenlernen","Übungsstunde"][(i>>2)%3];
       if(i<24&&i%3!==2)(S.std[t.key]??={}).notiz=["Aufgaben besprochen, die letzte ist noch offen","Partnerarbeit, lief gut","Neues Thema eingeführt, Beispiel nächstes Mal wiederholen","Fragen gesammelt, Tafelbild fotografiert"][i%4]})
 }
 

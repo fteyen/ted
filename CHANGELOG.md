@@ -4,6 +4,10 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 
 ## 27.emmy
 - Gruppen gemeinsam benoten: Im Sitzplan ist jeder Tisch eine Gruppe mit Thema und Note. In Schriftliches steht jede Gruppe als Block mit ihrer Gruppennote.
+- Gruppen gelten ab dieser Stunde, bis du auf „Zurück zum normalen Sitzplan“ tippst. Andere Fächer und frühere Stunden bleiben, wie sie sind.
+- Gruppen im Sitzplan speichern legt die Gruppenarbeit gleich in Schriftliches an, mit Thema und Datum von bis. Das Ende trägt Ted beim Zurückkehren ein, es zählt für die Note.
+- Klasse und Fach stehen oben in der Farbe des Stundenplans, abschaltbar unter „Aussehen“.
+- Jede Stunde kann ein Thema haben und mit einer schriftlichen Leistung verknüpft sein, hin und zurück mit einem Tipp.
 
 ## 27.dorothy
 - Reihen übernehmen: aus einer anderen Klasse oder aus einem früheren Schuljahr, mit Vorschau im Kalender.
