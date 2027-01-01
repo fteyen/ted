@@ -86,6 +86,10 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .seite{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(540px,100vw);background:var(--fl);box-shadow:var(--sch);padding:0 20px 20px;overflow:auto}
 .seite>.zeile:first-child{position:sticky;top:0;z-index:6;background:var(--mr);color:var(--balkenT);margin:0 -20px 14px;padding:8px 20px}.seite>.zeile:first-child button{color:var(--tx)}
 .seite th{position:static}
+/* Notizen: gefüllt, wenn eine da ist */
+.nz{width:48px;height:var(--h2);padding:0;color:var(--tx2)}.nz.wort{width:auto;height:var(--h);padding:0 12px;color:var(--tx)}.nz.da.da{background:var(--ge2);color:var(--ge);box-shadow:inset 0 0 0 1px var(--ge)}
+.nz svg,.nzz svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}.nzz{float:right;width:20px;height:20px;background:var(--ge2);color:var(--ge)}.nzz svg{width:16px;height:16px;margin:2px;display:block}.nzz+.warn{margin-right:3px}
+.decke.ganz{z-index:31}.fenster.ganz{z-index:32;top:54px;left:0;right:0;margin:auto;width:520px}td.text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:180px}
 /* Tabellen */
 table{border-collapse:collapse;width:100%;background:var(--fl);outline:1px solid var(--li);outline-offset:-1px}
 th,td{padding:3px 8px;border-bottom:1px solid var(--li2);text-align:center;height:50px}
@@ -129,6 +133,7 @@ button:not([aria-pressed=true],.haupt,:disabled):hover{background:var(--hov);box
 tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hover{background:var(--akt)!important;color:var(--aktT)}
 }
 @media(max-width:1150px){.feld{padding:8px 8px 76px}.sitz{padding:6px}.sitz .vn{font-size:15px}th,td{padding:3px 5px}.verl{min-width:60px}}
+@media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
 /* Hochformat und Handy: Leiste unten */
 @media(max-width:900px){
 :root{--links:0px;--unten:66px}

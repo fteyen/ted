@@ -56,7 +56,7 @@ function leererStand(){
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
-    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
+    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, notiz:[], nr:1});
 }
 
 /* Abschnitte aus den Eckdaten: Beginn – Beratungstag – Halbjahreszeugnis – Beratungstag – Ende.
@@ -110,7 +110,7 @@ function erneuern(s){
   if(s.version===6){const j=s.jahr.von.startsWith("2026"),e=s.eck;if(j){e.ne2||="2027-07-05";e.zk2||="2027-07-09"}s.eck={ne10:j?"2027-06-25":"",zk10:"",zg10:j?"2027-07-02":"",...e};s.version=7}
   if(s.version===7){if(s.jahr.von.startsWith("2026"))s.eck.zk10||="2027-06-29";s.version=8}
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
-  s.mahn??={}; s.fest??={}; s.endn??=3;
+  s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[];
   return s;
 }
 /* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
@@ -180,4 +180,11 @@ function beispielStand(){
   /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
   const b=S.zeitraeume.find(z=>z.id==="z1");
   for(const g of S.gruppen){fuelleZeit(b,g.id);fixiere(b,g.id,S.eck.b1)}
+  const nz=(a,s,g,r,d,x)=>S.notiz.push({i:S.nr++,a,s,g,r,d,x}), l=S.lst.find(l=>l.g==="10a-M");
+  nz("s","10a-05","","","2026-11-10","Möchte nach der 10 in die Oberstufe wechseln.");
+  nz("s","10a-08","10a-M","","2026-12-01","Hat Nachhilfe angeboten, kann anderen gut erklären.");
+  nz("t","10a-05","10a-M",t.key,t.d,"Hat die Ergebnisse der Gruppe vorgestellt.");
+  nz("t","10a-12","10a-M",t.key,t.d,"Aufgabe 4 noch einmal besprechen.");
+  nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
+  nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
 }

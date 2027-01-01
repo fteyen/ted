@@ -248,7 +248,7 @@ function mahnung(g,sid){
 }
 /* Stand im 2. Halbjahr: Endnote, sonst Zwischennote vor der Beratung, sonst der Schnitt der bisherigen Noten */
 function stand2(g,sid){
-  for(const [z,t] of [["z4","Endnote"],["z3","Zwischennote"]]){const n=note("z",z+"@"+g,sid,"e");if(WERT[n]!=null)return {n,woher:t}}
+  for(const [z,t] of [["z4","Endnote"],["z3","Endnote Beratungstag"]]){const n=note("z",z+"@"+g,sid,"e");if(WERT[n]!=null)return {n,woher:t}}
   const z=S.zeitraeume.find(z=>z.id==="z4"), B={id:"z4",von:z.von,bis:z.bis}, e=zeitNoten(B,sid,themenIm(B,g),leistungen(g,z.von,z.bis),gruppe(g)).e;
   return e==null?null:{n:noteAus(e),woher:"Ø bisher"};
 }
@@ -270,7 +270,26 @@ function fixiere(B,g,tag=heute()){
   const Th=themenIm(B,g), L=leistungen(g,B.von,B.bis), LM=L.filter(zuMuendlich), LS=L.filter(l=>!zuMuendlich(l)), G=gruppe(g), w=gewicht(g), z={};
   for(const s of sch(g)){const o=zeitNoten(B,s.id,Th,L,G),n=t=>note("z",B.id+"@"+g,s.id,t);
     z[s.id]={m:n("m"),s:n("s"),e:n("e"),om:o.m,os:o.s,oe:o.e,t:[...Th.map(x=>note("r",x.r.id,s.id,"m")),...LM.map(l=>l.noten[s.id]||"")],l:LS.map(l=>l.noten[s.id]||"")}}
-  (S.fest[B.id+"@"+g]??=[]).push({d:tag,name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:[...Th.map(x=>[x.r.titel,x.n]),...LM.map(l=>[l.titel,0])],l:LS.map(l=>l.titel),z});
+  (S.fest[B.id+"@"+g]??=[]).push({i:crypto.randomUUID(),d:tag,name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:[...Th.map(x=>[x.r.titel,x.n]),...LM.map(l=>[l.titel,0])],l:LS.map(l=>l.titel),z});
+}
+/* ---------- Archiv ---------- */
+/* T.archiv liegt neben den Schuljahren: eine Kopie mit Namen, unabhängig von Klassen, Schülern und Beispieldaten */
+function archivAus(f,z,g,s,jahr){
+  const G=s.gruppen.find(x=>x.id===g), K=s.klassen.find(x=>x.id===G?.kl); if(!K) return null;
+  return {i:f.i||[jahr,z,g,f.d].join("|"),jahr,z,d:f.d,termin:f.name,klasse:K.name,fach:G.fach,n:K.schueler.filter(q=>f.z[q.id]).map(q=>{const n=f.z[q.id];return {id:q.id,nach:q.nach,vor:q.vor,m:n.m,s:n.s,e:n.e}})};
+}
+/* Archiv und alle noch vorhandenen Freigaben; neu = false, wenn es zum selben Termin eine spätere Freigabe gibt */
+function archivAlle(){
+  const L=[...(T.archiv||[])], da=new Set(L.map(x=>x.i));
+  for(const j in T.jahre){const s=j===T.aktiv?S:T.jahre[j];for(const q in s.fest||{}){const [z,g]=q.split("@");for(const f of s.fest[q]){if(da.has(f.i))continue;const e=archivAus(f,z,g,s,j);if(e)L.push(e)}}}
+  const wie=x=>[x.jahr,x.klasse,x.fach,x.z].join("|"), letzte={}; L.forEach((x,i)=>{const q=letzte[wie(x)];if(q==null||L[q].d<=x.d)letzte[wie(x)]=i});
+  return L.map((x,i)=>({...x,neu:letzte[wie(x)]===i})).sort((a,b)=>a.jahr!==b.jahr?(a.jahr<b.jahr?1:-1):a.klasse.localeCompare(b.klasse,"de",{numeric:true})||a.fach.localeCompare(b.fach,"de")||(a.z<b.z?-1:a.z>b.z?1:a.d<b.d?-1:1));
+}
+
+/* Endnoten einer Gruppe zu einem Termin: freigegeben, sonst wie viele schon eingetragen sind und bis wann */
+function endStand(z,g){
+  const S0=sch(g), f=fixiert(z,g), n=S0.filter(s=>f?f.z[s.id]?.e:note("z",z+"@"+g,s.id,"e")).length;
+  return {f,n,alle:S0.length,bis:z==="z1"?S.eck.b1:z==="z3"?S.eck.b2:fristen(z,g)[0]};
 }
 /* die letzten n Endnoten eines Fachs in zeitlicher Folge, über alle Schuljahre, in denen Schüler dieser Gruppe vorkommen */
 function endnoten(g,n,ohne){
@@ -286,6 +305,22 @@ function endnoten(g,n,ohne){
     }
   }
   return L.slice(-n);
+}
+
+/* ---------- Notizen ---------- */
+/* S.notiz = [{i,a,s,g,r,d,x}]: a = "s" allgemein, "t" Stunde, "l" Arbeit oder Test, "z" Endnote; s = Schüler ("" = ganze Arbeit),
+   r = worauf sie sich bezieht, d = Tag, x = Text. Allgemeine gibt es beliebig viele, sonst eine je Schüler und Anlass. */
+const notizAn=(a,r,sid)=>S.notiz.find(n=>n.a===a&&n.r===r&&n.s===sid);
+function notizZu(n,s=S){
+  const g=s.gruppen.find(g=>g.id===n.g), fach=g?fachKurz(g.fach):"";
+  if(n.a==="t"){const [,d,std]=n.r.split("|");return {d,zu:"Stunde",fach,wo:std+". Stunde"}}
+  if(n.a==="l") return {d:n.d,zu:s.lst.find(l=>l.id===n.r)?.titel||"Schriftliches",fach,wo:""};
+  if(n.a==="z"){const z=n.r.split("@")[0],b=s.eck[z==="z1"?"b1":"b2"];return {d:n.d,zu:z==="z2"?"Halbjahresnote":z==="z4"?"Zeugnisnote":"Beratungstag"+(b?" "+kurzDatum(b):""),fach,wo:""}}
+  return {d:n.d,zu:"Allgemein",fach,wo:""};
+}
+/* alle Notizen zu einem Schüler, neueste zuerst, auch aus früheren Schuljahren */
+function notizenVon(sid){
+  return Object.keys(T.jahre).filter(j=>j<=T.aktiv).flatMap(j=>{const s=j===T.aktiv?S:T.jahre[j];return (s.notiz||[]).filter(n=>n.s===sid).map(n=>({n,jahr:j,alt:j!==T.aktiv,...notizZu(n,s)}))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.n.i-a.n.i);
 }
 
 /* ---------- Länge der Reihen ---------- */

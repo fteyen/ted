@@ -9,10 +9,10 @@ const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stund
 const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:"ohne Reihe"};
 
 /* Zeichen der Leiste, 24 × 24, nur Linien */
-const ZEICHEN={plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
+const ZEICHEN={plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
 const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
 function kopf(){
-  const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["reihen","Reihen"],["einst","Einrichten"]];
+  const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["kind","Schüler"],["reihen","Reihen"],["einst","Einrichten"]];
   return `<b>Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
   <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n,{v},"",ui.v===v)).join("")}</nav><span class="lueck"></span>
   ${kn("sperren",bild("sperren")+"Sperren")}`;
@@ -67,7 +67,7 @@ const wertMarke=(e,n)=>`<span class="mk ${wertFarbe(e.w)}">${n} ${plusText(e.w)}
 function marken(es){
   return es.map(e=>e.a==="m"||e.a==="s"?wertMarke(e,ARTEN[e.a].kurz):e.a==="ab"?`<span class="mk gelb">${e.ok?"entschuldigt":"fehlt"}</span>`:`<span class="mk ${farbe(e.a)}">${ARTEN[e.a].kurz}</span>`).join("");
 }
-function sitzInhalt(s,es,b,mk=[]){return `<span class="vn">${esc(s.vor)}${mk.length?`<span class="warn${mk.every(([a])=>a==="ve")?" gelb2":""}" aria-label="Markiert: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}">!</span>`:""}</span><span class="nn"><span>${esc(s.nach)}</span>${b?`<i title="Stand im Thema">${b.n?plusText(b.sum):"–"}</i>`:""}</span><span class="marken">${marken(es)}</span>`}
+function sitzInhalt(s,es,b,mk=[],nz){return `<span class="vn">${esc(s.vor)}${nz?`<span class="nzz" aria-label="Notiz">${bild("notiz")}</span>`:""}${mk.length?`<span class="warn${mk.every(([a])=>a==="ve")?" gelb2":""}" aria-label="Markiert: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}">!</span>`:""}</span><span class="nn"><span>${esc(s.nach)}</span>${b?`<i title="Stand im Thema">${b.n?plusText(b.sum):"–"}</i>`:""}</span><span class="marken">${marken(es)}</span>`}
 function vStunde(){
   const t=terminAus(ui.key); if(!t) return bau("<h1>Keine Stunde vorhanden</h1>","<p>Lege zuerst unter „Einrichten“ einen Stundenplan an.</p>");
   const T=termine(t.g), i=T.indexOf(t), info=S.std[t.key]||{};
@@ -90,7 +90,7 @@ function sitzRaster(t,plan,umbau){
     const sid=voll[z+","+c], ort=`data-z="${z}" data-s="${c}"`, s=sid&&schueler(sid);
     if(!s){x+=rVoll.has(z)&&cVoll.has(c)||umbau?`<div class="leer${rVoll.has(z)&&cVoll.has(c)?"":" gang"}" ${ort} ${umbau?"":`style="box-shadow:none"`}></div>`:"<div></div>";continue}
     const e=es[sid]||[], of=l&&l.noten[sid]&&l.noten[sid]!=="n.v."&&!l[lw[2]][sid];
-    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[])}</button>`;
+    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[],!umbau&&notizAn("t",t.key,sid))}</button>`;
   }
   const pult=`<div class="pult">Pult</div>`;
   return `${S.drehen?pult:""}<div class="raum${umbau?" umbau":""}" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":umbau?"34px":"16px").join(" ")};${umbau?"grid-auto-rows:84px":""}">${x}</div>${S.drehen?"":pult}`;
@@ -107,8 +107,8 @@ const zaehler=(sid,a,e)=>`<span class="seg zaehl">${kn("stufe","−",{sid,w:a+"-
 function vListe(t){
   const feld=(sid,a,e)=>t.len>1?zaehler(sid,a,e):wertWahl(sid,a,e,1);
   const es={}; for(const e of stundenEintraege(t)) (es[e.s]??={})[e.a]=e;
-  return `<table><thead><tr><th>Name</th><th>Mitarbeit</th><th>Schriftliche Mitarbeit</th>${["ha","ab","ve","st","un","ma"].map(a=>`<th>${ARTEN[a].name}</th>`).join("")}</tr></thead><tbody>${sch(t.g).map(s=>{const e=es[s.id]||{};
-  return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td><td>${feld(s.id,"m",e.m)}</td><td>${feld(s.id,"s",e.s)}</td>${["ha","ab","ve","st","un","ma"].map(a=>`<td>${a==="ab"&&e.ab?kn("art",e.ab.ok?"entschuldigt":"fehlt",{sid:s.id,art:a},"vs f-gelb",true):`<button class="hk f-${farbe(a)}" data-a="art" data-sid="${s.id}" data-art="${a}" aria-pressed="${!!e[a]}" aria-label="${ARTEN[a].name}, ${esc(s.vor)}">✓</button>`}</td>`).join("")}</tr>`}).join("")}</tbody></table>`;
+  return `<table><thead><tr><th>Name</th><th>Mitarbeit</th><th>Schriftliche Mitarbeit</th>${["ha","ab","ve","st","un","ma"].map(a=>`<th>${ARTEN[a].name}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${sch(t.g).map(s=>{const e=es[s.id]||{};
+  return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td><td>${feld(s.id,"m",e.m)}</td><td>${feld(s.id,"s",e.s)}</td>${["ha","ab","ve","st","un","ma"].map(a=>`<td>${a==="ab"&&e.ab?kn("art",e.ab.ok?"entschuldigt":"fehlt",{sid:s.id,art:a},"vs f-gelb",true):`<button class="hk f-${farbe(a)}" data-a="art" data-sid="${s.id}" data-art="${a}" aria-pressed="${!!e[a]}" aria-label="${ARTEN[a].name}, ${esc(s.vor)}">✓</button>`}</td>`).join("")}<td>${notizKnopf("t",t.key,s.id,t.g)}</td></tr>`}).join("")}</tbody></table>`;
 }
 function fenster(){
   const t=terminAus(ui.key), s=schueler(ui.pop); if(!t||!s) return "";
@@ -116,8 +116,37 @@ function fenster(){
   return `<div class="decke" data-a="popZu"></div><div class="fenster" role="dialog" aria-label="${esc(s.vor)}"><h2>${esc(s.vor+" "+s.nach)}</h2>${mk.length?`<p class="rot" style="margin:-4px 0 10px">Im Thema: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}</p>`:""}
   <div class="zeile"><span class="lab">Mitarbeit</span>${wertWahl(s.id,"m",e("m"),t.len)}</div><div class="zeile"><span class="lab">Schriftlich</span>${wertWahl(s.id,"s",e("s"),t.len)}</div>
   <div class="arten">${kn("art",ab?(ab.ok?"Entschuldigt":"Fehlt"):"Abwesend",{sid:s.id,art:"ab"},"f-gelb",!!ab)}${[["ha","Hausaufgabe fehlt"],["ve","Verspätet"],["st","Stört"],["un","Unaufmerksam"],["ma","Material fehlt"]].map(([a,n])=>kn("art",n,{sid:s.id,art:a},"f-"+farbe(a),!!e(a))).join("")}</div>
-  <div class="zeile" style="margin:0">${kn("detail","Alle Einträge",{sid:s.id})}<span class="lueck"></span>${kn("popZu","Fertig",{},"haupt")}</div></div>`;
+  <div class="zeile" style="margin:0">${kn("detail","Alle Einträge",{sid:s.id})}${notizKnopf("t",t.key,s.id,t.g,"Notiz")}<span class="lueck"></span>${kn("popZu","Fertig",{},"haupt")}</div></div>`;
 }
+
+/* ---------- Notizen ---------- */
+/* gefüllt = es gibt eine Notiz; der Text steht nie offen im Sitzplan */
+function notizKnopf(a,r,sid,g,wort=""){
+  const n=notizAn(a,r,sid);
+  return `<button data-a="notiz" data-t="${a}" data-r="${esc(r)}" data-s="${sid}" data-g="${g}" class="nz${n?" da":""}${wort?" wort":""}" title="${esc(n?.x||"Notiz")}" aria-label="Notiz${sid?" zu "+esc(schueler(sid).vor):""}${n?", vorhanden":""}">${bild("notiz")}${wort}</button>`;
+}
+function notizFenster(){
+  const q=ui.nz, s=schueler(q.s), z=notizZu({...q,d:heute()}), G=s&&q.a==="s"?S.gruppen.filter(g=>sch(g.id).includes(s)):[];
+  return `<div class="decke dunkler ganz" data-a="nzOk"></div><div class="fenster ganz" role="dialog" aria-label="Notiz"><h2>${s?esc(s.vor+" "+s.nach):"Notiz"}</h2>
+  <div class="zeile">${q.a==="s"?`<label>Fach <select id="nzg" aria-label="Fach">${opt("","Allgemein",q.g)}${G.map(g=>opt(g.id,g.fach,q.g)).join("")}</select></label>`:`<b>${esc(z.zu)}</b><span class="leise">${esc([z.fach,q.a==="t"?langDatum(z.d)+", "+z.wo:""].filter(Boolean).join(" · "))}</span>`}</div>
+  <textarea id="nzx" data-k="nzx" rows="5" aria-label="Notiz">${esc(q.x)}</textarea>
+  <div class="zeile" style="margin:12px 0 0">${q.i?kn("nzWeg","Löschen",{i:q.i}):""}<span class="lueck"></span>${kn("nzZu","Abbrechen")}${kn("nzOk","Speichern",{},"haupt")}</div></div>`;
+}
+function vKind(){
+  if(!S.klassen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
+  const k=klasse(ui.kl)||klasse(gruppe(ui.g)?.kl)||S.klassen[0], K=k.schueler, i=K.findIndex(s=>s.id===ui.kind), s=K[i];
+  const pf=(q,z,n)=>`<button data-a="kind" data-sid="${q?.id||""}" class="pfeil" aria-label="${n}"${q?"":" disabled"}>${z}</button>`;
+  const oben=`<div class="gruppen">${S.klassen.map(q=>kn("kl",esc(q.name),{k:q.id},"",q===k)).join("")}</div><select data-c="kind" class="breit" aria-label="Schüler">${opt("","Ganze Klasse",s?.id||"")}${K.map(q=>opt(q.id,q.nach+", "+q.vor,s?.id)).join("")}</select>${s?pf(K[i-1],"‹","Voriger Schüler")+pf(K[i+1],"›","Nächster Schüler"):""}`;
+  if(!s) return bau(oben,`<table><thead><tr><th>Name${klein(K.length+" Schüler")}</th><th>Notizen</th><th class="l">Neueste Notiz</th><th></th></tr></thead><tbody>${K.map(q=>{const N=notizenVon(q.id),n=N[0];return `<tr><td class="name">${kn("kind",esc(q.nach+", "+q.vor),{sid:q.id})}</td><td>${N.length||""}</td><td class="l text">${n?`<span class="leise">${kurzDatum(n.d)} · ${esc(n.zu)}</span><br>${esc(n.n.x)}`:""}</td><td>${notizNeu(q.id,"+ Notiz")}</td></tr>`}).join("")}</tbody></table>`);
+  const N=notizenVon(s.id), Z=N.filter(n=>!ui.nf||n.n.a===ui.nf), G=S.gruppen.filter(g=>g.kl===k.id), E=FIXBAR.filter(z=>S.zeitraeume.some(q=>q.id===z));
+  /* frühere Schuljahre aus dem Archiv, eine Zeile je Jahr und Fach */
+  const frueh=Object.values(archivAlle().filter(a=>a.neu&&a.jahr<T.aktiv).reduce((o,a)=>{const n=a.n.find(q=>q.id===s.id);if(n)(o[a.jahr+a.fach]??={jahr:a.jahr,fach:a.fach})[a.z]=n.e;return o},{}));
+  return bau(oben+`<select data-c="nf" aria-label="Notizen filtern">${[["","Alle Notizen"],["s","Allgemein"],["t","Aus Stunden"],["l","Schriftliches"],["z","Endnoten"]].map(([w,t])=>opt(w,t,ui.nf||"")).join("")}</select>`,
+  `<div class="zeile"><h1>${esc(s.vor+" "+s.nach)}</h1><span class="leise">Klasse ${esc(k.name)}</span><span class="lueck"></span>${notizNeu(s.id,"+ Notiz","haupt")}</div>
+  ${G.length&&E.length?`<table class="plan"><thead><tr><th>Endnoten</th>${E.map(z=>`<th>${esc(FIXNAME[z]())}</th>`).join("")}</tr></thead><tbody>${G.map(g=>`<tr><td>${esc(g.fach)}</td>${E.map(z=>{const e=fixiert(z,g.id)?.z[s.id]?.e;return `<td><b class="${mangel(e)?"rot":""}">${zeigNote(e)||"–"}</b></td>`}).join("")}</tr>`).join("")}${frueh.map(a=>`<tr><td>${esc(a.fach)} <span class="leise">${a.jahr}</span></td>${E.map(z=>`<td><b class="${mangel(a[z])?"rot":""}">${zeigNote(a[z])||"–"}</b></td>`).join("")}</tr>`).join("")}</tbody></table><br>`:""}
+  ${Z.length?`<table><thead><tr><th>Datum</th><th class="l">Zu</th><th class="l">Notiz</th><th></th></tr></thead><tbody>${Z.map(n=>`<tr><td>${langDatum(n.d)}</td><td class="l">${esc(n.zu)}${n.fach?`<br><span class="leise">${esc(n.fach)}${n.alt?" · "+n.jahr:""}</span>`:n.alt?`<br><span class="leise">${n.jahr}</span>`:""}</td><td class="l text">${esc(n.n.x)}</td><td style="white-space:nowrap">${n.alt?"":kn("notizI","Ändern",{i:n.n.i},"vs")+" "+kn("nzWeg","Löschen",{i:n.n.i},"vs")}</td></tr>`).join("")}</tbody></table>`:`<p>${N.length?"Keine Notiz dieser Art.":"Noch keine Notizen."}</p>`}`);
+}
+const notizNeu=(sid,wort,kl="vs")=>kn("notiz",wort,{t:"s",r:"",s:sid,g:"",neu:1},kl);
 
 /* ---------- Benoten ---------- */
 function bereich(){
@@ -153,7 +182,7 @@ function vNoten(){
   const frueher=endnoten(ui.g,9,noten&&fix).length, endWahl=frueher>1?[[3,frueher>2?"Letzte drei Endnoten":"Letzte zwei Endnoten"],[1,"Nur letzte Endnote"],[0,"Keine Endnoten"]]:[[3,"Letzte Endnote"],[0,"Keine Endnoten"]];
   const filter=`<select data-c="filter" aria-label="Schüler filtern">${[["alle","Alle Schüler"],["offen","Ohne Note"],["ohne","Ohne Mitarbeitseintrag"],["minus","Negative Bilanz"],["marke","Ab "+S.wert.marke+" markiert"],["fehlt","Unentschuldigt gefehlt"],["mahn","Gemahnt"]].map(([w,t])=>opt(w,t,ui.filter)).join("")}</select>${frueher?`<select data-c="endn" aria-label="Frühere Endnoten als Spalten">${endWahl.map(([w,t])=>opt(w,t,frueher===1&&S.endn?3:S.endn)).join("")}</select>`:""}`;
   const klapp=`${ne||zk?`<p>${[ne&&"Noteneingabe bis <b>"+langDatum(ne)+"</b>",zk&&"Zeugniskonferenz "+langDatum(zk)].filter(Boolean).join(" · ")}</p>`:""}
-  ${B.art==="z"?`<div class="zeile"><span class="seg">${kn("zeig","Noten",{z:"noten"},"",ui.zeig==="noten")}${kn("zeig","Einträge",{z:"ein"},"",ui.zeig!=="noten")}</span><span class="lueck"></span>${!noten?"":fix?kn("fixAuf","Endnote ändern"):kn("zeitVorschlaege","Leere mit Ø füllen")+(FIXBAR.includes(B.id)?kn("fix","Als Endnote speichern",{},"haupt"):"")}</div>`:""}
+  ${B.art==="z"?`<div class="zeile"><span class="seg">${kn("zeig","Noten",{z:"noten"},"",ui.zeig==="noten")}${kn("zeig","Einträge",{z:"ein"},"",ui.zeig!=="noten")}</span><span class="lueck"></span>${!noten?"":fix?kn("fixAuf","Sperre aufheben"):kn("zeitVorschlaege","Leere mit Ø füllen")+(FIXBAR.includes(B.id)?kn("fix","Endnoten freigeben",{},"haupt"):"")}</div>`:""}
   ${noten?"":benotung(B,latte)}
   <div class="zeile"><span class="lab">Von</span><input type="date" data-c="von" value="${B.von}" aria-label="von"><span>bis</span><input type="date" data-c="bis" value="${B.bis}" aria-label="bis"><span class="lueck"></span>${kn("tabelle","Als Excel speichern")}</div>`;
   return bau(gruppenWahl()+wahl+filter+mehr("Benotung"),noten?tabZeitraum(B,Z,L,g):tabEintraege(B,Z,L,sam,T.filter(t=>t.d<=h),latte),"",klapp);
@@ -192,19 +221,19 @@ function tabZeitraum(B,Z,L,g){
   const fix=fixiert(B.id,g.id), w=gewicht(g.id); if(fix) return tabFix(fix,Z,B,g);
   const Th=themenIm(B), benotet=Th.some(x=>sch(ui.g).some(s=>note("r",x.r.id,s.id,"m")));
   const LM=L.filter(zuMuendlich), LS=L.filter(l=>!zuMuendlich(l)), kopfL=l=>`<th>${esc(l.titel)}${gewL(l)===1?"":klein(GEWNAME[gewL(l)]||"× "+gewL(l))}</th>`, zelleL=(l,s)=>`<td>${zeigNote(l.noten[s.id])||"–"}</td>`;
-  const zweites=B.von>S.eck.hz, en=endSpalten(g.id);
+  const zweites=B.von>S.eck.hz, end=FIXBAR.includes(B.id), en=endSpalten(g.id);
   const vk=(v,sid,teil)=>v==null?"–":kn("nimm",dez(v),{note:["z",B.id+"@"+g.id,sid,teil].join("|"),w:noteAus(v)},"vs");
   return `${benotet?"":`<p class="rot">In diesem Zeitraum ist noch kein Thema benotet. Wähle oben ein Thema aus und trage die Mitarbeitsnoten ein.</p>`}
-  <table><thead><tr>${kopfName(B,B.std)}${en.kopf}${Th.map(x=>`<th>${esc(x.r.titel)}<br><span class="leise">${x.n} Std.</span></th>`).join("")}${LM.map(kopfL).join("")}<th>Ø</th><th>Mündlich ${w.gm} %</th>${LS.map(kopfL).join("")}<th>Ø</th><th>Schriftlich ${w.gs} %</th><th>Ø gesamt</th><th>${/beratung/i.test(B.name)?"Zwischennote":"Endnote"}</th></tr></thead><tbody>
-  ${Z.map(s=>{const n=zeitNoten(B,s.id,Th,L,g);return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${zweites?`<span data-live="w${s.id}">${mahnMarke(g.id,s.id)}</span>`:""}</td>${en.zelle(s.id)}${Th.map(x=>`<td>${zeigNote(note("r",x.r.id,s.id,"m"))||"–"}</td>`).join("")}${LM.map(l=>zelleL(l,s)).join("")}<td data-live="m${s.id}">${vk(n.m,s.id,"m")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"m")}</td>${LS.map(l=>zelleL(l,s)).join("")}<td data-live="s${s.id}">${vk(n.s,s.id,"s")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"s")}</td><td data-live="e${s.id}">${vk(n.e,s.id,"e")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"e")}</td></tr>`}).join("")}</tbody></table>`;
+  <table><thead><tr>${kopfName(B,B.std)}${en.kopf}${Th.map(x=>`<th>${esc(x.r.titel)}<br><span class="leise">${x.n} Std.</span></th>`).join("")}${LM.map(kopfL).join("")}<th>Ø</th><th>Mündlich ${w.gm} %</th>${LS.map(kopfL).join("")}<th>Ø</th><th>Schriftlich ${w.gs} %</th><th>Ø gesamt</th><th>${end?"Endnote":"Note"}</th>${end?"<th>Notiz</th>":""}</tr></thead><tbody>
+  ${Z.map(s=>{const n=zeitNoten(B,s.id,Th,L,g);return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${zweites?`<span data-live="w${s.id}">${mahnMarke(g.id,s.id)}</span>`:""}</td>${en.zelle(s.id)}${Th.map(x=>`<td>${zeigNote(note("r",x.r.id,s.id,"m"))||"–"}</td>`).join("")}${LM.map(l=>zelleL(l,s)).join("")}<td data-live="m${s.id}">${vk(n.m,s.id,"m")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"m")}</td>${LS.map(l=>zelleL(l,s)).join("")}<td data-live="s${s.id}">${vk(n.s,s.id,"s")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"s")}</td><td data-live="e${s.id}">${vk(n.e,s.id,"e")}</td><td>${notenFeld("z",B.id+"@"+g.id,s.id,"e")}</td>${end?`<td>${notizKnopf("z",B.id+"@"+g.id,s.id,g.id)}</td>`:""}</tr>`}).join("")}</tbody></table>`;
 }
 
-/* gespeicherte Endnote: nur lesen, bis sie zum Ändern freigegeben wird */
+/* freigegebene Endnote: gesperrt, nur lesen, bis die Sperre aufgehoben wird. Notizen bleiben möglich. */
 function tabFix(f,Z,B,g,alt){
   const en=endSpalten(g.id,f), n=x=>zeigNote(x)||"–", o=x=>x==null?"–":dez(x);
-  return `${alt?`<div class="zeile"><b>${esc(f.name)}, gespeichert am ${langDatum(f.d)}</b><span class="lueck"></span>${kn("fixZu","Zurück")}</div>`:""}
-  <table><thead><tr><th>Name${klein("gespeichert "+kurzDatum(f.d))}</th>${en.kopf}${f.th.map(([t,k])=>`<th>${esc(t)}<br><span class="leise">${k?k+" Std.":"Referat"}</span></th>`).join("")}<th>Ø</th><th>Mündlich ${f.gm} %</th>${f.l.map(t=>`<th>${esc(t)}</th>`).join("")}<th>Ø</th><th>Schriftlich ${f.gs} %</th><th>Ø gesamt</th><th>${esc(f.name)}</th></tr></thead><tbody>
-  ${Z.map(s=>{const z=f.z[s.id]||{t:f.th.map(()=>""),l:f.l.map(()=>"")};return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${f.von>S.eck.hz?mahnMarke(g.id,s.id):""}</td>${en.zelle(s.id)}${z.t.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.om)}</td><td><b>${n(z.m)}</b></td>${z.l.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.os)}</td><td><b>${n(z.s)}</b></td><td>${o(z.oe)}</td><td class="endnote"><b>${n(z.e)}</b></td></tr>`}).join("")}</tbody></table>`;
+  return `${alt?`<div class="zeile"><b>${esc(f.name)}, freigegeben am ${langDatum(f.d)}</b><span class="lueck"></span>${kn("fixZu","Zurück")}</div>`:""}
+  <table><thead><tr><th>Name${klein("freigegeben "+kurzDatum(f.d)+", gesperrt")}</th>${en.kopf}${f.th.map(([t,k])=>`<th>${esc(t)}<br><span class="leise">${k?k+" Std.":"Referat"}</span></th>`).join("")}<th>Ø</th><th>Mündlich ${f.gm} %</th>${f.l.map(t=>`<th>${esc(t)}</th>`).join("")}<th>Ø</th><th>Schriftlich ${f.gs} %</th><th>Ø gesamt</th><th>${esc(f.name)}</th>${alt?"":"<th>Notiz</th>"}</tr></thead><tbody>
+  ${Z.map(s=>{const z=f.z[s.id]||{t:f.th.map(()=>""),l:f.l.map(()=>"")};return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}${f.von>S.eck.hz?mahnMarke(g.id,s.id):""}</td>${en.zelle(s.id)}${z.t.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.om)}</td><td><b>${n(z.m)}</b></td>${z.l.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.os)}</td><td><b>${n(z.s)}</b></td><td>${o(z.oe)}</td><td class="endnote"><b>${n(z.e)}</b></td>${alt?"":`<td>${notizKnopf("z",B.id+"@"+g.id,s.id,g.id)}</td>`}</tr>`}).join("")}</tbody></table>`;
 }
 /* alle Endnoten einer Gruppe nebeneinander, darunter frühere Stände */
 function vFixiert(g){
@@ -212,7 +241,7 @@ function vFixiert(g){
   const alle=FIXBAR.flatMap(z=>staende(z,g.id).map((f,i)=>({z,i,f}))), alt=alle.filter(x=>x.f!==fixiert(x.z,g.id));
   const w=alle.find(x=>x.z+":"+x.i===ui.stand);
   if(w) return tabFix(w.f,sch(g.id),null,g,true);
-  return `  <table class="zwei"><thead><tr><th rowspan="2">Name</th>${P.map(([z,f])=>`<th colspan="3" class="gr">${kn("ber",esc(f?f.name:FIXNAME[z]()),{b:"z:"+z})}<br><span class="leise">${f?"gespeichert am "+langDatum(f.d).slice(3):"noch nicht gespeichert"}</span></th>`).join("")}</tr><tr>${P.map(()=>'<th class="gr">Mündlich</th><th>Schriftlich</th><th>Note</th>').join("")}</tr></thead><tbody>
+  return `  <table class="zwei"><thead><tr><th rowspan="2">Name</th>${P.map(([z,f])=>`<th colspan="3" class="gr">${kn("ber",esc(f?f.name:FIXNAME[z]()),{b:"z:"+z})}<br><span class="leise">${f?"freigegeben am "+langDatum(f.d).slice(3):"noch nicht freigegeben"}</span></th>`).join("")}</tr><tr>${P.map(()=>'<th class="gr">Mündlich</th><th>Schriftlich</th><th>Note</th>').join("")}</tr></thead><tbody>
   ${sch(g.id).map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor),{sid:s.id})}</td>${P.map(([,f])=>{const z=f?.z[s.id]||{};return `<td class="gr">${zeigNote(z.m)||"–"}</td><td>${zeigNote(z.s)||"–"}</td><td><b class="${mangel(z.e)?"rot":""}">${zeigNote(z.e)||"–"}</b></td>`}).join("")}</tr>`).join("")}</tbody></table>
   ${alt.length?`<br><div class="zeile"><span class="lab">Frühere Stände</span>${alt.map(x=>kn("fixStand",esc(x.f.name)+", "+langDatum(x.f.d).slice(3),{s:x.z+":"+x.i})).join("")}</div>`:""}`;
 }
@@ -224,7 +253,7 @@ function seite(){
   const es=(ui.ganz||!B?alle:alle.filter(e=>e.d>=B.von&&e.d<=B.bis)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.t-a.t), b=bilanz(es);
   const L=S.lst.filter(l=>l.g===g&&l.noten[s.id]&&(ui.ganz||!B||(l.d>=B.von&&l.d<=B.bis)));
   return `<div class="decke dunkler" data-a="detailZu"></div><aside class="seite" role="dialog" aria-label="${esc(s.vor)}"><div class="zeile"><h1>${esc(s.vor+" "+s.nach)}</h1><span class="lueck"></span>${kn("detailZu","Schließen")}</div>
-  <div class="zeile"><span class="seg">${kn("ganz",B?esc(B.name):"Auswahl",{w:""},"",!ui.ganz)}${kn("ganz","Ganzes Schuljahr",{w:"1"},"",!!ui.ganz)}</span></div>
+  <div class="zeile"><span class="seg">${kn("ganz",B?esc(B.name):"Auswahl",{w:""},"",!ui.ganz)}${kn("ganz","Ganzes Schuljahr",{w:"1"},"",!!ui.ganz)}</span><span class="lueck"></span>${kn("kind","Notizen"+(nz=>nz?` (${nz})`:"")(notizenVon(s.id).length),{sid:s.id})}</div>
   <p>${esc(gName(g))} · ${es.length} Einträge · Bilanz <b>${b.n?plusText(b.sum):"–"}</b></p>
   ${FIXBAR.some(z=>fixiert(z,g)?.z[s.id])?`<table><thead><tr><th>Endnoten</th><th>Mündlich</th><th>Schriftlich</th><th>Note</th></tr></thead><tbody>${FIXBAR.map(z=>{const f=fixiert(z,g),n=f?.z[s.id];return n?`<tr><td>${esc(f.name)}</td><td>${zeigNote(n.m)||"–"}</td><td>${zeigNote(n.s)||"–"}</td><td><b>${zeigNote(n.e)||"–"}</b></td></tr>`:""}).join("")}</tbody></table><br>`:""}
   <div class="zeile"><span>Versetzung: <b>${mahnText(mahnung(g,s.id))}</b></span>${mahnKnopf(g,s.id)}</div>
@@ -237,10 +266,17 @@ const mahnText=m=>!m?"nicht gemahnt":m.auto?"automatisch gemahnt, "+zeigNote(m.n
 const mahnKnopf=(g,sid)=>{const m=mahnung(g,sid);return m?.auto?"":kn("mahnen",m?"Mahnung zurücknehmen":"Mahnen",{g,sid})};
 function vOffen(){
   if(!S.gruppen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
-  const g=ui.g, teil=ui.ot==="mahn"?"mahn":"abg";
-  const oben=gruppenWahl(q=>{const n=teil==="abg"?fehltNoch(q).length:0;return n?` (${n})`:""})+`<select data-c="ot" class="breit" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["mahn","Versetzung"]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
+  const g=ui.g, teil=["mahn","end"].includes(ui.ot)?ui.ot:"abg";
+  const oben=gruppenWahl(q=>{const n=teil==="abg"?fehltNoch(q).length:0;return n?` (${n})`:""})+`<select data-c="ot" class="breit" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["end","Endnoten"],["mahn","Versetzung"]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
   if(teil==="abg") return bau(oben+zeitWahl(),vAbgaben(g));
+  if(teil==="end") return bau(oben,vEndStand());
   return bau(oben+`<select data-c="mf" aria-label="Schüler filtern">${[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]].map(([k,t])=>opt(k,t,ui.mf||"alle")).join("")}</select>`,vMahn(g));
+}
+/* welche Gruppe hat zu welchem Termin schon Endnoten? */
+function vEndStand(){
+  const P=FIXBAR.filter(z=>S.zeitraeume.some(q=>q.id===z)), h=heute();
+  return `<table><thead><tr><th>Gruppe</th>${P.map(z=>`<th>${esc(FIXNAME[z]())}</th>`).join("")}</tr></thead><tbody>${S.gruppen.map(g=>`<tr><td class="name">${esc(gName(g.id))}</td>${P.map(z=>{const e=endStand(z,g.id),spaet=!e.f&&e.bis&&e.bis<h;return `<td>${kn("abschnitt",e.f?"✓ "+(e.n<e.alle?e.n+" von "+e.alle:"Freigegeben"):e.n+" von "+e.alle,{z,g:g.id},"vs "+(e.f?"pos":spaet?"neg":""))}<br><span class="leise klein">${e.f?"am "+kurzDatum(e.f.d):e.bis?"bis "+kurzDatum(e.bis):""}</span></td>`}).join("")}</tr>`).join("")}</tbody></table>
+  <p class="leise">Grün: freigegeben und gesperrt. Rot: Termin vorbei, noch nicht freigegeben. Antippen öffnet die Endnoten.</p>`;
 }
 /* je Schüler alles, was noch fehlt; rot = Frist vorbei */
 function vAbgaben(g){
@@ -273,9 +309,9 @@ function vSchrift(){
   if(!l) return bau(oben,"<p>Keine Leistung in diesem Zeitraum. Lege oben unter „+ Neu …“ etwas an, z. B. eine Arbeit, einen Test oder ein Referat.</p>");
   const sp=[l.u&&["uok","Unterschrift"],l.b&&["bok","Berichtigung"]].filter(Boolean);
   const Z=sch(ui.g).filter(s=>!SF[ui.sf]||SF[ui.sf](l,s));
-  return bau(oben,x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600"><input type="date" data-c="lstFeld" data-f="d" value="${l.d}" aria-label="Datum"><label>Zählt <select data-c="lstFeld" data-f="gew" aria-label="Gewicht">${opt("",GEWNAME[artGew(gruppe(l.g).fach,l.art)]+" (Vorgabe)",l.gew??"")}${gewWahl(l.gew,[0,.5,1,2])}</select></label>${l.art==="Arbeit"?"":`<span class="seg">${kn("lstZu","zu Mündlich",{zu:"m"},"",zuMuendlich(l))}${kn("lstZu","zu Schriftlich",{zu:"s"},"",!zuMuendlich(l))}</span>`}${mitGruppen(l)?"":kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)+kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)}${kn("lstLoeschen","Löschen")}</div>
+  return bau(oben,x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600"><input type="date" data-c="lstFeld" data-f="d" value="${l.d}" aria-label="Datum"><label>Zählt <select data-c="lstFeld" data-f="gew" aria-label="Gewicht">${opt("",GEWNAME[artGew(gruppe(l.g).fach,l.art)]+" (Vorgabe)",l.gew??"")}${gewWahl(l.gew,[0,.5,1,2])}</select></label>${l.art==="Arbeit"?"":`<span class="seg">${kn("lstZu","zu Mündlich",{zu:"m"},"",zuMuendlich(l))}${kn("lstZu","zu Schriftlich",{zu:"s"},"",!zuMuendlich(l))}</span>`}${mitGruppen(l)?"":kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)+kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)}${notizKnopf("l",l.id,"",l.g,"Notiz")}${kn("lstLoeschen","Löschen")}</div>
   <div data-live="spiegel">${spiegel(l)}</div></div>${mitGruppen(l)?gruppenKarte(l):""}
-  <table><thead><tr><th>Name</th>${l.gn?"<th>Gruppe</th>":""}<th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}</tr></thead><tbody>${Z.map(s=>`<tr><td>${esc(s.nach+", "+s.vor)}</td>${l.gn?`<td><button class="vs" data-a="grZu" data-sid="${s.id}" style="width:60px" aria-label="Gruppe von ${esc(s.vor)}">${l.gr?.[s.id]||""}</button></td>`:""}<td><input class="note" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}"></td>${sp.map(([f])=>`<td>${hakenKnopf(l,f,s)}</td>`).join("")}</tr>`).join("")}</tbody></table>${Z.length?"":`<p>${ui.sf==="ohne"?"Alle haben eine Note.":"Hier fehlt nichts mehr."}</p>`}<p class="leise">Noten kannst du ohne Enter hintereinander tippen, z. B. 3+ 2 4−, n für „nicht vorhanden“.${sp.length?" Haken: einmal tippen = abgegeben, zweimal = nachgereicht.":""}</p>`);
+  <table><thead><tr><th>Name</th>${l.gn?"<th>Gruppe</th>":""}<th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${Z.map(s=>`<tr><td>${esc(s.nach+", "+s.vor)}</td>${l.gn?`<td><button class="vs" data-a="grZu" data-sid="${s.id}" style="width:60px" aria-label="Gruppe von ${esc(s.vor)}">${l.gr?.[s.id]||""}</button></td>`:""}<td><input class="note" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}"></td>${sp.map(([f])=>`<td>${hakenKnopf(l,f,s)}</td>`).join("")}<td>${notizKnopf("l",l.id,s.id,l.g)}</td></tr>`).join("")}</tbody></table>${Z.length?"":`<p>${ui.sf==="ohne"?"Alle haben eine Note.":"Hier fehlt nichts mehr."}</p>`}<p class="leise">Noten kannst du ohne Enter hintereinander tippen, z. B. 3+ 2 4−, n für „nicht vorhanden“.${sp.length?" Haken: einmal tippen = abgegeben, zweimal = nachgereicht.":""}</p>`);
 }
 /* eine Note je Gruppe gilt für alle Mitglieder, einzelne Noten lassen sich unten ändern */
 function gruppenKarte(l){
@@ -337,11 +373,19 @@ function impVorschau(){
   return `<table><tbody>${R.map(r=>r.fehler?`<tr><td>${esc(r.z)}</td><td colspan="2" class="rot l">${r.fehler}</td></tr>`:`<tr><td>${esc(r.titel)}</td><td>${r.std} Stunden</td><td class="l">${r.ziel.map(g=>esc(gName(g.id))).join(", ")}</td></tr>`).join("")}</tbody></table><br>${gut.length?kn("impFertig",`${gut.length===1?"1 Reihe":gut.length+" Reihen"} hinten anfügen`,{},"haupt"):""}`;
 }
 
+/* ---------- Archiv ---------- */
+function vArchiv(){
+  const A=archivAlle(), J=[...new Set(A.map(a=>a.jahr))], K=[...new Set(A.map(a=>a.klasse))], Z=A.filter(a=>(!ui.aj||a.jahr===ui.aj)&&(!ui.ak||a.klasse===ui.ak)), fest=new Set((T.archiv||[]).map(a=>a.i));
+  return `<div class="karte"><h2>Archiv der Endnoten</h2><p class="leise">Jede Freigabe zum Beratungstag und zum Zeugnis bleibt hier erhalten, auch aus früheren Schuljahren und nach dem Löschen einer Klasse.</p>
+  ${A.length?`<div class="zeile"><select data-c="aj" aria-label="Schuljahr">${opt("","Alle Schuljahre",ui.aj||"")}${J.map(j=>opt(j,j,ui.aj)).join("")}</select><select data-c="ak" aria-label="Klasse">${opt("","Alle Klassen",ui.ak||"")}${K.map(j=>opt(j,j,ui.ak)).join("")}</select><span class="lueck"></span>${kn("archivExcel","Als Excel speichern")}</div>
+  <table class="plan"><thead><tr><th>Schuljahr</th><th class="l">Termin</th><th>Klasse</th><th>Fach</th><th>Freigegeben</th><th></th></tr></thead><tbody>${Z.map(a=>`<tr><td>${esc(a.jahr)}</td><td class="l">${esc(a.termin)}${a.neu?"":'<br><span class="leise klein">früherer Stand</span>'}</td><td>${esc(a.klasse)}</td><td>${esc(a.fach)}</td><td>${langDatum(a.d)}</td><td style="white-space:nowrap">${kn("archivZeig",ui.arch===a.i?"Schließen":"Ansehen",{i:a.i},"vs",ui.arch===a.i)}${fest.has(a.i)?" "+kn("archivWeg","Löschen",{i:a.i},"vs"):""}</td></tr>${ui.arch===a.i?`<tr><td colspan="6"><table class="plan"><thead><tr><th>Name</th><th>Mündlich</th><th>Schriftlich</th><th>Note</th></tr></thead><tbody>${a.n.map(s=>`<tr><td>${esc(s.nach+", "+s.vor)}</td><td>${zeigNote(s.m)||"–"}</td><td>${zeigNote(s.s)||"–"}</td><td><b class="${mangel(s.e)?"rot":""}">${zeigNote(s.e)||"–"}</b></td></tr>`).join("")}</tbody></table></td></tr>`:""}`).join("")}</tbody></table>`:"<p>Noch keine Endnoten freigegeben.</p>"}</div>`;
+}
+
 /* ---------- Einrichten ---------- */
 /* der zum Bearbeiten gewählte Stundenplan, sonst der heute gültige */
 const wocheUi=()=>wochen().find(w=>w.ab===ui.wp)||wocheAm(heute());
 function vEinst(){
-  const K=[["klassen","Klassen"],["faecher","Fächer und Gewichtung"],["jahr","Schuljahr"],["punkte","Punkte"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["sicher","Sicherung"],["bild","Darstellung"]];
+  const K=[["klassen","Klassen"],["faecher","Fächer und Gewichtung"],["jahr","Schuljahr"],["punkte","Punkte"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["archiv","Archiv"],["sicher","Sicherung"],["bild","Darstellung"]];
   const oben=`<div class="gruppen">${K.map(([k,n])=>kn("kap",n,{k},"",ui.kap===k)).join("")}</div>`; let x="";
   if(ui.kap==="klassen") x+=S.klassen.map(k=>`<div class="karte"><div class="zeile"><h2>Klasse ${esc(k.name)}</h2><span class="leise">${k.schueler.length} Schüler</span><span class="lueck"></span>${kn("klasseWeg","Klasse löschen",{id:k.id})}</div>
     ${S.gruppen.filter(g=>g.kl===k.id).map(g=>`<div class="zeile"><span class="lab">${esc(g.fach)}</span><label>Raum <input data-c="gr" data-f="raum" data-id="${g.id}" value="${esc(g.raum)}" style="width:110px"></label>${gruppeLeer(g.id)?kn("gruppeWeg","Entfernen",{id:g.id},"vs"):""}</div>`).join("")}${(q=>q.length?`<div class="zeile"><select data-c="fachDazu" data-kl="${k.id}" aria-label="Fach für ${esc(k.name)} hinzufügen">${opt("","+ Fach …","")}${q.map(f=>opt(f,f,"")).join("")}</select></div>`:"")(faecher().filter(f=>!S.gruppen.some(g=>g.kl===k.id&&g.fach===f)))}
@@ -377,6 +421,7 @@ function vEinst(){
   }
   if(ui.kap==="jahr"){const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],false);
     x+=`<div class="karte"><h2>Schuljahr</h2><div class="zeile">${Object.keys(T.jahre).sort().map(j=>kn("jahrWahl",j,{j},"",j===T.aktiv)).join("")}</div>${n?`<div class="zeile" style="margin:0">${kn("jahrNeu",n.name+" mit Klassen anlegen",{k:"1"})}${kn("jahrNeu",n.name+" leer anlegen",{k:""})}</div><p class="leise">Mit Klassen: 9b wird zu 10b. Noten, Einträge, Stundenplan und Reihen beginnen neu, das alte Schuljahr bleibt erhalten.</p>`:""}</div>`}
+  if(ui.kap==="archiv") x+=vArchiv();
   if(ui.kap==="sicher") x+=`<div class="karte"><h2>Sicherung</h2><p>Alle Daten liegen verschlüsselt auf diesem Gerät. Die Sicherungsdatei ist mit deinem Ted-Passwort geschützt. Damit überträgst du Ted auch auf ein anderes Gerät.</p><p>Letzte Sicherung: <b>${T.sicherung?langDatum(T.sicherung):"noch keine"}</b></p>
     <div class="zeile">${kn("sichern","Sicherung speichern",{},"haupt")}<label class="kn">Sicherung laden<input type="file" data-c="wieder" hidden></label></div>${ui.box?`<div class="zeile"><input type="password" id="wpw" placeholder="Passwort der Sicherung" aria-label="Passwort der Sicherung" autocomplete="off">${kn("wiederLaden","Alles ersetzen",{},"haupt")}${kn("wiederAb","Abbrechen")}</div><p class="rot">Alle Daten in Ted werden durch die Sicherung ersetzt.</p>`:""}</div>
     <div class="karte"><h2>Tägliche Sicherung</h2><p>Ted speichert an jedem Tag, an dem du es öffnest, von selbst eine Sicherungsdatei auf diesem Gerät.</p>

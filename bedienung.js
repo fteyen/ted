@@ -1,6 +1,6 @@
 /* Zeichnen, Klicks, Eingaben, Ziehen */
 "use strict";
-const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOffen,reihen:vReihen,einst:vEinst};
+const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOffen,reihen:vReihen,kind:vKind,einst:vEinst};
 function zeichne(oben){
   const f=document.activeElement?.dataset?.k, y=$(".feld")?.scrollTop||0;
   document.documentElement.dataset.thema=S.thema;
@@ -8,13 +8,13 @@ function zeichne(oben){
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf();
-  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"");
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"");
   $("#leiste").innerHTML="";
   $(".rueck").disabled=!rueck.length;
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {entwurf,pop,detail,menue,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {entwurf,pop,detail,nz,menue,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -36,12 +36,14 @@ function datei(name,inhalt){const a=document.createElement("a");a.href=URL.creat
 function entwurfAus(t){const p=planFuer(t);ui.entwurf={name:p.name,z:p.z,sp:p.sp,sitze:{...p.sitze}};ui.pop=null;ui.wahl=null}
 function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
 function tausche(a,z,c){const s=ui.entwurf.sitze,b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
-const geheZu=v=>{ui.v=v;ui.pop=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
+const geheZu=v=>{ui.v=v;ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
-  ansicht:d=>{geheZu(d.v);if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
+  ansicht:d=>{geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
   jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
-  zurueck:()=>{const x=rueck.pop();if(x){S=JSON.parse(x);speichern();$("#meldung").style.display="none";zeichne()}},
+  zurueck:()=>{const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x);
+    /* eine zurückgenommene Freigabe gehört auch nicht ins Archiv */
+    const da=new Set(ids());if(T.archiv)T.archiv=T.archiv.filter(q=>!vor.includes(q.i)||da.has(q.i));speichern();$("#meldung").style.display="none";zeichne()}},
   gruppe:d=>{ui.g=d.g;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
   woche:d=>{ui.w=+d.n?plus(ui.w,+d.n):montag(jetzt().t?.d||heute());zeichne()},
   stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
@@ -81,7 +83,7 @@ const A={
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
   vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
   zeitVorschlaege:()=>{let n=0;aendern(()=>{n=fuelleZeit(bereich(),ui.g)});melde(n+" Noten eingetragen.");zeichne()},
-  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=(i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=($(".nz",c)?($(".nz.da",c)?.title||""):i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   fixExcel:()=>{const b=jahrBlaetter().find(b=>b.name==="Endnoten"),n=gName(ui.g);datei(`Ted ${n} Endnoten.xlsx`,excel([{name:b.name,zeilen:b.zeilen.filter((z,i)=>!i||z[0]===n)}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   excelJahr:()=>{datei(`Ted Noten ${T.aktiv.replace("/","-")}.xlsx`,excel(jahrBlaetter()));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   sperren, skala:d=>{aendern(()=>{S.skala.art=d.s});zeichne()},
@@ -92,18 +94,30 @@ const A={
   pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));await neuesPasswort(a);await speichern();if(!tresor.offen){melde("Passwort geändert. Speichere am besten gleich eine neue Sicherung.",1);zeichne()}},
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
+  kl:d=>{ui.kl=d.k;ui.kind=null;zeichne(1)},
+  kind:d=>{if(!d.sid)return;geheZu("kind");ui.kind=d.sid;ui.kl=S.klassen.find(k=>k.schueler.some(s=>s.id===d.sid)).id;ui.nf="";zeichne(1)},
+  notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||""};notizAuf()},
+  notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
+  nzZu:()=>{ui.nz=null;zeichne()},
+  nzOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
+    if(alt?alt.x!==x||alt.g!==g:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x});else if(x)Object.assign(alt,{x,g});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
+    zeichne()},
+  nzWeg:d=>{ui.nz=null;aendern(()=>{S.notiz=S.notiz.filter(n=>n.i!=d.i)},"Notiz gelöscht.");zeichne()},
   fix:()=>{const B=bereich(),ohne=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;
     if(ohne===sch(ui.g).length) return melde("Es ist noch keine Note eingetragen. „Leere mit Ø füllen“ übernimmt die Durchschnitte.",1);
-    ui.menue=null;aendern(()=>fixiere(B,ui.g),"Endnoten sind gespeichert."+(ohne?" "+ohne+" Schüler ohne Note.":""));zeichne()},
-  fixAuf:()=>{ui.menue=null;const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Die Endnoten sind wieder änderbar. Der bisherige Stand bleibt unter „Endnoten“.");zeichne()},
+    ui.menue=null;aendern(()=>{fixiere(B,ui.g);(T.archiv??=[]).push(archivAus(fixiert(B.id,ui.g),B.id,ui.g,S,T.aktiv))},"Endnoten sind freigegeben, gesperrt und im Archiv.");zeichne()},
+  fixAuf:()=>{ui.menue=null;const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Sperre aufgehoben. Der bisherige Stand bleibt unter „Endnoten“. Gib die Noten danach neu frei.");zeichne()},
+  archivZeig:d=>{ui.arch=ui.arch===d.i?null:d.i;zeichne()},
+  archivWeg:d=>{T.archiv=T.archiv.filter(q=>q.i!==d.i);speichern();melde("Aus dem Archiv gelöscht.",1);zeichne()},
+  archivExcel:()=>datei("Ted Archiv Endnoten.xlsx",excel([archivBlatt()]))||melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1),
   fixStand:d=>{ui.stand=d.s;zeichne()}, fixZu:()=>{ui.stand=null;zeichne()},
   erledigt:d=>{const e=S.e.find(e=>e.i==d.i);aendern(()=>{if(e.erl)delete e.erl;else e.erl=heute()},e.erl?"Wieder offen.":"Erledigt.");zeichne()},
   mahnen:d=>{const k=d.g+"|"+d.sid,s=schueler(d.sid),war=S.mahn[k];aendern(()=>{if(war)delete S.mahn[k];else S.mahn[k]=heute()},s.vor+" "+s.nach+(war?": Mahnung zurückgenommen.":" ist gemahnt."));zeichne()},
-  abschnitt:d=>{geheZu("noten");ui.ber="z:"+d.z;zeichne(1)},
+  abschnitt:d=>{geheZu("noten");if(d.g){ui.g=d.g;ui.zeig="noten"}ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
   laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
   neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
-  lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l)},l.titel+" gelöscht.");ui.lst=null;zeichne()},
+  lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id))},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
   grWahl:d=>{ui.gr=+d.n;zeichne()},
   grNeu:()=>{const l=aktLst();aendern(()=>{l.gn=(l.gn||0)+1});ui.gr=l.gn;zeichne()},
@@ -131,7 +145,7 @@ const A={
   wpWeg:()=>{const w=wocheUi();if(w.erster)return;aendern(()=>{S.spaeter=S.spaeter.filter(x=>x!==w)},"Stundenplan gelöscht. Es gilt wieder der vorige.");ui.wp=null;zeichne()},
   wpLeer:()=>{const w=wocheUi();aendern(()=>{w.plan.length=0;w.sonst.length=0},"Alle Stunden geleert.");zeichne()},
   markeNeu:()=>{const n=$("#eig").value.trim();if(!n)return melde("Trage zuerst einen Namen ein.",1);ui.pinsel="#"+(marken2().find(m=>m.toLowerCase()===n.toLowerCase())||n);zeichne();melde("Tippe jetzt im Plan auf die Stunden für „"+ui.pinsel.slice(1)+"“.",1)},
-  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
+  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);S.notiz=S.notiz.filter(n=>!ids.has(n.s)&&!G.includes(n.g));for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
   fachNeu:()=>{const n=$("#nf-name").value.trim(),s=$("#nf-s").value;if(!n)return melde("Trage zuerst den Namen des Fachs ein.",1);if(faecher().includes(gleichesFach(n)))return melde("Dieses Fach gibt es schon.",1);if(s===""||+s<0||+s>100)return melde("Schriftlich muss zwischen 0 und 100 % liegen.",1);aendern(()=>{S.gewicht[n]=Math.round(+s)},n+" hinzugefügt.");zeichne()},
   fachWeg:d=>{aendern(()=>{delete S.gewicht[d.fach];delete S.teil[d.fach]},d.fach+" entfernt.");zeichne()},
   gruppeWeg:d=>{const n=gName(d.id);if(!gruppeLeer(d.id))return;aendern(()=>{S.gruppen=S.gruppen.filter(g=>g.id!==d.id)},n+" entfernt.");zeichne()},
@@ -140,7 +154,7 @@ const A={
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
   schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
-  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
+  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
   zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
   zrNeu:()=>{aendern(()=>S.zeitraeume.push({id:"x"+S.nr++,name:"Neuer Zeitraum",von:S.jahr.von,bis:S.jahr.bis}));zeichne()},
   freiWeg:d=>{aendern(()=>S.frei.splice(+d.i,1),"Freier Tag gelöscht.");zeichne()},
@@ -152,6 +166,7 @@ const A={
   leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()}
 };
+function notizAuf(){zeichne();const t=$("#nzx");t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
 const nachName=(a,b)=>(a.nach+a.vor).localeCompare(b.nach+b.vor,"de");
 
@@ -162,6 +177,8 @@ const C={
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
   ber:el=>{ui.stand=null;if(el.value==="4w")return A.vierWochen();if(el.value==="f:"){const B=bereich();ui.von=B.von;ui.bis=B.bis;ui.menue=true}ui.ber=el.value},
+  kind:el=>{ui.kind=el.value||null}, nf:el=>{ui.nf=el.value},
+  aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
   lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
@@ -194,14 +211,19 @@ const C={
 
 /* ---------- Ereignisse ---------- */
 /* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
-const FRAGT=["loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
+const FRAGT=["fix","fixAuf","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
+/* was beim ersten Antippen dazu gemeldet wird; gibt die Funktion false zurück, entfällt die Rückfrage */
+const HINWEIS={
+  fix:()=>{const B=bereich(),n=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;if(n===sch(ui.g).length)return false;melde((n?n+" Schüler ohne Endnote. ":"")+"Nach dem Freigeben sind die Endnoten gesperrt.",1)},
+  fixAuf:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1)
+};
 let frage=null;
 function frageZu(){if(!frage)return;clearTimeout(frage.zeit);frage.el.innerHTML=frage.text;frage.el.classList.remove("frage");frage=null}
 document.addEventListener("click",ev=>{
   const el=ev.target.closest("[data-a]"), a=el?.dataset.a;
   if(frage&&frage.el!==el) frageZu();
   if(!el||el.disabled||!A[a]) return;
-  if(FRAGT.includes(a)&&!frage){frage={el,text:el.innerHTML,zeit:setTimeout(frageZu,5000)};el.style.minWidth=el.offsetWidth+"px";el.textContent="Nochmal tippen";el.classList.add("frage");return}
+  if(FRAGT.includes(a)&&!frage&&HINWEIS[a]?.()!==false){frage={el,text:el.innerHTML,zeit:setTimeout(frageZu,5000)};el.style.minWidth=el.offsetWidth+"px";el.textContent="Nochmal tippen";el.classList.add("frage");return}
   if(frage){clearTimeout(frage.zeit);frage=null}
   A[a](el.dataset,el,ev);
 });
@@ -250,7 +272,7 @@ $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste
 document.addEventListener("keydown",ev=>{
   const el=ev.target;
   if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
-  if(ev.key==="Escape"){if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
+  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
 });
 /* Sitze ziehen: Maus, Stift und Finger */
