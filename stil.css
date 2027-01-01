@@ -73,6 +73,8 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 /* Einträge sehen im Sitzplan, in der Liste und im Fenster gleich aus */
 .f-pos.f-pos[aria-pressed=true]{background:var(--gr2);color:var(--gr)}.f-pos2.f-pos2[aria-pressed=true]{background:var(--gr3);color:var(--tx)}.f-neg.f-neg[aria-pressed=true]{background:var(--ro2);color:var(--ro)}.f-neg2.f-neg2[aria-pressed=true]{background:var(--ro3);color:var(--tx)}.f-gelb.f-gelb[aria-pressed=true]{background:var(--ge2);color:var(--ge)}
 .pos,.pos2,.f-pos.f-pos[aria-pressed=true],.f-pos2.f-pos2[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gr)}.neg,.neg2,.f-neg.f-neg[aria-pressed=true],.f-neg2.f-neg2[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ro)}.gelb,.gelb2,.f-gelb.f-gelb[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ge)}
+/* lange ohne Eintrag: Streifen unten über die ganze Breite */
+.sitz.dran{position:relative;padding-bottom:20px}.sitz .ohne{position:absolute;left:0;right:0;bottom:0;height:18px;line-height:18px;background:var(--akt);color:var(--aktT);font-size:12px;font-weight:700;text-align:center}
 .sitz.fehlt{background:var(--frei)}.sitz.fehlt .vn{text-decoration:line-through}
 .sitz.wahl{box-shadow:inset 0 0 0 3px var(--blau)}.sitz.offen{background:var(--ro2)}.sitz.zieht{opacity:.85;position:relative;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 3px var(--blau)}
 .leer{height:84px;box-shadow:inset 0 0 0 1px var(--li2);min-width:0}

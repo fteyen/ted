@@ -86,13 +86,14 @@ function sitzRaster(t,plan,umbau){
   const r=t.r&&reihe(t.r), sp=r&&spanne(r), sam=sp&&!umbau?sammeln(t.g,sp.von,t.d):null, lw=ui.werk.startsWith("l:")&&!umbau?ui.werk.split(":"):null, l=lw&&S.lst.find(l=>l.id===lw[1]);
   const voll={}; for(const s in plan.sitze) voll[plan.sitze[s].join()]=s;
   const spalten=[...Array(plan.sp).keys()], zeilen=[...Array(plan.z).keys()]; if(S.drehen){spalten.reverse();zeilen.reverse()}
+  const dran=umbau?{}:ohneEintrag(t);
   const P=Object.values(plan.sitze), cVoll=new Set(P.map(p=>p[1])), rVoll=new Set(P.map(p=>p[0]));
   let x="";
   for(const z of zeilen) for(const c of spalten){
     const sid=voll[z+","+c], ort=`data-z="${z}" data-s="${c}"`, s=sid&&schueler(sid);
     if(!s){x+=rVoll.has(z)&&cVoll.has(c)||umbau?`<div class="leer${rVoll.has(z)&&cVoll.has(c)?"":" gang"}" ${ort} ${umbau?"":`style="box-shadow:none"`}></div>`:"<div></div>";continue}
     const e=es[sid]||[], of=l&&l.noten[sid]&&l.noten[sid]!=="n.v."&&!l[lw[2]][sid];
-    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[],!umbau&&notizAn("t",t.key,sid))}</button>`;
+    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}${sid in dran?" dran":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[],!umbau&&notizAn("t",t.key,sid))}${sid in dran?`<span class="ohne">${dran[sid]?dran[sid]+"× ohne":"noch nichts"}</span>`:""}</button>`;
   }
   const pult=`<div class="pult">Pult</div>`;
   return `${S.drehen?pult:""}<div class="raum${umbau?" umbau":""}" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":umbau?"34px":"16px").join(" ")};${umbau?"grid-auto-rows:84px":""}">${x}</div>${S.drehen?"":pult}`;

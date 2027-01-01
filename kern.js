@@ -307,6 +307,21 @@ function endnoten(g,n,ohne){
   return L.slice(-n);
 }
 
+/* wer ist dran? Schüler ohne Eintrag zur Mitarbeit (mündlich oder schriftlich) in den letzten OHNE besuchten Stunden vor t,
+   Ergebnis {Schüler: Anzahl Stunden, 0 = noch nie}. Wer in t fehlt oder schon einen Eintrag hat, steht nicht darin. */
+const OHNE=3;
+function ohneEintrag(t){
+  const vor=termine(t.g).filter(x=>!x.aus&&(x.d<t.d||x.d===t.d&&x.std<t.std)).reverse(), mit={}, weg={}, o={};
+  for(const e of S.e) if(e.g===t.g){const q=e.a==="m"||e.a==="s"?mit:e.a==="ab"?weg:null;if(q)(q[e.s]??=new Set()).add(e.d+"|"+e.t)}
+  const jetzt=t.d+"|"+t.std;
+  for(const s of sch(t.g)){
+    const M=mit[s.id], W=weg[s.id]; if(M?.has(jetzt)||W?.has(jetzt)) continue;
+    let n=0, nie=true; for(const x of vor){const k=x.d+"|"+x.std;if(M?.has(k)){nie=false;break}if(!W?.has(k))n++}
+    if(nie||n>=OHNE) o[s.id]=nie?0:n;
+  }
+  return o;
+}
+
 /* ---------- Notizen ---------- */
 /* S.notiz = [{i,a,s,g,r,d,x}]: a = "f" ständig (k = Kürzel hinter dem Namen), "s" allgemein, "t" Stunde, "l" Arbeit oder Test, "z" Endnote; s = Schüler ("" = ganze Arbeit),
    r = worauf sie sich bezieht, d = Tag, x = Text. Allgemeine gibt es beliebig viele, sonst eine je Schüler und Anlass. */
