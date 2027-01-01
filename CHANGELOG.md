@@ -2,6 +2,13 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.carl
+- Reihen: jede Reihe hat eine eigene Zeile. Balken verschieben, mit den Griffen verlängern oder kürzen, die folgenden rücken mit.
+- Neue Reihe: Ted zeigt die vorherige und schlägt Beginn und Länge vor.
+- Rote Zahl an „Offenes“: so viele Schüler sind noch zu mahnen. Eine Woche vor dem Termin nennt Benoten ihre Namen.
+- Der Name einer Arbeit in Benoten und Einträge führt zu Schriftliches.
+- Knöpfe und Auswahlfelder der Kopfzeile bleiben beim Wechsel an ihrem Platz.
+
 ## 27.blaise
 - Stundenplan, Sitzplan, Einträge und Benoten haben je eine eigene Farbe, mit leicht gefärbtem Hintergrund.
 - Beim Wechsel gleitet die Markierung, und der Inhalt schiebt sich weich herein. Abschaltbar unter Einrichten, Aussehen.

@@ -99,7 +99,7 @@ const A={
   einstZu:d=>{
     if(ui.v==="einst"&&(!d.k||ui.kap===d.k)){let i=ortNr;while(i>=0&&orte[i].v==="einst")i--;return i<0?A.ansicht({v:"plan"}):history.go(i-ortNr)}
     geheZu("einst");ui.kap=d.k;zeichne(1)},
-  gruppe:d=>{ui.g=d.g;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
+  gruppe:d=>{ui.g=d.g;ui.rw=null;ui.rneu=null;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
   woche:d=>{ui.w=+d.n?plus(ui.w,+d.n):montag(jetzt().t?.d||heute());zeichne()},
   stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
   modus:d=>{ui.menue=null;ui.modus=d.m;ui.pop=null;zeichne()},
@@ -129,6 +129,7 @@ const A={
       if(p.ab){S.plaene=S.plaene.filter(q=>!(q.kl===kl&&q.ab===p.ab));delete info.plan}else info.plan=p.id;
       S.plaene.push(p)},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
   /* von der Marke in Benoten zur Zeile dieses Schülers unter Offenes, Mahnungen */
+  mahnAuf:d=>{A.ansicht({v:"offen"});ui.g=d.g;ui.ot="mahn";ui.mf="gef";zeichne(1)},
   zuMahn:d=>{A.ansicht({v:"offen"});ui.g=d.g;ui.ot="mahn";ui.mf="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
   detail:d=>{ui.menue=null;ui.detail=d.sid;ui.pop=null;ui.ganz="";zeichne()}, detailZu:()=>{ui.detail=null;zeichne()}, ganz:d=>{ui.ganz=d.w;zeichne()},
   entsch:d=>{aendern(()=>{const e=S.e.find(e=>e.i==d.i);e.ok=!e.ok});zeichne()},
@@ -137,6 +138,7 @@ const A={
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
   lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
+  lstAuf:d=>{const l=S.lst.find(l=>l.id===d.id);if(!l)return;geheZu("schrift");ui.g=l.g;ui.lz="";ui.sf="";ui.lst=l.id;zeichne(1)},
   zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
   zaehlt:d=>{aendern(()=>{S.zaehlt[d.art]=S.zaehlt[d.art]?0:1});zeichne()},
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
@@ -218,7 +220,6 @@ const A={
   alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
   tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
   zumThema:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
-  schieb:d=>{aendern(()=>{const r=reihe(d.id),R=S.reihen.filter(x=>x.g===r.g),n=R[R.indexOf(r)+ +d.n],i=S.reihen.indexOf(r),j=S.reihen.indexOf(n);[S.reihen[i],S.reihen[j]]=[S.reihen[j],S.reihen[i]]},"Reihenfolge geändert, Termine sind neu verteilt.");zeichne()},
   reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht.");zeichne()},
   impPruefen:()=>{ui.impOk=1;zeichne()},
   impFertig:()=>{const R=impLesen(ui.imp).filter(r=>!r.fehler);aendern(()=>{for(const r of R)for(const g of r.ziel)S.reihen.push({id:"r"+S.nr++,g:g.id,titel:r.titel,std:r.std,ab:r.ab})},"Reihen sind eingetragen und im Stundenplan verteilt.");ui.imp="";ui.impOk=0;zeichne()},
@@ -300,7 +301,6 @@ const C={
   sGeb:el=>{const v=el.value.trim(),d=einGeb(v);if(v&&!d){melde("Bitte als TT.MM.JJJJ eingeben, z. B. 24.05.2011.",1);return 1}aendern(()=>{const s=schueler(el.dataset.sid);if(d)s.geb=d;else delete s.geb})},
   sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;
     aendern(()=>{const s=schueler(el.dataset.sid);Object.assign(s,n);S.klassen.find(k=>k.schueler.includes(s)).schueler.sort(nachName)},"Name geändert: "+n.nach+", "+n.vor+".")},
-  reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
   gr:el=>{const g=gruppe(el.dataset.id),f=el.dataset.f;aendern(()=>{g[f]=el.value})},

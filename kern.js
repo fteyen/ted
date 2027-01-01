@@ -102,15 +102,19 @@ function termine(g){
     const b=W.findLast((w,i)=>!i||w.ab<=d).bloecke[tagNr(d)]; if(!b||frei(d)) continue;
     for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
   }
-  const R=S.reihen.filter(r=>r.g===g); let i=0,n=0;
+  verteile(liste,S.reihen.filter(r=>r.g===g),(t,r,n)=>{t.r=r.id;t.n1=n+1;t.n2=n+t.len});
+  return cache[c]=liste;
+}
+/* Reihen der Folge nach auf die Stunden legen; rechnet auch die Vorschau beim Ziehen (reihen.js) */
+function verteile(liste,R,setz){
+  let i=0,n=0;
   for(const t of liste){
     if(t.aus) continue;
     while(i<R.length&&n>=R[i].std){i++;n=0}
     while(i+1<R.length&&R[i+1].ab&&R[i+1].ab<=t.d){i++;n=0}
     if(!R[i]||(R[i].ab&&R[i].ab>t.d)) continue;
-    t.r=R[i].id; t.n1=n+1; n+=t.len; t.n2=n;
+    setz(t,R[i],n); n+=t.len;
   }
-  return cache[c]=liste;
 }
 function spanne(r){
   const t=termine(r.g).filter(t=>t.r===r.id);
@@ -300,6 +304,11 @@ function stand2(g,sid){
   const z=S.zeitraeume.find(z=>z.id==="z4"), B={id:"z4",von:z.von,bis:z.bis}, e=zeitNoten(B,sid,themenIm(B,g),leistungen(g,z.von,z.bis),gruppe(g)).e;
   return e==null?null:{n:noteAus(e),woher:"Ø bisher"};
 }
+
+/* wer im 2. Halbjahr auf 5 oder 6 steht und noch nicht gemahnt ist */
+const mahnOffen=g=>cache["mo"+g]??=sch(g).filter(s=>!mahnung(g,s.id)&&mangel(stand2(g,s.id)?.n));
+/* Erinnerung in Benoten: eine Woche vor bis drei Wochen nach dem Termin */
+const mahnZeit=()=>!!S.eck.mn&&heute()>=plus(S.eck.mn,-7)&&heute()<=plus(S.eck.mn,21);
 
 /* ---------- Gespeicherte Endnoten ---------- */
 /* S.fest["z1@gruppe"] = Liste von Ständen, der letzte gilt, solange er nicht aufgehoben ist (auf). Ein Stand ist eine
