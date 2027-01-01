@@ -130,7 +130,7 @@ input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 /* Jahresband */
 .band{position:relative;margin:0 0 22px 92px;border-top:1px solid var(--li)}.band .mon{height:26px;position:relative;font-size:14px;color:var(--tx2)}.band .mon span{position:absolute;padding-left:4px;border-left:1px solid var(--li);height:26px;line-height:26px}
 .band .rz{height:52px;position:relative;border-top:1px solid var(--li2)}.band .rz>b{position:absolute;left:-92px;line-height:52px;font-size:14px}
-.band .rb{position:absolute;top:4px;height:44px;padding:5px 8px 0;font-size:13px;overflow:hidden;justify-content:flex-start;box-shadow:inset 0 5px 0 var(--fr),inset 0 0 0 1px var(--fr)}.band .rb span{position:relative;z-index:3;overflow:hidden;text-overflow:ellipsis}
+.band .rb{position:absolute;top:4px;height:44px;padding:5px 8px 0;font-size:13px;overflow:hidden;justify-content:flex-start;box-shadow:inset 0 5px 0 var(--fr),inset 0 0 0 1px var(--fr)}.band .rb[aria-hidden]{padding:0;min-width:0}.band .rb span{position:relative;z-index:3;overflow:hidden;text-overflow:ellipsis}
 .band .fer{position:absolute;top:26px;bottom:0;background:var(--frei);opacity:.75;pointer-events:none;z-index:2;font-size:12px}.band .jz{position:absolute;top:0;bottom:0;width:2px;background:var(--ro);z-index:3;pointer-events:none}.band .jz.ek{background:var(--mr)}
 .karte{background:var(--fl);box-shadow:inset 0 0 0 1px var(--li);padding:16px;margin-bottom:16px}.karte>h2{background:var(--frei);box-shadow:inset 0 0 0 1px var(--li);margin:-16px -16px 14px;padding:9px 16px}
 .raster td,.raster th{position:static;padding:3px}.raster td button{width:100%;height:var(--h2);padding:0 4px}.raster td button[class*="f-"]{background:var(--fr);color:var(--balkenT);font-weight:600}

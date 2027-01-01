@@ -332,11 +332,20 @@ function spiegel(l){
 }
 
 /* ---------- Reihen ---------- */
+/* Zeitraum ohne Ferien: Liste von [von, bis]. Einzelne freie Tage unterbrechen nicht. */
+function ohneFerien(von,bis){
+  const F=FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von]).filter(f=>abstand(f[1],f[2])>=4)).filter(f=>f[2]>=von&&f[1]<=bis).sort((a,b)=>a[1]<b[1]?-1:1), x=[]; let a=von;
+  for(const f of F){if(f[1]>a)x.push([a,plus(f[1],-1)]);if(f[2]>=a)a=plus(f[2],1)}
+  if(a<=bis) x.push([a,bis]); return x.length?x:[[von,bis]];
+}
 function vReihen(){
   const ges=abstand(S.jahr.von,S.jahr.bis)+1, pos=d=>Math.max(0,Math.min(100,abstand(S.jahr.von,d)/ges*100)), br=(a,b)=>pos(plus(b,1))-pos(a), h=heute();
   let mon="",d=S.jahr.von.slice(0,7); while(d<=S.jahr.bis.slice(0,7)){mon+=`<span style="left:${pos(d+"-01")}%">${MONATE[+d.slice(5)-1]}</span>`;d=plus(d+"-28",7).slice(0,7)}
   const fer=FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von])).filter(f=>f[2]>=S.jahr.von&&f[1]<=S.jahr.bis).map(f=>`<div class="fer" title="${esc(f[0])}" style="left:${pos(f[1])}%;width:${br(f[1],f[2])}%"></div>`).join("");
-  let x=`  <div class="band"><div class="mon">${mon}</div>${S.gruppen.map(g=>`<div class="rz"><b>${esc(gName(g.id))}</b>${S.reihen.filter(r=>r.g===g.id).map(r=>{const sp=spanne(r);return sp?`<button class="rb ${fachKlasse(g.fach)}" data-a="zumThema" data-g="${g.id}" data-id="${r.id}" title="${esc(r.titel)}: ${langDatum(sp.von)} bis ${langDatum(sp.bis)}" style="left:${pos(sp.von)}%;width:${br(sp.von,sp.bis)}%"><span>${esc(r.titel)}</span></button>`:""}).join("")}</div>`).join("")}${fer}${[S.eck.b1,S.eck.hz,S.eck.b2].filter(Boolean).map(d=>`<div class="jz ek" title="${esc(anlaesse(d)[0])} ${kurzDatum(d)}" style="left:${pos(d)}%"></div>`).join("")}${h>=S.jahr.von&&h<=S.jahr.bis?`<div class="jz" title="Heute" style="left:${pos(h)}%"></div>`:""}</div>`;
+  let x=`  <div class="band"><div class="mon">${mon}</div>${S.gruppen.map(g=>`<div class="rz"><b>${esc(gName(g.id))}</b>${S.reihen.filter(r=>r.g===g.id).map(r=>{const sp=spanne(r);if(!sp) return "";
+    /* in den Ferien ist der Balken unterbrochen, der Titel steht im längsten Stück */
+    const st=ohneFerien(sp.von,sp.bis), lang=st.reduce((a,b)=>abstand(...b)>abstand(...a)?b:a);
+    return st.map(q=>`<button class="rb ${fachKlasse(g.fach)}" data-a="zumThema" data-g="${g.id}" data-id="${r.id}" title="${esc(r.titel)}: ${langDatum(sp.von)} bis ${langDatum(sp.bis)}"${q===lang?"":' tabindex="-1" aria-hidden="true"'} style="left:${pos(q[0])}%;width:${br(...q)}%">${q===lang?`<span>${esc(r.titel)}</span>`:""}</button>`).join("")}).join("")}</div>`).join("")}${fer}${[S.eck.b1,S.eck.hz,S.eck.b2].filter(Boolean).map(d=>`<div class="jz ek" title="${esc(anlaesse(d)[0])} ${kurzDatum(d)}" style="left:${pos(d)}%"></div>`).join("")}${h>=S.jahr.von&&h<=S.jahr.bis?`<div class="jz" title="Heute" style="left:${pos(h)}%"></div>`:""}</div>`;
   if(!ui.g) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
   const R=S.reihen.filter(r=>r.g===ui.g), T=termine(ui.g).filter(t=>!t.aus), ges2=T.reduce((a,t)=>a+t.len,0), sum=R.reduce((a,r)=>a+r.std,0);
   const oben=gruppenWahl()+`<span>${ges2} Stunden, ${sum} verplant${sum>ges2?`, <span class="rot">${sum-ges2} zu viel</span>`:""}</span>`;
