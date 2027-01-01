@@ -102,7 +102,15 @@ function termine(g){
     const b=W.findLast((w,i)=>!i||w.ab<=d).bloecke[tagNr(d)]; if(!b||frei(d)) continue;
     for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
   }
-  verteile(liste,S.reihen.filter(r=>r.g===g),(t,r,n)=>{t.r=r.id;t.n1=n+1;t.n2=n+t.len});
+  /* geplante Arbeiten mit Schulstunde: außerhalb des Stundenplans entsteht eine zusätzliche Stunde (zus), die nicht zur Reihe zählt */
+  let mehr=0;
+  for(const l of S.lst) if(l.g===g&&l.std&&l.d>=S.jahr.von&&l.d<=S.jahr.bis&&!frei(l.d)) for(let s=l.std,e=l.std+(l.len||1);s<e;){
+    const da=liste.find(t=>t.d===l.d&&s>=t.std&&s<t.std+t.len); if(da){s=da.std+da.len;continue}
+    let n=1; while(s+n<e&&!liste.some(t=>t.d===l.d&&t.std===s+n)) n++;
+    const key=g+"|"+l.d+"|"+s; liste.push({g,d:l.d,std:s,len:n,key,aus:!!S.std[key]?.aus,zus:1}); mehr=1; s+=n;
+  }
+  if(mehr) liste.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.std-b.std);
+  verteile(liste.filter(t=>!t.zus),S.reihen.filter(r=>r.g===g),(t,r,n)=>{t.r=r.id;t.n1=n+1;t.n2=n+t.len});
   return cache[c]=liste;
 }
 /* Reihen der Folge nach auf die Stunden legen; rechnet auch die Vorschau beim Ziehen (reihen.js) */
@@ -116,6 +124,10 @@ function verteile(liste,R,setz){
     setz(t,R[i],n); n+=t.len;
   }
 }
+/* Unterricht nach Stundenplan, ohne Ausfall und ohne zusätzliche Stunden */
+const planStd=g=>termine(g).filter(t=>!t.aus&&!t.zus);
+/* welche Reihe an einem Tag läuft */
+const reiheAm=(g,d)=>reihe(termine(g).findLast(t=>t.r&&t.d<=d)?.r);
 function spanne(r){
   const t=termine(r.g).filter(t=>t.r===r.id);
   return t.length?{von:t[0].d,bis:t.at(-1).d,std:t.reduce((a,x)=>a+x.len,0),termine:t}:null;
@@ -177,10 +189,12 @@ function grSchluss(t){
     else if(!Object.keys(l.noten).length&&!Object.values(l.gt||{}).some(Boolean)&&!S.notiz.some(n=>n.a==="l"&&n.r===l.id)){S.lst=S.lst.filter(y=>y!==l);for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst}
   }
 }
+/* Steht die Leistung in dieser Stunde? Ohne Schulstunde zählt jede Stunde des Tages. */
+const lstPasst=(l,t)=>l.g===t.g&&l.d===t.d&&(!l.std||l.std<t.std+t.len&&t.std<l.std+(l.len||1));
 /* Leistung zu einer Stunde: gewählt (S.std[key].lst, "-" = keine), sonst die Gruppenarbeit des Sitzplans, sonst am selben Tag oder im Zeitraum von bis */
 function stdLst(t){
   const i=S.std[t.key]?.lst, L=S.lst.filter(l=>l.g===t.g), p=planRoh(t); if(i==="-") return null;
-  return i&&L.find(l=>l.id===i)||p?.gr&&L.find(l=>l.id===p.lst)||L.find(l=>l.d===t.d)||L.find(l=>l.von&&l.von<=t.d&&t.d<=l.d)||null;
+  return i&&L.find(l=>l.id===i)||p?.gr&&L.find(l=>l.id===p.lst)||L.find(l=>l.std&&lstPasst(l,t))||L.find(l=>lstPasst(l,t))||L.find(l=>l.von&&l.von<=t.d&&t.d<=l.d)||null;
 }
 /* Thema der Stunde: eigenes, sonst das der Gruppenarbeit (l.th) */
 const stdThema=t=>S.std[t.key]?.th??stdLst(t)?.th??"";
@@ -343,7 +357,7 @@ const gewicht=g=>{const s=S.gewicht[gruppe(g).fach]??50;return {gm:100-s,gs:s}};
 const markiert=es=>["ve","st","un","ma"].map(a=>[a,es.filter(e=>e.a===a&&!e.erl).length]).filter(x=>x[1]>=S.wert.marke);
 /* Wie viele Punkte ergeben die Note 1? Entweder so viele, wie der beste Schüler hat, oder ein Anteil der möglichen Punkte (2 je Stunde) */
 function messlatte(g,von,bis,sam){
-  const h=heute(), std=termine(g).filter(t=>!t.aus&&t.d>=von&&t.d<=bis&&t.d<=h).reduce((a,t)=>a+t.len,0), moeglich=std*2;
+  const h=heute(), std=planStd(g).filter(t=>t.d>=von&&t.d<=bis&&t.d<=h).reduce((a,t)=>a+t.len,0), moeglich=std*2;
   const best=sch(g).map(s=>[bilanz(sam[s.id]).sum,s]).sort((a,b)=>b[0]-a[0]), top=best[0]?.[0]||0;
   const anteil=Math.max(1,Math.round(moeglich*S.skala.proz/100));
   if(S.skala.art==="best"&&top>0){const n=best.filter(x=>x[0]===top);return {eins:top,moeglich,std,wer:n.length>2?n.length+" Schüler":n.map(x=>x[1].vor+" "+x[1].nach).join(", ")}}
@@ -505,7 +519,7 @@ function probe(aend,fn){
 }
 /* Vorschläge je Abschnitt: {z,r,text,wege:[{name,aend}]}, der erste Weg ist der empfohlene */
 function laengenTipps(g){
-  const h=heute(), T=termine(g).filter(t=>!t.aus), L=[];
+  const h=heute(), T=planStd(g), L=[];
   for(const z of planAbschnitte(g).filter(z=>z.bis>=h)){
     const R=S.reihen.filter(r=>r.g===g).map(r=>({r,sp:spanne(r)})).filter(x=>x.sp), weg=r=>stdSumme(r.sp.termine.filter(t=>t.d<h)), u=ueberhang(g,z), wege=[];
     if(u){
@@ -522,7 +536,7 @@ function laengenTipps(g){
         const passt=()=>probe(auf(),()=>spanne(u.r)?.bis<=z.bis);
         let ok=passt();
         while(!ok){let b=-1,best=0;neu.forEach((n,j)=>{const q=n/K[j].r.std;if(n>min[j]&&q>best){best=q;b=j}});if(b<0)break;neu[b]--;ok=passt()}
-        if(ok){const j=K.findIndex(x=>x.r===u.r);neu[j]=probe(auf(),()=>{const von=spanne(u.r).von;return stdSumme(termine(g).filter(t=>!t.aus&&t.d>=von&&t.d<=z.bis))});ok=neu[j]<=u.r.std&&probe(auf(),()=>!ueberhang(g,z))}
+        if(ok){const j=K.findIndex(x=>x.r===u.r);neu[j]=probe(auf(),()=>{const von=spanne(u.r).von;return stdSumme(planStd(g).filter(t=>t.d>=von&&t.d<=z.bis))});ok=neu[j]<=u.r.std&&probe(auf(),()=>!ueberhang(g,z))}
         if(ok) wege.push({name:"Gleichmäßig kürzen: "+K.map((x,j)=>neu[j]<x.r.std?`${x.r.titel} ${x.r.std} → ${neu[j]}`:"").filter(Boolean).join(", "),aend:auf().filter((x,j)=>neu[j]<K[j].r.std)});
       }
       L.push({z,r:u.r,zuviel:u.zuviel,text:`läuft ${u.zuviel} ${u.zuviel===1?"Stunde":"Stunden"} zu lange`,wege});

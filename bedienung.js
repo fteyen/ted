@@ -236,6 +236,10 @@ const A={
   abschnitt:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;if(d.g)ui.g=d.g;ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
   laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
+  /* die Klasse schreibt während einer anderen Stunde bei mir: diese fällt aus */
+  lstAus:d=>{aendern(()=>{(S.std[d.key]??={}).aus=true},gName(d.key.split("|")[0])+" fällt dort aus. Die Reihe verschiebt sich nach hinten.");zeichne()},
+  /* zentrale Arbeit: gleicher Termin für die Parallelklassen */
+  lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,noten:{},uok:{},bok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
   neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id));for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
@@ -328,7 +332,7 @@ const C={
   grThema:el=>{if(el.dataset.l==="neu"&&!el.value.trim())return 1;const neu=el.dataset.l==="neu"&&grAnlegen(),l=S.lst.find(l=>l.id===el.dataset.l);aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});if(neu)rueck.pop();return 1},
   grLst:el=>{const v=el.value;ui.grl=v;ui.pop=null;if(v!=="neu")aendern(()=>{(S.std[ui.key]??={}).lst=v},"Mit dieser Stunde verknüpft.")},
   grWechsel:el=>{const neu=el.dataset.l==="neu"&&grAnlegen(),l=S.lst.find(l=>l.id===el.dataset.l);aendern(()=>grSetz(l,el.dataset.sid,+el.value||0),schueler(el.dataset.sid).vor+(el.value?" ist jetzt in Gruppe "+el.value+".":" ist in keiner Gruppe."));if(neu)rueck.pop()},
-  lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if((f==="d"||f==="von")&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else{if(f==="titel"&&l.th)l.th=el.value;if(f==="von"&&el.value>l.d)l.d=el.value;l[f]=el.value;if(l.von>=l.d)delete l.von}});if(f==="titel"){auffrischen();return 1}},
+  lstFeld:el=>{const l=S.lst.find(l=>l.id===el.dataset.id)||aktLst(),f=el.dataset.f;if(!el.dataset.id)ui.lst=l.id;if(f==="d"||f==="std"||f==="len"){if(f==="d"&&!el.value)return;return lstTermin(l,f,el.value)}if((f==="d"||f==="von")&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else{if(f==="titel"&&l.th)l.th=el.value;if(f==="von"&&el.value>l.d)l.d=el.value;l[f]=el.value;if(l.von>=l.d)delete l.von}});if(f==="titel"){auffrischen();return 1}},
   fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
   einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();if(ui.ein.art==="kurs")ui.ein.kursFach=kursFach(ui.ein.ohneKl)||ui.ein.kursFach;einVorwahl()}, einKursFach:el=>{ui.ein.kursFach=el.value},
@@ -383,6 +387,17 @@ document.addEventListener("change",ev=>{
   const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),el.tagName==="SELECT"?0:150);
 });
 /* die Gruppenarbeit entsteht mit der ersten Eingabe im Sitzplan; Rückgängig nimmt beides zusammen zurück */
+function lstTermin(l,f,w){
+  const vor=termine(l.g).filter(t=>t.zus&&lstPasst(l,t)).map(t=>t.key), alt=reiheAm(l.g,l.d), auto=alt&&l.titel===l.art+" "+alt.titel&&!l.r;
+  aendern(()=>{
+    if(f==="d"){for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst;l.d=w;if(l.von>=l.d)delete l.von}
+    else if(f==="std"){if(w)l.std=+w;else{delete l.std;delete l.len}} else if(+w>1)l.len=+w; else delete l.len;
+    neuRechnen(); const r=auto&&reiheAm(l.g,l.d); if(r)l.titel=l.art+" "+r.titel;
+    /* Thema, Notiz und Einträge der zusätzlichen Stunde ziehen mit um */
+    const n=termine(l.g).find(t=>t.zus&&lstPasst(l,t)), a=vor[0];
+    if(a&&n&&a!==n.key&&!terminAus(a)){if(S.std[a]&&!S.std[n.key]){S.std[n.key]=S.std[a];delete S.std[a]}const [,d,t]=a.split("|");for(const e of S.e)if(e.g===l.g&&e.d===d&&String(e.t)===t){e.d=n.d;e.t=n.std}}
+  },l.titel+": "+(f==="d"?langDatum(w):langDatum(l.d)).slice(0,9)+(f==="std"&&w?", "+w+". Stunde":l.std&&f!=="std"?", "+lstStd({...l,len:f==="len"?+w:l.len}).slice(0,-5)+". Stunde":"")+".");
+}
 function grAnlegen(){
   const t=terminAus(ui.key), l={...grAkt(t),id:"l"+S.nr}; aendern(()=>{S.nr++;S.lst.push(l);(S.std[t.key]??={}).lst=l.id}); ui.grl=l.id;
   for(const e of $$('[data-l="neu"]')) e.dataset.l=l.id;

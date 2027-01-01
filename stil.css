@@ -315,3 +315,8 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 [data-kopf] .oben h1[class*="q-"]{display:flex;align-items:center;align-self:stretch;margin:0;background:var(--fr);color:var(--tx)}[data-kopf] .oben h1[class*="q-"]+span{padding-left:10px!important}
 [data-kopf] .gruppen button[class*="q-"]:not([aria-pressed=true]){background:var(--fr);color:var(--tx)}[data-kopf] .gruppen button[class*="q-"]:not([aria-pressed=true]) .anz{color:inherit}@media(hover:hover){[data-kopf] .gruppen button[class*="q-"]:not([aria-pressed=true]):hover{background:var(--fr);box-shadow:inset 0 0 0 2px var(--blau)}}
 .oben .pth{width:360px;max-width:none;flex:0 1 auto}
+/* geplante Arbeiten */
+.ka{touch-action:pan-y}.spur:has(.zieht) .ka{visibility:hidden}
+.spur:has(.ka) .ba{justify-content:flex-start;padding-left:9px}.an .ka{display:none}
+.ka.ka{position:absolute;top:50%;transform:translate(-50%,-50%);width:24px;min-width:0;height:28px;padding:0;z-index:5;font-size:14px;font-weight:700;background:var(--tx);color:var(--fl);box-shadow:none}.ka.ka:hover{background:var(--blau);color:var(--fl)}
+.ral{margin-bottom:8px}.ral>button{flex:1;min-width:200px;justify-content:flex-start;text-align:left;font-weight:600}.plh{margin:0 0 10px;color:var(--tx2)}

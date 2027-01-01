@@ -1,7 +1,7 @@
 /* Reihen: eine Zeile je Reihe, Balken mit Griffen zum Verschieben, Kürzen und Verlängern.
    Gespeichert sind nur Reihenfolge, Stunden (std) und ein fester Beginn (ab). Alle Daten folgen daraus über verteile() in kern.js.
    T = Liste der stattfindenden Stunden der Gruppe, Stellen darin sind Zahlen (i0 = erste, i1 = letzte Stunde einer Reihe). */
-const rStunden=g=>termine(g).filter(t=>!t.aus), rSumme=L=>L.reduce((a,t)=>a+t.len,0), rVon=g=>S.reihen.filter(r=>r.g===g);
+const rStunden=planStd, rSumme=L=>L.reduce((a,t)=>a+t.len,0), rVon=g=>S.reihen.filter(r=>r.g===g);
 function rLage(T,R){
   const o={}, nr=new Map(T.map((t,i)=>[t,i]));
   verteile(T,R,(t,r)=>{const q=o[r.id]??={von:t.d,std:0,i0:nr.get(t)};q.bis=t.d;q.i1=nr.get(t);q.std+=t.len});
@@ -128,15 +128,22 @@ function rPlan(){
   const hinten=FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von])).filter(f=>f[2]>=J.von&&f[1]<=J.bis).map(f=>`<i class="fe" title="${esc(f[0])}" style="${rOrt({von:f[1]<J.von?J.von:f[1],bis:f[2]>J.bis?J.bis:f[2]})}"></i>`).join("")+[S.eck.b1,S.eck.hz,S.eck.b2].filter(Boolean).map(d=>`<i class="he ek" style="left:${rPos(d)}%"></i>`).join("")+(h>=J.von&&h<=J.bis?`<i class="he" style="left:${rPos(h)}%"></i>`:"");
   const zeile=r=>{const q=L[r.id], neu=r.id==="neu", kop=r.id.startsWith("kop"), an=neu||ui.rw===r.id;
     const klein=!T.length?"<small>noch kein Stundenplan</small>":!q?'<small class="rot">passt nicht ins Schuljahr</small>':q.std<r.std?`<small class="rot">nur ${q.std} von ${r.std} Std.</small>`:neu||kop?"<small>Vorschlag</small>":r.ab?`<small>fest ab ${kurzDatum(r.ab)}</small>`:"";
-    return `<div class="zr${an?" an":""}"><button class="zn" ${neu||kop?"disabled":`data-a="rWahl" data-id="${r.id}" aria-expanded="${an}"`}><span>${esc(r.titel)||"Neue Reihe"}</span>${klein}</button><div class="spur">${q?`<div class="ba ${farbe}${neu||kop?" ne":""}" ${neu||kop?"":'data-a="rWahl"'} data-id="${r.id}" style="${rOrt(q)}" title="${esc(r.titel)}: ${langDatum(q.von)} bis ${langDatum(q.bis)}"><span>${q.std} Std.</span>${an?'<i class="gr l"></i><i class="gr r"></i>':""}</div>`:""}${hinten}</div></div>`};
+    return `<div class="zr${an?" an":""}"><button class="zn" ${neu||kop?"disabled":`data-a="rWahl" data-id="${r.id}" aria-expanded="${an}"`}><span>${esc(r.titel)||"Neue Reihe"}</span>${klein}</button><div class="spur">${q?`<div class="ba ${farbe}${neu||kop?" ne":""}" ${neu||kop?"":'data-a="rWahl"'} data-id="${r.id}" style="${rOrt(q)}" title="${esc(r.titel)}: ${langDatum(q.von)} bis ${langDatum(q.bis)}"><span>${q.std} Std.</span>${an?'<i class="gr l"></i><i class="gr r"></i>':""}</div>`:""}${neu||kop?"":rLst(r,q).map(l=>`<button class="ka" data-a="lstAuf" data-id="${l.id}" style="left:${rPos(l.d)}%" title="${esc(l.titel)}: ${langDatum(l.d)}${l.std?", "+lstStd(l):""}">${l.art[0]}</button>`).join("")}${hinten}</div></div>`};
   return `<div class="zb"><div class="zm">${mon}</div>${R.map(zeile).join("")}${nv||kv?"":`<div class="zr"><span class="zn">${kn("rNeu","+ Neue Reihe")}</span><div class="spur">${hinten}</div></div>`}</div>
   ${mit.length&&!vk?`<div class="rvz"><span><b>Verknüpft mit ${esc(rvNamen(mit))}.</b> Jede Änderung gilt in ${mit.length===1?"beiden":"allen "+(mit.length+1)} Klassen.</span>${kn("rvAuf","Ändern")}</div>`:""}${nv||kv||vk||ui.rw?"":`<div class="zeile" style="margin:10px 0 0">${rQuellen(g).length?kn("rKop","Reihen übernehmen")+'<span class="leise">aus anderer Klasse oder früherem Schuljahr</span>':""}${!mit.length&&rvParallel(g).length?kn("rvAuf","Klassen verknüpfen")+`<span class="leise">mit ${esc(rvNamen(rvParallel(g)))}</span>`:""}</div>`}${nv?rNeuKarte(nv):vk?rvKarte():kv?rKopKarte(kv):ui.rw?rKarte(reihe(ui.rw),T,R,L):R.length?'<p class="leise">Balken ziehen verschiebt die Reihe. Antippen zeigt die Griffe für Beginn und Länge. Die folgenden Reihen rücken mit, ein fester Beginn bleibt stehen.</p>':""}`;
 }
 const rLaengen=(B,std,neu)=>B.length?`<div class="zeile"><span class="lab">Länge</span>${B.map(x=>kn("rLang",`bis ${esc(x.n)} (${x.std} Std.)`,{n:x.std},"",x.std===std)).join("")}</div>`:"";
+/* Arbeiten und Tests einer Reihe: fest zugeordnet (l.r) oder mit Datum in der Reihe */
+const rLst=(r,q)=>S.lst.filter(l=>l.g===r.g&&!mitGruppen(l)&&(reihe(l.r)?l.r===r.id:q&&l.d>=q.von&&l.d<=q.bis)).sort((a,b)=>a.d<b.d?-1:1);
+function rArbeiten(r,q){
+  const L=rLst(r,q);
+  return `${L.map(l=>`<div class="zeile ral"><button data-a="lstAuf" data-id="${l.id}" title="In Schriftliches öffnen">${esc(l.titel)}</button><input type="date" readonly data-c="lstFeld" data-f="d" data-id="${l.id}" value="${l.d}" aria-label="Datum">${stdFelder(l,l.id)}</div>${planHinweis(l)}`).join("")}${q?`<div class="zeile"><span class="lab">Planen</span>${kn("rArbeit","+ Arbeit",{id:r.id,art:"Arbeit"})}${kn("rArbeit","+ Test",{id:r.id,art:"Test"})}</div>`:""}`;
+}
 function rKarte(r,T,R,L){
   const q=L[r.id];
   return `<div class="karte rk"><div class="zeile"><input data-c="reihe" data-f="titel" data-id="${r.id}" data-k="rt${r.id}" value="${esc(r.titel)}" aria-label="Thema" style="flex:1;min-width:200px;font-weight:600"><label>Stunden <input type="number" min="1" max="200" data-c="reihe" data-f="std" data-id="${r.id}" value="${r.std}" aria-label="Stunden" style="width:76px"></label><label>Beginn <input type="date" readonly data-leer data-c="reihe" data-f="ab" data-id="${r.id}" value="${r.ab||q?.von||""}" aria-label="Beginn"></label>${q?`<span>bis ${langDatum(q.bis)}</span>`:""}</div>
   ${q?rLaengen(rBis(r.g,T,q.i0),r.std):""}
+  ${rArbeiten(r,q)}
   <div class="zeile" style="margin:0">${r.ab?kn("rLos","Direkt an die vorherige anschließen",{id:r.id}):""}${kn("zumThema","Einträge und Noten",{g:r.g,id:r.id})}${S.gruppen.length>1?`<select data-c="rNach" data-id="${r.id}" aria-label="In andere Klasse kopieren">${opt("","Kopieren nach …","")}${[...S.gruppen].filter(x=>x.id!==r.g&&!rvMit(r.g).includes(x.id)).sort((a,b)=>(b.fach===gruppe(r.g).fach)-(a.fach===gruppe(r.g).fach)).map(x=>opt(x.id,gName(x.id),"")).join("")}</select>`:""}<span class="lueck"></span>${kn("reiheWeg",rvMit(r.g).length?"In allen Klassen löschen":"Löschen",{id:r.id})}${kn("rWahl","Fertig",{id:r.id},"haupt")}</div></div>`;
 }
 function rNeuKarte(v){
@@ -160,6 +167,8 @@ Object.assign(A,{
   rkAlle:()=>{const v=rKopie(ui.g);ui.rkop={q:v.x.q,an:v.an.length===v.x.R.length?[]:v.x.R.map(r=>r.id)};zeichne()},
   rkOk:()=>{const v=rKopie(ui.g),n=v.N.length;aendern(()=>{for(const r of v.N)S.reihen.push({...r,id:"r"+S.nr++})},(n===1?"„"+v.N[0].titel+"“":n+" Reihen")+" aus "+v.x.name+(v.x.jahr===T.aktiv?"":" ("+v.x.jahr+")")+" übernommen."+rvAuch(ui.g));ui.rkop=null;zeichne()},
   rNeu:()=>{ui.rw=ui.rkop=null;ui.rneu={titel:"",std:0,ab:""};zeichne();$('[data-k="rneu"]')?.focus()},
+  /* Vorschlag: letzte Stunde der Reihe, aber nicht in der Vergangenheit */
+  rArbeit:d=>{const r=reihe(d.id),T=rStunden(r.g),q=rLage(T,rVon(r.g))[r.id],t=T.slice(q.i0,q.i1+1).findLast(t=>t.d>=heute())||T[q.i1];aendern(()=>{S.lst.push({id:"l"+S.nr++,...lstBau(d.art,r.g,t),titel:d.art+" "+r.titel,std:t.std,...(t.len>1?{len:t.len}:{}),r:r.id})},d.art+" am "+langDatum(t.d).slice(0,9)+" geplant. Datum und Stunde kannst du ändern.");zeichne()},
   rNeuWeg:()=>{ui.rneu=null;zeichne()},
   rAnlegen:()=>{const t=($('[data-k="rneu"]')?.value||"").trim();if(!t){melde("Trage zuerst das Thema ein.",1);return $('[data-k="rneu"]')?.focus()}
     ui.rneu.titel=t;const g=ui.g,v=rNeu(g);let id;rSetzen(g,v.R.map(r=>r.id==="neu"?{...r,titel:t,id:"?"}:r));const r=S.reihen.find(r=>r.id==="?");id=r.id="r"+S.nr++;speichern();ui.rneu=null;ui.rw=null;melde(rText(g,id));zeichne()},
@@ -183,7 +192,8 @@ Object.assign(C,{
 /* Ziehen mit Maus, Finger oder Stift */
 let rz=null, rKlick=false;
 document.addEventListener("pointerdown",ev=>{
-  const b=ev.target.closest?.(".zb .ba"); if(!b||ev.button) return;
+  /* auch auf der Marke einer Arbeit lässt sich der Balken ziehen */
+  const k=ev.target.closest?.(".zb .ka"), b=k?$(".ba",k.parentNode):ev.target.closest?.(".zb .ba"); if(!b||ev.button) return;
   const g=ui.g, T=rStunden(g), R=ui.rneu?rNeu(g).R:rVon(g), q=rLage(T,R)[b.dataset.id]; if(!q) return;
   rz={b,id:b.dataset.id,g,T,R,q,x:ev.clientX,p:ev.pointerId,breit:b.parentNode.getBoundingClientRect().width,art:ev.target.closest(".gr.l")?rAnfang:ev.target.closest(".gr.r")?rEnde:rSchieb};
 });

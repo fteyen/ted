@@ -7,6 +7,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Gruppen gelten ab dieser Stunde, bis du auf „Zurück zum normalen Sitzplan“ tippst. Andere Fächer und frühere Stunden bleiben, wie sie sind.
 - Gruppen im Sitzplan speichern legt die Gruppenarbeit gleich in Schriftliches an, mit Thema und Datum von bis. Das Ende trägt Ted beim Zurückkehren ein, es zählt für die Note.
 - Klasse und Fach stehen oben in der Farbe des Stundenplans, abschaltbar unter „Aussehen“.
+- Arbeiten planen: Datum und Schulstunde in Reihen oder Schriftliches eintragen. Der Termin steht im Stundenplan, in der Reihe und im Sitzplan, auch wenn er außerhalb deines Plans liegt (zentrale Arbeiten). Parallelklassen übernehmen ihn mit einem Tipp.
 - Jede Stunde kann ein Thema haben und mit einer schriftlichen Leistung verknüpft sein, hin und zurück mit einem Tipp.
 
 ## 27.dorothy
