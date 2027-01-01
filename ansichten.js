@@ -99,20 +99,33 @@ function marken(es){
 function sitzInhalt(s,es,b,mk=[],nz){return `<span class="vn">${esc(s.vor)}${ks(s.id)}${nz?`<span class="nzz" aria-label="Notiz">${bild("notiz")}</span>`:""}${mk.length?`<span class="warn${mk.every(([a])=>a==="ve")?" gelb2":""}" aria-label="Markiert: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}">!</span>`:""}</span><span class="nn"><span>${esc(s.nach)}</span>${b?`<i title="Stand im Thema">${b.n?plusText(b.sum):"–"}</i>`:""}</span><span class="marken">${marken(es)}</span>`}
 function vStunde(){
   const t=terminAus(ui.key); if(!t) return bau("<h1>Keine Stunde vorhanden</h1>","<p>Lege zuerst unter „Einrichten“ einen Stundenplan an.</p>");
-  const T=termine(t.g), i=T.indexOf(t), info=S.std[t.key]||{};
+  const T=termine(t.g), i=T.indexOf(t);
   const plan=ui.entwurf||planFuer(t), std=standardPlan(t), plaene=S.plaene.filter(p=>p.kl===gruppe(t.g).kl);
   if(ui.entwurf) return vUmbau(t,plan);
   if(ui.modus==="druck") return vBlatt(t);
   const pfeil=(k,z,n)=>`<button data-a="stunde" data-key="${k?.key||""}" class="pfeil" aria-label="${n}"${k?"":" disabled"}>${z}</button>`;
-  return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span>${t.aus||!t.r?`<span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>`:`<button class="kurz rlk" data-a="zurReihe" data-g="${t.g}" data-id="${t.r}" title="In Reihen öffnen"><span>${reiheText(t)}</span></button>`}
-  <input data-c="stundenNotiz" data-k="sn" value="${esc(info.notiz||"")}" placeholder="Stundeninhalt" aria-label="Stundeninhalt">${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
+  return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span>${t.aus||!t.r?`<span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>`:`<button class="kurz rlk" data-a="zurReihe" data-g="${t.g}" data-id="${t.r}" title="In Reihen öffnen"><span>${reiheText(t)}</span></button>`}<span class="lueck"></span>${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
   ui.modus==="sitz"?sitzRaster(t,plan):haZeile(t)+vListe(t), ui.modus==="sitz"?werkzeuge(t):"",
   `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}${kn("modus","Drucken oder als Bild",{m:"druck"})}`:""}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}${kn("ausfall",t.aus?"Stunde findet doch statt":"Stunde fällt aus")}`);
 }
-/* links die Hausaufgabe zu heute, rechts die neue; im Sitzplan neben dem Pult, dort kostet sie keine Höhe */
+/* links die letzte Stunde mit Notiz und Hausaufgabe, rechts die neuen Felder; im Sitzplan neben dem Pult */
 function haZeile(t,mitte=""){
-  const v=haHeute(t);
-  return `<div class="haz${mitte?" mitp":""}">${v?`<button class="hah" data-a="stunde" data-key="${v.key}" title="${esc(haText(v))}"><b>Hausaufgabe vom ${langDatum(v.d).slice(0,9)}</b><span>${esc(haText(v))}</span></button>`:"<span></span>"}${mitte}<label><b>Neue<br>Hausaufgabe</b><input data-c="stundenHa" data-k="ha" value="${esc(S.std[t.key]?.ha||"")}"${t.aus?" disabled":""} placeholder="bis zur nächsten Stunde" aria-label="Neue Hausaufgabe"></label></div>`;
+  const v=vorStunde(t), n=v&&S.std[v.key]?.notiz, h=v&&haText(v), i=S.std[t.key]||{};
+  const feld=(c,k,name,wert,platz,zu)=>`<label><b>${name}</b><input data-c="${c}" data-k="${k}" value="${esc(wert||"")}"${zu?" disabled":""} placeholder="${platz}" aria-label="${name.replace("<br>"," ")}"></label>`;
+  return `<div class="haz${mitte?" mitp":""}"><button class="hah" data-a="hist" title="Alle Stunden öffnen"><b>${v?"Letzte Stunde "+langDatum(v.d).slice(0,9):"Erste Stunde"}<i>Alle Stunden</i></b>${n?`<span class="${h?"":"zwei"}">${esc(n)}</span>`:""}${h?`<span><span class="leise">Hausaufgabe:</span> ${esc(h)}</span>`:""}${n||h||!v?"":'<span class="leise">Nichts notiert</span>'}</button>${mitte}<div class="haf">${feld("stundenNotiz","sn","Notiz zur<br>Stunde",i.notiz,"auch nächstes Mal zu sehen")}${feld("stundenHa","ha","Neue<br>Hausaufgabe",i.ha,"bis zur nächsten Stunde",t.aus)}</div></div>`;
+}
+/* Historie: alle Stunden mit Notiz, Hausaufgabe oder Schülernotiz, neueste zuerst */
+function histSeite(){
+  const t=terminAus(ui.key); if(!t) return "";
+  const N={}; for(const n of S.notiz) if(n.a==="t"&&schueler(n.s)) (N[n.r]??=[]).push(n);
+  const L=termine(t.g).filter(q=>S.std[q.key]?.notiz||S.std[q.key]?.ha||N[q.key]).filter(q=>!ui.hr||q.r===t.r).reverse();
+  return `<div class="decke dunkler" data-a="histZu"></div><aside class="seite" role="dialog" aria-label="Alle Stunden"><div class="zeile"><h1>${esc(gName(t.g))}, alle Stunden</h1><span class="lueck"></span>${kn("histZu","Schließen")}</div>
+  <div class="zeile"><input id="hsuche" data-k="hsuche" type="search" value="${esc(ui.hs||"")}" placeholder="Suchen" aria-label="Stunden durchsuchen">${t.r?kn("histReihe","Nur diese Reihe",{},"",!!ui.hr):""}</div>
+  ${L.map(q=>{const i=S.std[q.key]||{};return `<div class="stk${q===t?" jetzt":""}"><div><button class="lk" data-a="stunde" data-key="${q.key}" title="Stunde öffnen"><b>${langDatum(q.d).slice(0,9)}</b></button><span class="leise">${q===t?"diese Stunde · ":""}${q.aus?"Ausfall":reiheText(q)}</span></div>${i.notiz?`<p>${esc(i.notiz)}</p>`:""}${i.ha?`<p><span class="leise">Hausaufgabe:</span> ${esc(i.ha)}</p>`:""}${(N[q.key]||[]).map(n=>`<p><span class="leise">${esc(schueler(n.s).vor+" "+schueler(n.s).nach)}:</span> ${esc(n.x)}</p>`).join("")}</div>`}).join("")}<p class="leise" id="hleer"${L.length?" hidden":""}>${L.length?"Keine Stunde gefunden.":"Noch nichts notiert."}</p></aside>`;
+}
+function histFiltern(){
+  const e=$("#hsuche"); if(!e) return; ui.hs=e.value; const w=e.value.toLowerCase().split(/\s+/).filter(Boolean), K=$$(".stk"); let n=0;
+  for(const k of K){const x=k.textContent.toLowerCase();k.hidden=!w.every(q=>x.includes(q));n+=!k.hidden} $("#hleer").hidden=!!n;
 }
 function sitzRaster(t,plan,umbau){
   const es={}; for(const e of stundenEintraege(t)) (es[e.s]??=[]).push(e);
@@ -520,7 +533,7 @@ function vEinst(){
   if(ui.kap==="jahr"){const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],false);
     x+=`<div class="karte"><h2>Schuljahr</h2><div class="zeile">${Object.keys(T.jahre).sort().map(j=>kn("jahrWahl",j,{j},"",j===T.aktiv)).join("")}</div>${n?`<div class="zeile" style="margin:0">${kn("jahrNeu",n.name+" mit Klassen anlegen",{k:"1"})}${kn("jahrNeu",n.name+" leer anlegen",{k:""})}</div><p class="leise">Mit Klassen: 9b wird zu 10b. Noten, Einträge, Stundenplan und Reihen beginnen neu, das alte Schuljahr bleibt erhalten.</p>`:""}</div>`}
   if(ui.kap==="archiv") x+=vArchiv();
-  if(ui.kap==="sicher") x+=`<div class="karte"><h2>Sicherung</h2><p>Alle Daten liegen verschlüsselt auf diesem Gerät. Die Sicherungsdatei ist mit deinem Ted-Passwort geschützt. Damit überträgst du Ted auch auf ein anderes Gerät.</p><p>Letzte Sicherung: <b>${T.sicherung?langDatum(T.sicherung):"noch keine"}</b></p>
+  if(ui.kap==="sicher") x+=`<div class="karte"><h2>Sicherung</h2><p>Alle Daten liegen verschlüsselt auf diesem Gerät. Die Sicherungsdatei ist mit deinem Ted-Passwort geschützt. Damit überträgst du Ted auch auf ein anderes Gerät.</p><p><b>Es gibt kein Online-Backup.</b> Speichere regelmäßig eine Sicherung und kopiere sie an einen zweiten Ort. <a href="datenschutz.html#fenster" target="_blank">Info und Datenschutz</a></p><p>Letzte Sicherung: <b>${T.sicherung?langDatum(T.sicherung):"noch keine"}</b></p>
     <div class="zeile">${kn("sichern","Sicherung speichern",{},"haupt")}<label class="kn">Sicherung laden<input type="file" data-c="wieder" hidden></label></div>${ui.box?`<div class="zeile"><input type="password" id="wpw" placeholder="Passwort der Sicherung" aria-label="Passwort der Sicherung" autocomplete="off">${kn("wiederLaden","Alles ersetzen",{},"haupt")}${kn("wiederAb","Abbrechen")}</div><p class="rot">Alle Daten in Ted werden durch die Sicherung ersetzt.</p>`:""}</div>
     <div class="karte"><h2>Tägliche Sicherung</h2><p>Ted speichert an jedem Tag, an dem du es öffnest, von selbst eine Sicherungsdatei auf diesem Gerät.</p>
     <p>Speicherort: <b>${auto.art==="ordner"?"Ordner „"+esc(auto.ordner.name)+"“":auto.art==="dl"?"Downloads":"ausgeschaltet"}</b>${auto.art?`<br>Letzte: <b>${auto.zeit?langDatum(auto.tag||heute())+", "+new Date(auto.zeit).toTimeString().slice(0,5)+" Uhr":"noch keine"}</b>`:""}</p>

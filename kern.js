@@ -171,8 +171,8 @@ function vervollstaendige(p,kl){
 /* ---------- Hausaufgaben ---------- */
 /* S.std[key].ha = Text, steht bei der Stunde, in der sie aufgegeben wurde. Ausgefallene Stunden zählen nicht. */
 const haText=t=>!t.aus&&S.std[t.key]?.ha||"";
-/* aus der vorigen Stunde, also zu heute */
-function haHeute(t){const v=termine(t.g).slice(0,termine(t.g).indexOf(t)).findLast(q=>!q.aus);return v&&haText(v)?v:null}
+/* die vorige Stunde, die stattgefunden hat */
+function vorStunde(t){return termine(t.g).slice(0,termine(t.g).indexOf(t)).findLast(q=>!q.aus)||null}
 /* die letzte überhaupt: auf sie bezieht sich eine fehlende Hausaufgabe */
 function haLetzte(t){return t?termine(t.g).slice(0,termine(t.g).indexOf(t)).findLast(haText)||null:null}
 const haVon=e=>haLetzte(terminAus(e.g+"|"+e.d+"|"+e.t));

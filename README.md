@@ -8,6 +8,7 @@ Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als inst
 - Neben Klassen gibt es Kurse mit Schülern aus mehreren Klassen, von Hand angelegt oder aus Excel eingelesen.
 - Sicherungen (`.ted`) sind mit dem Passwort geschützt. Excel-Dateien sind nicht verschlüsselt.
 - Auf Wunsch speichert Ted täglich beim Öffnen eine Sicherung in einen gewählten Ordner (Chrome oder Edge) oder in Downloads.
+- Es gibt kein Online-Backup. Jeder sichert seine Daten selbst, siehe `datenschutz.html`.
 - Alle Namen und Noten in den Beispieldaten sind ausgedacht.
 
 Schrift: Archivo von Omnibus-Type, frei unter der SIL Open Font License (`schrift/OFL.txt`), liegt im Projekt und wird nicht von Google geladen.

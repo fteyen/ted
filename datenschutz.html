@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ted: Info und Datenschutz</title>
+<meta name="theme-color" content="#0a1f44">
+<link rel="icon" href="bild.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css">
+<script>document.documentElement.dataset.thema="hell";try{document.documentElement.dataset.thema=JSON.parse(localStorage.getItem("ted-bild")).t}catch(e){}</script>
+</head>
+<body class="info">
+<header><img src="bild.svg" alt="" width="56" height="56"><div><h1>Info und Datenschutz</h1><p>Ted: Noten, Sitzplan und Stundenplan für Lehrkräfte</p></div><a class="kn" id="zu" href="index.html">Zurück zu Ted</a></header>
+<main>
+<section class="wichtig">
+<div><h2>Nur auf deinem Gerät</h2><p>Was du einträgst, speichert Ted nur auf diesem Gerät, verschlüsselt mit deinem Passwort.</p></div>
+<div><h2>Kein Online-Backup</h2><p>Es gibt keine Kopie im Internet. Niemand kann verlorene Daten wiederherstellen.</p></div>
+<div><h2>Du sicherst selbst</h2><p>Speichere regelmäßig eine Sicherung und bewahre sie an einem zweiten Ort auf.</p></div>
+</section>
+
+<section><h2>So sicherst du deine Daten</h2>
+<p>Die Daten sind weg, wenn das Gerät kaputtgeht oder verloren geht, wenn du die Browserdaten löschst, die App entfernst oder dein Passwort vergisst. Deshalb:</p>
+<ol>
+<li>Öffne in Ted „Einrichten“ und dann „Sicherung“.</li>
+<li>Tippe auf „Sicherung speichern“ oder schalte die tägliche Sicherung ein.</li>
+<li>Kopiere die Datei an einen zweiten Ort, zum Beispiel auf einen USB-Stick. Auf demselben Gerät hilft sie nicht, wenn das Gerät fehlt.</li>
+<li>Schreibe dein Passwort auf. Ohne das Passwort lässt sich auch die Sicherung nicht öffnen.</li>
+</ol></section>
+
+<section><h2>Welche Daten Ted speichert</h2>
+<p>Was du selbst einträgst oder einliest: Namen, Klassen und Kurse, bei Bedarf Kennnummer, Geschlecht und Geburtstag, dazu Noten, Einträge, Fehlzeiten, Mahnungen, Notizen, Hausaufgaben, Sitzpläne und deinen Stundenplan. Telefonnummern und Adressen aus einer Excel-Liste übernimmt Ted nicht.</p>
+<p>Die Daten liegen im Speicher deines Browsers, verschlüsselt mit AES-256. Der Schlüssel entsteht aus deinem Passwort, das Passwort selbst speichert Ted nicht. Unverschlüsselt merkt sich der Browser nur das Aussehen, die Einstellungen für Sicherung und Abgleich und, bis du das Fenster schließt, welche Seite zuletzt offen war.</p></section>
+
+<section><h2>Was Ted nicht tut</h2>
+<p>Ted schickt deine Eintragungen nicht ins Internet. Es gibt kein Benutzerkonto, keine Cookies, keine Werbung, keine Statistik und keine Schriften oder Programme von anderen Anbietern.</p></section>
+
+<section><h2>Was beim Laden der Seite passiert</h2>
+<p>Die Programmdateien von Ted liegen bei GitHub Pages, einem Dienst der GitHub Inc. in den USA. Wie bei jeder Webseite sieht der Anbieter beim Laden deine IP-Adresse. GitHub speichert sie aus Sicherheitsgründen. Schülerdaten sind nie dabei. Ted holt beim Öffnen die neueste Fassung und läuft danach auch ohne Internet.</p>
+<p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub (Englisch)</a></p></section>
+
+<section><h2>Was du selbst weitergibst</h2>
+<ul>
+<li><b>Sicherung und Abgleich:</b> Diese Dateien sind verschlüsselt. Legst du sie in einen Ordner, den zum Beispiel iCloud Drive überträgt, liegt die verschlüsselte Datei auch bei diesem Anbieter. Das entscheidest du.</li>
+<li><b>Excel-Dateien, Sitzplan als Bild und Ausdrucke:</b> Sie sind nicht verschlüsselt. Lösche sie, wenn du sie nicht mehr brauchst.</li>
+</ul></section>
+
+<section><h2>Daten löschen</h2>
+<p>Schüler und Klassen löschst du unter „Einrichten“. Alles auf einmal löschst du auf der Passwortseite unter „Passwort vergessen“ oder mit den Browserdaten. Sicherungen und Excel-Dateien musst du selbst löschen.</p></section>
+
+<section><h2>Für den Einsatz in der Schule</h2>
+<p>Für die Schülerdaten sind du und deine Schule verantwortlich. In Nordrhein-Westfalen brauchst du für Schülerdaten auf einem privaten Gerät eine Genehmigung der Schulleitung. Kläre das, bevor du echte Namen und Noten einträgst.</p></section>
+</main>
+<script>/* aus Ted heraus in einem eigenen Fenster geöffnet: nur dieses schließen, Ted bleibt offen */
+if(location.hash==="#fenster"){const z=document.getElementById("zu");z.textContent="Schließen";z.onclick=e=>{e.preventDefault();close()}}</script>
+</body>
+</html>

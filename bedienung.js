@@ -4,7 +4,7 @@ const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOf
 /* ---------- Verlauf ---------- */
 /* Jeder Wechsel von Reiter, Klasse, Arbeit oder Einstellung ist ein Schritt. Der Pfeil in der Kopfzeile, die Zurück-Geste am Tablet
    und die Zurück-Taste des Browsers führen zur vorigen Seite, so wie sie verlassen wurde. */
-const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell"];
+const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell","hist","hs"];
 let orte=[], ortNr=0, ortLauf=Date.now(), ortGeht=false;
 const ortSig=()=>JSON.stringify([ui.v,ui.v==="noten"?einTab():0,["noten","stunde","schrift","offen","reihen"].includes(ui.v)?ui.g:0,ui.v==="einst"?ui.kap:0,ui.v==="schrift"?ui.lst:0,ui.v==="kind"?[ui.kl,ui.kind]:0].map(x=>x||0));
 const ortJetzt=()=>({v:ui.v,sig:ortSig(),ui:JSON.stringify(Object.fromEntries(Object.entries(ui).filter(([k])=>!FLUECHTIG.includes(k)))),y:$(".feld")?.scrollTop||0});
@@ -17,7 +17,7 @@ function ortMerken(y){
 /* neues Schuljahr: die alten Seiten gibt es nicht mehr */
 function ortNeu(){orte=[];ortNr=0;ortLauf=Date.now()+Math.random()}
 /* was über der Seite liegt, schließt der erste Schritt zurück */
-function deckeZu(){if(!(ui.menue||ui.pop||ui.detail||ui.nz||ui.entwurf))return false;ui.menue=ui.pop=ui.detail=ui.nz=ui.entwurf=ui.wahl=null;zeichne();return true}
+function deckeZu(){if(!(ui.menue||ui.pop||ui.detail||ui.nz||ui.entwurf||ui.hist))return false;ui.hist=ui.menue=ui.pop=ui.detail=ui.nz=ui.entwurf=ui.wahl=null;zeichne();return true}
 addEventListener("popstate",ev=>{
   const n=ev.state?.ted;
   if(document.body.classList.contains("zu")||ev.state?.lauf!==ortLauf||!orte[n]){if(ev.state?.ted!==undefined)history.back();return}
@@ -45,7 +45,7 @@ function zeichne(oben){
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf(); reiterWechsel();
-  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $("#leiste").innerHTML="";
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
@@ -79,7 +79,7 @@ function entwurfAus(t){const p=planFuer(t);ui.entwurf={name:p.name,z:p.z,sp:p.sp
 function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
 const merke=()=>ui.er.push(JSON.stringify(ui.entwurf));
 function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)return;merke();const b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
-const geheZu=v=>{ui.v=v;ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
+const geheZu=v=>{ui.v=v;ui.hist=ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
   ansicht:d=>{if(ui.modus==="druck")ui.modus="sitz";
@@ -108,6 +108,7 @@ const A={
   stufe:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.w));zeichne()},
   wert:d=>{const t=terminAus(ui.key),w=+d.w,e=eintrag(t,d.sid,d.art);aendern(()=>setze(t,d.sid,d.art,e&&e.w===w?null:w));zeichne()},
   art:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.art));zeichne()},
+  hist:()=>{ui.pop=null;ui.hs="";ui.hist=1;zeichne()}, histZu:()=>{ui.hist=null;zeichne()}, histReihe:()=>{ui.hr=ui.hr?0:1;zeichne();histFiltern()},
   popZu:()=>{ui.pop=null;zeichne()},
   zufall:()=>{const t=terminAus(ui.key),r=t.r&&reihe(t.r),sp=r&&spanne(r),sam=sammeln(t.g,sp?sp.von:t.d,t.d),da=sch(t.g).filter(s=>!eintrag(t,s.id,"ab")&&s.id!==ui.pop);
     /* bevorzugt Schüler mit den wenigsten Einträgen im Thema */
@@ -387,6 +388,7 @@ function weiter(el,n,stehen){
 }
 /* Schriftliches: sofort zum nächsten Schüler; ein danach getipptes + oder − gehört noch zur vorigen Note */
 let letzte=null; document.addEventListener("pointerdown",()=>{letzte=null});
+document.addEventListener("input",ev=>{if(ev.target.id==="hsuche")histFiltern()});
 document.addEventListener("input",ev=>{
   const el=ev.target; if(!(el.dataset?.lnote||el.dataset?.gnote)||!el.classList.contains("note")||/^delete/.test(ev.inputType||"")) return;
   const w=el.value.trim().replace("−","-");
@@ -408,7 +410,7 @@ $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste
 document.addEventListener("keydown",ev=>{
   const el=ev.target;
   if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
-  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
+  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pop||ui.detail||ui.hist)){ui.pop=ui.detail=ui.hist=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
 });
 /* Lostippen am Computer: Buchstaben ohne Eingabefeld filtern die Schüler, Enter öffnet den ersten, Escape beendet */
@@ -430,7 +432,7 @@ function tippZeig(){
 }
 A.tippWeg=()=>{ui.tipp="";if(ui.v==="kind"&&!ui.kind)zeichne();else tippZeig()};
 document.addEventListener("keydown",ev=>{
-  if(!S||kal||ui.nz||ui.detail||ui.entwurf||abglFrage||ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing||ev.target.closest?.("input,select,textarea")||!$("main .oben")) return;
+  if(!S||kal||ui.nz||ui.detail||ui.hist||ui.entwurf||abglFrage||ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing||ev.target.closest?.("input,select,textarea")||!$("main .oben")) return;
   const q=ui.tipp||"", buchstabe=/^\p{L}$/u.test(ev.key)||q&&/^[ \-]$/.test(ev.key);
   if(buchstabe){
     if(!q){

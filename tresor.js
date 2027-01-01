@@ -166,11 +166,13 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&auto.art==
 /* ---------- Anmeldung ---------- */
 let altbestand=null, neuDatei=null, tuer="pw", code="", tuerZu=false;
 const FINGER=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5a11 11 0 0 1 12 0M3.5 16v-3a8.5 8.5 0 0 1 17 0v3M7 19v-6a5 5 0 0 1 10 0v5M10 21v-8a2 2 0 0 1 4 0v8"/></svg>`;
+/* jede Seite vor dem Öffnen hat unten den Link zu Info und Datenschutz */
+const torBild=karte=>karte.replace(/<\/div>$/,`<p class="tinfo"><a href="datenschutz.html">Info und Datenschutz</a></p></div>`);
 function schloss(fehler,hinweis){
   const h=s=>`<p class="hinw ${fehler?"rot":"leise"}" role="status">${esc(fehler||hinweis||s)}</p>`, pw=`<button data-t="pw">Passwort</button>`;
-  $("#inhalt").innerHTML=`<div class="karte tuer schloss"><h1>Ted</h1>`+(tuer==="finger"
+  $("#inhalt").innerHTML=torBild(`<div class="karte tuer schloss"><h1>Ted</h1>`+(tuer==="finger"
     ?h("Gesperrt")+`<button class="haupt finger" data-t="finger">${FINGER}Mit Fingerabdruck öffnen</button><div class="unten">${schnell.code?`<button data-t="code">Zahlencode</button>`:""}${pw}</div>`
-    :`<div class="punkte" role="img" aria-label="${code.length} von 6 Ziffern">${[0,1,2,3,4,5].map(i=>`<i${i<code.length?' class="an"':""}></i>`).join("")}</div>${h("Zahlencode eingeben")}<div class="tasten">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-z="${n}">${n}</button>`).join("")}<button class="klein" data-z="weg">Löschen</button><button data-z="0">0</button>${schnell.finger?`<button data-t="finger" aria-label="Fingerabdruck">${FINGER}</button>`:"<span></span>"}</div><div class="unten">${pw}</div>`)+"</div>";
+    :`<div class="punkte" role="img" aria-label="${code.length} von 6 Ziffern">${[0,1,2,3,4,5].map(i=>`<i${i<code.length?' class="an"':""}></i>`).join("")}</div>${h("Zahlencode eingeben")}<div class="tasten">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-z="${n}">${n}</button>`).join("")}<button class="klein" data-z="weg">Löschen</button><button data-z="0">0</button>${schnell.finger?`<button data-t="finger" aria-label="Fingerabdruck">${FINGER}</button>`:"<span></span>"}</div><div class="unten">${pw}</div>`)+"</div>");
 }
 async function oeffnen(key){
   T=pruefeTresor(await mitSchluessel(tresor.box,key));
@@ -228,7 +230,7 @@ function anmeldung(fehler=""){
   else x=`<h1>Willkommen bei Ted</h1><p>${altbestand?"Deine bisherigen Daten werden übernommen und verschlüsselt. ":""}Wähle ein Passwort. Damit werden alle Daten auf diesem Gerät verschlüsselt.</p><form data-f="neu"><label>Passwort, mindestens 8 Zeichen<input type="password" id="pw" autocomplete="new-password" minlength="8" required></label><label>Passwort wiederholen<input type="password" id="pw2" autocomplete="new-password" required></label>${f}
     <p><b>Schreibe es auf.</b> Wird es vergessen, sind die Daten verloren.</p>
     ${altbestand?`<button class="haupt" value="alt">Weiter</button>`:`<button class="haupt" value="beispiel">Mit Beispieldaten starten</button><button value="leer">Leer starten</button>`}</form>${altbestand?"":`<label class="kn">Sicherung laden<input type="file" id="tdatei" hidden></label>`}`;
-  $("#inhalt").innerHTML=`<div class="karte tuer">${x}</div>`; $("#pw").focus();
+  $("#inhalt").innerHTML=torBild(`<div class="karte tuer">${x}</div>`); $("#pw").focus();
 }
 const beschaeftigt=an=>{for(const b of $$(".tuer button"))b.disabled=an};
 document.addEventListener("submit",async ev=>{
@@ -267,9 +269,9 @@ async function start(){
   if(navigator.locks){
     const frei=await new Promise(ja=>{const a=new AbortController(),z=setTimeout(()=>a.abort(),1500);
       navigator.locks.request("ted",{signal:a.signal},()=>{clearTimeout(z);ja(true);return new Promise(()=>{})}).catch(e=>ja(e.name!=="AbortError"))});
-    if(!frei){document.body.classList.add("zu");$("#inhalt").innerHTML=`<div class="karte tuer"><h1>Ted ist schon offen</h1><p>Schließe das andere Fenster und lade diese Seite neu.</p></div>`;return}
+    if(!frei){document.body.classList.add("zu");$("#inhalt").innerHTML=torBild(`<div class="karte tuer"><h1>Ted ist schon offen</h1><p>Schließe das andere Fenster und lade diese Seite neu.</p></div>`);return}
   }
-  try{tresor.box=await ablage("lies")}catch(e){document.body.classList.add("zu");$("#inhalt").innerHTML=`<div class="karte tuer"><h1>Kein Speicher</h1><p>Dieser Browser erlaubt Ted nicht, Daten zu speichern. Ist ein privates Fenster offen?</p></div>`;return}
+  try{tresor.box=await ablage("lies")}catch(e){document.body.classList.add("zu");$("#inhalt").innerHTML=torBild(`<div class="karte tuer"><h1>Kein Speicher</h1><p>Dieser Browser erlaubt Ted nicht, Daten zu speichern. Ist ein privates Fenster offen?</p></div>`);return}
   if(!tresor.box) try{const x=JSON.parse(localStorage.getItem("ted-stand-1"));if(x?.klassen)altbestand=x}catch(e){}
   await abglLaden();
   if(tresor.box){

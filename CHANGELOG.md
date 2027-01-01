@@ -10,6 +10,8 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Knöpfe und Auswahlfelder der Kopfzeile bleiben beim Wechsel an ihrem Platz.
 - Hausaufgaben: bei der Stunde eintragen, in der nächsten stehen sie neben dem Pult und über der Liste. Eine fehlende Hausaufgabe bezieht sich auf die letzte.
 - Sprünge: Endnote und Notiz auf der Schülerseite, Strich im Verlauf, Name der Reihe im Sitzplan.
+- Notiz zur Stunde: steht in der nächsten Stunde neben dem Pult. „Alle Stunden“ öffnet die Historie mit Suche.
+- Seite „Info und Datenschutz“: Daten nur auf dem Gerät, kein Online-Backup, selbst sichern.
 
 ## 27.blaise
 - Stundenplan, Sitzplan, Einträge und Benoten haben je eine eigene Farbe, mit leicht gefärbtem Hintergrund.
