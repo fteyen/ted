@@ -43,7 +43,11 @@ function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)ret
 const geheZu=v=>{ui.v=v;ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
-  ansicht:d=>{geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
+  ansicht:d=>{
+    /* der gewählte Zeitraum bleibt beim Wechsel; nur die Endnoten-Übersicht gibt es unter Einträge nicht, sie kommt beim Zurückwechseln wieder */
+    if(d.v==="ein"){geheZu("noten");ui.zeig="ein";if(ui.ber==="u:"){ui.ber=ui.berVor||null;ui.berU=true}return zeichne(1)}
+    if(d.v==="noten"){ui.zeig="noten";if(ui.berU){ui.berVor=ui.ber;ui.ber="u:"}ui.berU=false}
+    geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
   jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
   zurueck:()=>{if(ui.entwurf){const e=ui.er.pop();if(e){ui.entwurf={...JSON.parse(e),name:ui.entwurf.name};ui.wahl=null;zeichne()}return}
     const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x);
@@ -64,7 +68,7 @@ const A={
     const n=s=>sam[s.id].filter(e=>e.a==="m"||e.a==="s").length; da.sort((a,b)=>n(a)-n(b)); const k=da.slice(0,Math.max(5,Math.ceil(da.length/2))); ui.werk="";ui.pop=k[Math.floor(Math.random()*k.length)]?.id||null;zeichne()},
   drehen:()=>{ui.menue=null;S.drehen=!S.drehen;speichern();ui.pop=null;zeichne()},
   ausfall:()=>{ui.menue=null;const t=terminAus(ui.key);aendern(()=>{(S.std[t.key]??={}).aus=!t.aus},t.aus?"Stunde findet statt. Die Reihe ist neu verteilt.":"Ausfall eingetragen. Die Reihe verschiebt sich nach hinten.");zeichne()},
-  menue:()=>{ui.menue=!ui.menue;ui.pop=null;zeichne()},
+  menue:d=>{const m=d?.m||true;ui.menue=ui.menue===m?null:m;ui.pop=null;zeichne()},
   umbau:()=>{ui.menue=null;entwurfAus(terminAus(ui.key));zeichne()},
   gruppen:()=>{const t=terminAus(ui.key);entwurfAus(t);aufbau("g4",true);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;zeichne()},
   umbauZurueck:()=>{ui.entwurf=ui.wahl=null;zeichne()},
@@ -80,7 +84,6 @@ const A={
   loeschE:d=>{aendern(()=>{austragen(S.e.find(e=>e.i==d.i))},"Eintrag gelöscht.");zeichne()},
   ber:d=>{ui.stand=null;ui.ber=d.b;zeichne()},
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
-  zeig:d=>{ui.zeig=d.z;ui.menue=null;zeichne(1)},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
   lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
   zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
@@ -144,7 +147,7 @@ const A={
   fixStand:d=>{ui.stand=d.s;zeichne()}, fixZu:()=>{ui.stand=null;zeichne()},
   erledigt:d=>{const e=S.e.find(e=>e.i==d.i);aendern(()=>{if(e.erl)delete e.erl;else e.erl=heute()},e.erl?"Wieder offen.":"Erledigt.");zeichne()},
   mahnen:d=>{const k=d.g+"|"+d.sid,s=schueler(d.sid),war=S.mahn[k];aendern(()=>{if(war)delete S.mahn[k];else S.mahn[k]=heute()},s.vor+" "+s.nach+(war?": Mahnung zurückgenommen.":" ist gemahnt."));zeichne()},
-  abschnitt:d=>{geheZu("noten");if(d.g){ui.g=d.g;ui.zeig="noten"}ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
+  abschnitt:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;if(d.g)ui.g=d.g;ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
   laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
   neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
@@ -161,7 +164,7 @@ const A={
   haken:(d,el)=>{const l=aktLst(),w=l[d.f][d.sid];aendern(()=>{if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
   alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
   tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
-  zumThema:d=>{geheZu("noten");ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
+  zumThema:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
   schieb:d=>{aendern(()=>{const r=reihe(d.id),R=S.reihen.filter(x=>x.g===r.g),n=R[R.indexOf(r)+ +d.n],i=S.reihen.indexOf(r),j=S.reihen.indexOf(n);[S.reihen[i],S.reihen[j]]=[S.reihen[j],S.reihen[i]]},"Reihenfolge geändert, Termine sind neu verteilt.");zeichne()},
   reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht.");zeichne()},
   impPruefen:()=>{ui.impOk=1;zeichne()},
@@ -216,7 +219,7 @@ const C={
   mahnDatum:el=>{if(el.value)aendern(()=>{S.mahn[el.dataset.g+"|"+el.dataset.sid]=el.value})},
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
-  ber:el=>{ui.stand=null;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
+  ber:el=>{ui.stand=null;ui.berU=false;if(el.value==="u:"&&ui.ber!=="u:")ui.berVor=ui.ber;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
   kind:el=>{ui.kind=el.value||null}, nf:el=>{ui.nf=el.value},
   aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
   lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},

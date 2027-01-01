@@ -38,12 +38,15 @@ textarea{height:auto;padding:10px;width:100%;resize:vertical}select{cursor:point
 /* Leiste links, im Hochformat unten */
 #kopf{position:fixed;z-index:20;left:0;top:0;bottom:0;width:var(--links);background:var(--schiene);color:var(--schieneT);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
 #kopf b{font-size:20px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;gap:7px}#kopf nav{display:flex;flex-direction:column}
-#kopf button{width:100%;height:62px;flex:none;flex-direction:column;gap:3px;padding:0 2px;background:transparent;color:inherit;box-shadow:none;font-size:14px;line-height:1.15;font-weight:600}
+#kopf button{width:100%;height:58px;flex:none;flex-direction:column;gap:3px;padding:0 2px;background:transparent;color:inherit;box-shadow:none;font-size:14px;line-height:1.15;font-weight:600}
 #kopf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 #kopf button[aria-pressed=true]{background:var(--fl);color:var(--blau)}
 #kopf .haupt{background:var(--los);color:var(--losT);height:66px;gap:0;font-size:14px}#kopf .haupt small{font-size:14px;font-weight:400}
 #kopf button:disabled{opacity:.45}#kopf button:focus-visible{outline-offset:-3px;outline-color:#fff}
 .lueck{flex:1}
+main:has(>.zl){grid-template-rows:auto auto minmax(0,1fr)!important}
+.zl{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px 0;min-width:0}.zl .lueck{flex:1}.zl button{flex:none}.zl label{white-space:nowrap}.zl .stand{font-size:14px;line-height:1.3;color:var(--tx2);text-align:right}
+.klapp.kzl{top:101px;left:calc(var(--links) + 12px);right:auto;width:640px;gap:12px}.zwahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.zwahl button{padding:0 6px}
 main{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}
 .feld{overflow:auto;overscroll-behavior:contain;padding:10px 12px 76px;min-width:0}
 /* eine schmale Zeile oben, ohne Abstände */
@@ -132,7 +135,7 @@ td.name button{background:transparent;box-shadow:none;padding:0 8px;height:var(-
 input.note{width:62px;height:var(--h2);text-align:center;font-weight:700;padding:0}input.note.falsch{box-shadow:inset 0 0 0 3px var(--ro)}
 input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 .vs{height:var(--h2);min-width:54px;padding:0 8px}
-.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ans button{height:auto;padding:11px 14px;display:block;text-align:left}.ans small{display:block;font-size:14px;font-weight:400;margin-top:3px;white-space:normal}
+
 .zwei.end tr+tr th{top:124px}.zwei.end tr:first-child th[colspan]{height:124px}.knz{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .en{background:var(--fl2);padding:3px 4px}th.en{background:var(--frei);font-size:14px}.gr{border-left:1px solid var(--li)}.endnote{background:var(--fl2)}
 .verl{display:flex;gap:2px;height:22px;width:100%;min-width:80px;max-width:300px}.verl i{flex:1 1 0;min-width:1px;max-width:12px;background:var(--li2)}
@@ -209,7 +212,8 @@ main{height:calc(100% - var(--unten));grid-template:auto minmax(0,1fr) auto/minm
 .zu{--unten:0px}.seite{bottom:var(--unten)}
 }
 @media(max-width:600px){.raum{min-width:640px}.woche{min-width:680px}}
-@media print{#kopf,#leiste,#meldung,.zeile{display:none}body{padding:0;height:auto;overflow:visible}main{display:block;height:auto}.feld{overflow:visible}.oben,.rechts{display:none}th,td.name{position:static}}
+@media print{#kopf,#leiste,#meldung,#tipp,.zl,.zeile{display:none}body{padding:0;height:auto;overflow:visible}main{display:block;height:auto}.feld{overflow:visible}.oben,.rechts{display:none}th,td.name{position:static}}
 @media(max-width:500px){.fenster .seg{display:flex;width:100%}.fenster .seg button{flex:1 1 0;min-width:0;padding:0}}
 
 .kal button.wahl:hover{background:var(--akt);color:var(--aktT)}
+@media(max-width:900px){.zl{flex-wrap:wrap}.zl .stand{text-align:left}.klapp.kzl{left:8px;right:8px;width:auto;max-width:none}main:has(>.zl){grid-template-rows:auto auto minmax(0,1fr) auto!important}}
