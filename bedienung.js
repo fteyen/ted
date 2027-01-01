@@ -1,6 +1,31 @@
 /* Zeichnen, Klicks, Eingaben, Ziehen */
 "use strict";
 const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOffen,reihen:vReihen,kind:vKind,einst:vEinst};
+/* ---------- Verlauf ---------- */
+/* Jeder Wechsel von Reiter, Klasse, Arbeit oder Einstellung ist ein Schritt. Der Pfeil in der Kopfzeile, die Zurück-Geste am Tablet
+   und die Zurück-Taste des Browsers führen zur vorigen Seite, so wie sie verlassen wurde. */
+const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell"];
+let orte=[], ortNr=0, ortLauf=Date.now(), ortGeht=false;
+const ortSig=()=>JSON.stringify([ui.v,ui.v==="noten"?einTab():0,["noten","stunde","schrift","offen","reihen"].includes(ui.v)?ui.g:0,ui.v==="einst"?ui.kap:0,ui.v==="schrift"?ui.lst:0,ui.v==="kind"?[ui.kl,ui.kind]:0].map(x=>x||0));
+const ortJetzt=()=>({v:ui.v,sig:ortSig(),ui:JSON.stringify(Object.fromEntries(Object.entries(ui).filter(([k])=>!FLUECHTIG.includes(k)))),y:$(".feld")?.scrollTop||0});
+function ortSetz(o){for(const k in ui)delete ui[k];Object.assign(ui,JSON.parse(o.ui))}
+function ortMerken(y){
+  const o=ortJetzt(), alt=orte[ortNr];
+  if(!alt||ortGeht||alt.sig===o.sig){orte[ortNr]=o;if(!alt)history.replaceState({ted:0,lauf:ortLauf},"");return}
+  alt.y=y; orte.length=++ortNr; orte.push(o); history.pushState({ted:ortNr,lauf:ortLauf},"");
+}
+/* neues Schuljahr: die alten Seiten gibt es nicht mehr */
+function ortNeu(){orte=[];ortNr=0;ortLauf=Date.now()+Math.random()}
+/* was über der Seite liegt, schließt der erste Schritt zurück */
+function deckeZu(){if(!(ui.menue||ui.pop||ui.detail||ui.nz||ui.entwurf))return false;ui.menue=ui.pop=ui.detail=ui.nz=ui.entwurf=ui.wahl=null;zeichne();return true}
+addEventListener("popstate",ev=>{
+  const n=ev.state?.ted;
+  if(document.body.classList.contains("zu")||ev.state?.lauf!==ortLauf||!orte[n]){if(ev.state?.ted!==undefined)history.back();return}
+  if(n===ortNr) return;
+  if(n<ortNr&&deckeZu()) return history.go(ortNr-n);
+  orte[ortNr].y=$(".feld")?.scrollTop||0; ortNr=n; const y=orte[n].y;
+  ortSetz(orte[n]); ortGeht=true; try{zeichne(1)}finally{ortGeht=false} $(".feld").scrollTop=y;
+});
 function zeichne(oben){
   const f=document.activeElement?.dataset?.k, y=$(".feld")?.scrollTop||0;
   const d=document.documentElement;
@@ -12,7 +37,8 @@ function zeichne(oben){
   $("#kopf").innerHTML=kopf();
   $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $("#leiste").innerHTML="";
-  $(".rueck").disabled=!kannZurueck();
+  ortMerken(y);
+  $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
@@ -21,10 +47,11 @@ function zeichne(oben){
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
-  const r=s.getBoundingClientRect(), b=f.offsetWidth, h=f.offsetHeight;
-  const l=$("main").getBoundingClientRect().left+10;
-  let x=r.right+10; if(x+b>innerWidth-10) x=r.left-b-10; if(x<l) x=Math.max(l,Math.min(innerWidth-b-10,r.left));
-  const y=Math.max(10,Math.min(innerHeight-h-10,r.top));
+  /* gemessen wird in Bildschirmpunkten, gesetzt in vergrößerten */
+  const z=zoom(), q=s.getBoundingClientRect(), r={left:q.left/z,right:q.right/z,top:q.top/z}, W=innerWidth/z, H=innerHeight/z, b=f.offsetWidth, h=f.offsetHeight;
+  const l=$("main").getBoundingClientRect().left/z+10;
+  let x=r.right+10; if(x+b>W-10) x=r.left-b-10; if(x<l) x=Math.max(l,Math.min(W-b-10,r.left));
+  const y=Math.max(10,Math.min(H-h-10,r.top));
   f.style.left=x+"px"; f.style.top=y+"px";
 }
 /* nur berechnete Felder erneuern, damit die Eingabe nicht unterbrochen wird */
@@ -47,12 +74,19 @@ const A={
     /* der gewählte Zeitraum bleibt beim Wechsel; nur die Endnoten-Übersicht gibt es unter Einträge nicht, sie kommt beim Zurückwechseln wieder */
     if(d.v==="ein"){geheZu("noten");ui.zeig="ein";if(ui.ber==="u:"){ui.ber=ui.berVor||null;ui.berU=true}return zeichne(1)}
     if(d.v==="noten"){ui.zeig="noten";if(ui.berU){ui.berVor=ui.ber;ui.ber="u:"}ui.berU=false}
-    geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
+    geheZu(d.v);if(d.v==="einst"&&ui.kap==="bild")ui.kap="klassen";if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
   jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
   zurueck:()=>{if(ui.entwurf){const e=ui.er.pop();if(e){ui.entwurf={...JSON.parse(e),name:ui.entwurf.name};ui.wahl=null;zeichne()}return}
-    const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x);
+    const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x.s);
     /* eine zurückgenommene Freigabe gehört auch nicht ins Archiv */
-    const da=new Set(ids());if(T.archiv)T.archiv=T.archiv.filter(q=>!vor.includes(q.i)||da.has(q.i));speichern();$("#meldung").style.display="none";zeichne()}},
+    const da=new Set(ids());if(T.archiv)T.archiv=T.archiv.filter(q=>!vor.includes(q.i)||da.has(q.i));speichern();$("#meldung").style.display="none";
+    /* auf einer anderen Seite geändert: dorthin springen, damit man sieht, was zurückgenommen wurde */
+    if(x.o.sig!==ortSig()){ortSetz(x.o);zeichne(1);melde("Hier wurde die letzte Änderung zurückgenommen.",1)}else zeichne()}},
+  seiteZurueck:()=>{if(!deckeZu()&&ortNr>0)history.back()},
+  /* dasselbe Symbol auf jeder Seite: öffnet die passenden Einstellungen, nochmal antippen führt zurück */
+  einstZu:d=>{
+    if(ui.v==="einst"&&(!d.k||ui.kap===d.k)){let i=ortNr;while(i>=0&&orte[i].v==="einst")i--;return i<0?A.ansicht({v:"plan"}):history.go(i-ortNr)}
+    geheZu("einst");ui.kap=d.k;zeichne(1)},
   gruppe:d=>{ui.g=d.g;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
   woche:d=>{ui.w=+d.n?plus(ui.w,+d.n):montag(jetzt().t?.d||heute());zeichne()},
   stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
@@ -204,10 +238,10 @@ const A={
   auto:d=>autoWahl(d.art),
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
-  beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
-  thema:d=>{S.thema=d.t;speichern();zeichne()},
-  farbe:d=>{S.farbe=d.f;speichern();zeichne()}
+  beispiel:()=>{const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  thema:d=>{S.thema=d.t;if("f" in d)S.farbe=d.f;speichern();zeichne()},
+  gross:d=>{vergroessern(+d.n);zeichne()}
 };
 function notizAuf(){zeichne();const t=$("#nzx");t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
@@ -329,7 +363,7 @@ document.addEventListener("input",ev=>{
 document.addEventListener("focusin",ev=>{
   if(!ev.target.classList?.contains("note")) return; ev.target.select();
   if(!$("#leiste").innerHTML) $("#leiste").innerHTML=NOTEN.map(([n])=>kn("tipp",zeigNote(n),{n})).join("")+kn("tipp","n. v.",{n:"n.v."},"w")+kn("tipp","Leeren",{n:""},"w");
-  const r=ev.target.getBoundingClientRect(); if(r.bottom>innerHeight-130) $(".feld").scrollBy(0,r.bottom-innerHeight+190);
+  const r=ev.target.getBoundingClientRect(); const z=zoom(),u=(r.bottom-innerHeight)/z; if(u>-130) $(".feld").scrollBy(0,u+190);
 });
 document.addEventListener("focusout",()=>setTimeout(()=>{if(!document.activeElement?.classList.contains("note"))$("#leiste").innerHTML=""},120));
 $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste").addEventListener("mousedown",ev=>ev.preventDefault());
@@ -379,7 +413,7 @@ document.addEventListener("keydown",ev=>{
 /* Sitze ziehen: Maus, Stift und Finger */
 let zug=null;
 document.addEventListener("pointerdown",ev=>{const b=ev.target.closest(".umbau .sitz");if(b){zug={b,x:ev.clientX,y:ev.clientY,weg:false}}});
-document.addEventListener("pointermove",ev=>{if(!zug)return;const dx=ev.clientX-zug.x,dy=ev.clientY-zug.y;if(!zug.weg&&Math.hypot(dx,dy)<6)return;zug.weg=true;zug.b.classList.add("zieht");zug.b.style.transform=`translate(${dx}px,${dy}px) scale(.8)`;
+document.addEventListener("pointermove",ev=>{if(!zug)return;const dx=ev.clientX-zug.x,dy=ev.clientY-zug.y;if(!zug.weg&&Math.hypot(dx,dy)<6)return;zug.weg=true;zug.b.classList.add("zieht");zug.b.style.transform=`translate(${dx/zoom()}px,${dy/zoom()}px) scale(.8)`;
   /* das Feld unter dem Finger zeigen: dort landet der Name */
   const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".umbau [data-z]");if(z!==zug.ziel){zug.ziel?.classList.remove("ziel");z?.classList.add("ziel");zug.ziel=z}});
 document.addEventListener("pointerup",ev=>{
@@ -394,7 +428,7 @@ document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer")
 addEventListener("resize",()=>{if(ui.pop)platziere()});
 setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
-function neuesJahr(){rueck=[];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
+function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();

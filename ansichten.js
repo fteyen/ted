@@ -9,21 +9,28 @@ const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stund
 const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:"ohne Reihe"};
 
 /* Zeichen der Leiste, 24 × 24, nur Linien */
-const ZEICHEN={ein:"M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M12 6h8M12 13h8M12 20h8",torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
+const ZEICHEN={heim:"M20 12H5M11 6l-6 6 6 6",aussehen:"M3 4h18v16H3zM12 4v16M15 8h3M15 12h3M15 16h3",ein:"M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M12 6h8M12 13h8M12 20h8",torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
 const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
 /* Einträge und Benoten sind dieselbe Ansicht mit demselben Zeitraum (ui.ber), ui.zeig sagt, welcher Reiter offen ist */
 const einTab=()=>ui.v==="noten"&&ui.zeig==="ein";
 function kopf(){
   const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["ein","Einträge"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["kind","Schüler"],["reihen","Reihen"],["einst","Einrichten"]];
   return `<b><img src="bild.svg" alt="" width="24" height="24">Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
-  <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n,{v},"",v==="ein"?einTab():ui.v===v&&!(v==="noten"&&einTab()))).join("")}</nav><span class="lueck"></span>
-  ${kn("sperren",bild("sperren")+"Sperren")}`;
+  <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n,{v},"",v==="ein"?einTab():ui.v===v&&!(v==="noten"&&einTab())&&!(v==="einst"&&ui.kap==="bild"))).join("")}</nav><span class="lueck"></span>
+  ${kn("einstZu",bild("aussehen")+"Aussehen",{k:"bild"},"",ui.v==="einst"&&ui.kap==="bild")}${kn("sperren",bild("sperren")+"Sperren")}`;
 }
 /* Aufbau jeder Ansicht: schmale Zeile oben, darunter der Inhalt (scrollt für sich), rechts Werkzeuge, dazu ein Klappfeld für Seltenes */
 /* beim Umsetzen der Plätze hat der Entwurf eigene Schritte (ui.er) */
 const kannZurueck=()=>!!(ui.entwurf?ui.er?.length:rueck.length);
-const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben">${oben}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div>${zeile?`<div class="zl">${zeile}</div>`:""}<div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp${zeile?" kzl":""}">${klapp}</div>`:""}`;
-const mehr=name=>kn("menue",name+" ▾",{},"",!!ui.menue);
+/* welche Einstellung zu welcher Seite gehört; der Sitzplan öffnet dort sein eigenes Klappfeld */
+const EINST=[["klassen","Klassen"],["faecher","Fächer und Gewichtung"],["jahr","Schuljahr"],["punkte","Punkte"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["archiv","Archiv"],["sicher","Sicherung"],["bild","Aussehen"]];
+const einstFuer=()=>({plan:"stunden",noten:einTab()?"punkte":"faecher",schrift:"faecher",offen:"punkte",kind:"klassen",reihen:"zeit"})[ui.v];
+function einstKnopf(){
+  if(ui.entwurf) return "";
+  const k=einstFuer(), t=ui.v==="stunde"?"Sitzplan und Punkte einstellen":k?"Einstellungen: "+EINST.find(e=>e[0]===k)[1]:"Einstellungen schließen";
+  return `<button class="zahn" data-a="${ui.v==="stunde"?"menue":"einstZu"}"${k?` data-k="${k}"`:""} title="${t}" aria-label="${t}" aria-pressed="${ui.v==="einst"||ui.v==="stunde"&&!!ui.menue}">${bild("einst")}</button>`;
+}
+const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben"><button class="heim" data-a="seiteZurueck" title="Zurück zur letzten Seite" aria-label="Zurück zur letzten Seite">${bild("heim")}</button>${oben}${einstKnopf()}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div>${zeile?`<div class="zl">${zeile}</div>`:""}<div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp${zeile?" kzl":""}">${klapp}</div>`:""}`;
 const gruppenWahl=(zusatz=()=>"")=>`<div class="gruppen">${S.gruppen.map(g=>kn("gruppe",esc(gName(g.id))+zusatz(g.id),{g:g.id},"",ui.g===g.id)).join("")}</div>`;
 const zeitWahl=()=>`<select data-c="lz" aria-label="Zeitraum">${opt("","Ganzes Jahr",ui.lz||"")}${S.zeitraeume.map(z=>opt(z.id,z.name,ui.lz)).join("")}</select>`;
 /* Zusatz im Spaltenkopf, der nicht mit in die Excel-Datei kommt */
@@ -86,9 +93,9 @@ function vStunde(){
   if(ui.entwurf) return vUmbau(t,plan);
   const pfeil=(k,z,n)=>`<button data-a="stunde" data-key="${k?.key||""}" class="pfeil" aria-label="${n}"${k?"":" disabled"}>${z}</button>`;
   return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span><span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>
-  <input data-c="stundenNotiz" data-k="sn" value="${esc(info.notiz||"")}" placeholder="Stundeninhalt" aria-label="Stundeninhalt">${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}${mehr("Mehr")}`,
+  <input data-c="stundenNotiz" data-k="sn" value="${esc(info.notiz||"")}" placeholder="Stundeninhalt" aria-label="Stundeninhalt">${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
   ui.modus==="sitz"?sitzRaster(t,plan):vListe(t), ui.modus==="sitz"?werkzeuge(t):"",
-  `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}`:""}${kn("ausfall",t.aus?"Findet doch statt":"Ausfall")}`);
+  `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}`:""}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}${kn("ausfall",t.aus?"Stunde findet doch statt":"Stunde fällt aus")}`);
 }
 function sitzRaster(t,plan,umbau){
   const es={}; for(const e of stundenEintraege(t)) (es[e.s]??=[]).push(e);
@@ -418,7 +425,7 @@ function vArchiv(){
 /* der zum Bearbeiten gewählte Stundenplan, sonst der heute gültige */
 const wocheUi=()=>wochen().find(w=>w.ab===ui.wp)||wocheAm(heute());
 function vEinst(){
-  const K=[["klassen","Klassen"],["faecher","Fächer und Gewichtung"],["jahr","Schuljahr"],["punkte","Punkte"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["archiv","Archiv"],["sicher","Sicherung"],["bild","Darstellung"]];
+  const K=EINST;
   const oben=`<div class="gruppen">${K.map(([k,n])=>kn("kap",n,{k},"",ui.kap===k)).join("")}</div>`; let x="";
   if(ui.kap==="klassen") x+=einKarte()+S.klassen.map(k=>`<div class="karte"><div class="zeile"><h2>Klasse ${esc(k.name)}</h2><span class="leise">${k.schueler.length} Schüler</span><span class="lueck"></span>${kn("klasseWeg","Klasse löschen",{id:k.id})}</div>
     ${S.gruppen.filter(g=>g.kl===k.id).map(g=>`<div class="zeile"><span class="lab">${esc(g.fach)}</span><label>Raum <input data-c="gr" data-f="raum" data-id="${g.id}" value="${esc(g.raum)}" style="width:110px"></label>${gruppeLeer(g.id)?kn("gruppeWeg","Entfernen",{id:g.id},"vs"):""}</div>`).join("")}${(q=>q.length?`<div class="zeile"><select data-c="fachDazu" data-kl="${k.id}" aria-label="Fach für ${esc(k.name)} hinzufügen">${opt("","+ Fach …","")}${q.map(f=>opt(f,f,"")).join("")}</select></div>`:"")(faecher().filter(f=>!S.gruppen.some(g=>g.kl===k.id&&g.fach===f)))}
@@ -480,7 +487,13 @@ function vEinst(){
     <div class="zeile"><label>Markieren ab ${f("marke",1,20)} Einträgen</label><span class="leise">gilt für Verspätet, Stört, Unaufmerksam und Material, im Thema oder Zeitraum</span></div>
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }
-  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span>
-    <div class="zeile" style="margin:14px 0 0"><span class="lab">Farbe</span>${[["","Standard"],["blau","Tiefes Blau"],["sand","Warmer Sand"],["flieder","Helles Flieder"],["gruen","Zartes Grün"]].map(([f,n])=>kn("farbe",`<span class="probe" data-farbe="${f}" data-thema="${S.thema}"${f?"":` style="${S.thema==="dunkel"?"--schiene:#070b13;--akt:#3b6ae0;--bg:#11161f":"--schiene:#0f1b33;--akt:#0a3cc2;--bg:#e4e7ec"}"`}><i></i><i></i><i></i></span>${n}`,{f},"",S.farbe===f)).join("")}</div></div>`;
+  if(ui.kap==="bild"){
+    const F=[["","Standard"],["blau","Tiefes Blau"],["sand","Warmer Sand"],["flieder","Helles Flieder"],["gruen","Zartes Grün"]];
+    const reihe=t=>`<div class="kacheln">${F.map(([f,n])=>{const an=S.thema===t&&(S.farbe||"")===f;return `<button data-a="thema" data-t="${t}" data-f="${f}" aria-pressed="${an}" class="wahlk"><span class="kach" data-farbe="${f}" data-thema="${t}" aria-hidden="true"><i class="s"></i><i class="k"><i></i></i><span class="f"><span>Tim<em>2+</em></span><span>Lea<em>3−</em></span><span>Can<em>1−</em></span><span>Pia<em>4</em></span></span></span>${an?"✓ ":""}${n}</button>`}).join("")}</div>`;
+    const [jahr,wer]=BAU.split(".");
+    x+=`<div class="karte"><h2>Aussehen</h2><div class="zeile"><span class="lab">Vergrößerung</span><span class="seg vg">${[0,1,2,3].map(n=>kn("gross",n,{n},"",stufe===n)).join("")}</span><span class="leise">${stufe?stufe*10+" % größer":"Normale Größe"}, nur auf diesem Gerät</span></div>
+    <h3>Hell</h3>${reihe("hell")}<h3>Dunkel</h3>${reihe("dunkel")}</div>
+    <p class="leise">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p>`;
+  }
   return bau(oben,x);
 }

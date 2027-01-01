@@ -45,7 +45,7 @@ function anlaesse(d){
 /* ---------- Stand ---------- */
 function neuRechnen(){cache={}}
 /* vor jeder Änderung merken, damit „Rückgängig“ geht */
-function aendern(fn,text){rueck.push(JSON.stringify(S));if(rueck.length>30)rueck.shift();fn();fernSetzen();speichern();if(text)melde(text)}
+function aendern(fn,text){rueck.push({s:JSON.stringify(S),o:ortJetzt()});if(rueck.length>30)rueck.shift();fn();fernSetzen();speichern();if(text)melde(text)}
 
 const klasse=id=>S.klassen.find(k=>k.id===id), gruppe=id=>S.gruppen.find(g=>g.id===id), reihe=id=>S.reihen.find(r=>r.id===id);
 const schueler=sid=>{for(const k of S.klassen){const s=k.schueler.find(s=>s.id===sid);if(s)return s}};
