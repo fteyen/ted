@@ -5,6 +5,7 @@ function zeichne(oben){
   const f=document.activeElement?.dataset?.k, y=$(".feld")?.scrollTop||0;
   const d=document.documentElement;
   if(d.dataset.thema!==S.thema||d.dataset.farbe!==S.farbe){Object.assign(d.dataset,{thema:S.thema,farbe:S.farbe});$("meta[name=theme-color]").content=getComputedStyle(d).getPropertyValue("--schiene").trim()}
+  try{localStorage.setItem("ted-bild",JSON.stringify({t:S.thema,f:S.farbe}))}catch(e){}
   if(S.gruppen.length&&!gruppe(ui.g)) ui.g=S.gruppen[0].id;
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
@@ -15,7 +16,7 @@ function zeichne(oben){
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -93,8 +94,15 @@ const A={
   jahrWahl:d=>{if(d.j===T.aktiv)return;T.aktiv=d.j;S=T.jahre[d.j];neuesJahr();melde("Schuljahr "+d.j,1)},
   jahrNeu:d=>{const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],!!d.k);T.jahre[n.name]=n.s;T.aktiv=n.name;S=n.s;neuesJahr();melde(n.name+" angelegt. Trage jetzt Beratungstage und freie Tage ein.",1)},
   wiederAb:()=>{ui.box=null;zeichne()},
-  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
-  pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));await neuesPasswort(a);await speichern();if(!tresor.offen){melde("Passwort geändert. Speichere am besten gleich eine neue Sicherung.",1);zeichne()}},
+  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];await schnellWeg();auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
+  pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));const hat=schnell.finger||schnell.code;await neuesPasswort(a);await schnellWeg();await speichern();if(!tresor.offen){melde("Passwort geändert. "+(hat?"Schalte das schnelle Entsperren neu ein und speichere":"Speichere")+" am besten gleich eine neue Sicherung.",1);zeichne()}},
+  schnellAuf:async d=>{if(d.w==="finger"&&!await fingerGeht())return melde(location.protocol==="file:"?"Der Fingerabdruck geht nur in der Ted-App aus dem Internet.":"Auf diesem Gerät ist kein Fingerabdruck und keine Bildschirmsperre eingerichtet.",1);ui.schnell=d.w;zeichne();$("#spw")?.focus()},
+  schnellAb:()=>{ui.schnell="";zeichne()},
+  schnellAus:async d=>{await schnellAus(d.w);ui.schnell="";melde(WEG_N[d.w]+" ausgeschaltet.",1);zeichne()},
+  schnellAn:async()=>{const w=ui.schnell,pw=$("#spw").value,c=$("#sco")?.value;
+    if(w==="code"){if(!/^\d{6}$/.test(c))return melde("Der Code braucht genau 6 Ziffern.",1);if(einfach(c))return melde("Dieser Code ist zu leicht zu erraten.",1);if(c!==$("#sco2").value)return melde("Die Codes sind verschieden.",1)}
+    const k=$$("[data-a=schnellAn]")[0];k.disabled=true;
+    try{await schnellAn(w,pw,c);ui.schnell="";zeichne();melde(WEG_N[w]+" eingeschaltet.",1)}catch(e){k.disabled=false;melde(schnellFehler(e),1)}},
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
   kl:d=>{ui.kl=d.k;ui.kind=null;zeichne(1)},

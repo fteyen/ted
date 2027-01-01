@@ -6,9 +6,9 @@ const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(..
 const vonB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const strom=async(u,s)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
 
-async function ableiten(pw,salt,it){
+async function ableiten(pw,salt,it,lesbar=false){
   const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw.normalize("NFC")),"PBKDF2",false,["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:it},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:it},k,{name:"AES-GCM",length:256},lesbar,["encrypt","decrypt"]);
 }
 async function neuesPasswort(pw){tresor.it=600000;tresor.salt=crypto.getRandomValues(new Uint8Array(16));tresor.key=await ableiten(pw,tresor.salt,tresor.it)}
 async function verschluesseln(obj){
@@ -20,9 +20,11 @@ async function verschluesseln(obj){
 async function aufschliessen(box,pw){
   const it=+box.it, salt=vonB64(box.salt); if(!(it>=100000&&it<=5000000)) throw new Error("Datei");
   const key=await ableiten(pw,salt,it);
+  return {t:await mitSchluessel(box,key),key,salt,it};
+}
+async function mitSchluessel(box,key){
   const d=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:vonB64(box.iv)},key,vonB64(box.daten)));
-  const t=JSON.parse(new TextDecoder().decode(await strom(d,new DecompressionStream("gzip"))));
-  return {t,key,salt,it};
+  return JSON.parse(new TextDecoder().decode(await strom(d,new DecompressionStream("gzip"))));
 }
 
 /* ---------- Ablage im Gerät (IndexedDB) ---------- */
@@ -41,23 +43,77 @@ async function schreiben(){
   finally{tresor.laeuft=false}
 }
 addEventListener("beforeunload",ev=>{if(tresor.offen||tresor.laeuft)ev.preventDefault()});
-async function sperren(){
+async function sperren(gleich){
   while(tresor.laeuft) await new Promise(r=>setTimeout(r,30));
   if(tresor.offen) return melde("Sperren geht erst, wenn alles gespeichert ist.",1);
   await Promise.race([autoSichern(),new Promise(r=>setTimeout(r,4000))]);
+  /* nach dem Sperren nicht ungefragt nach dem Fingerabdruck fragen, erst beim nächsten Tippen */
+  if(gleich!==true) try{sessionStorage.setItem("ted-ruhe","1")}catch(e){}
   location.reload();
 }
 let regung=Date.now(); for(const e of ["pointerdown","keydown"]) addEventListener(e,()=>regung=Date.now(),true);
-setInterval(()=>{if(T&&T.sperre&&Date.now()-regung>T.sperre*60000)sperren()},5000);
+const abgelaufen=()=>T&&T.sperre&&Date.now()-regung>T.sperre*60000;
+setInterval(()=>{if(abgelaufen())sperren()},5000);
+/* zurück am Tablet und die Zeit ist um: sofort sperren, der Fingerabdruck wird dann gleich abgefragt */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&abgelaufen())sperren(true)});
+
+/* ---------- Schnell entsperren ----------
+   Der Schlüssel der Daten liegt zusätzlich verschlossen bereit: einmal mit dem Zahlencode, einmal mit dem Passkey
+   (Fingerabdruck, WebAuthn mit PRF). Gilt nur für dieses Gerät, steht deshalb weder in T noch in einer Sicherung.
+   Das Passwort selbst wird nie gespeichert. Nach einer Passwortänderung passt salt nicht mehr und alles wird verworfen. */
+const VERSUCHE=5, CODE_IT=1000000, WEG_N={code:"Zahlencode",finger:"Fingerabdruck"};
+let schnell={}, abbruch=null;
+const zufall=n=>crypto.getRandomValues(new Uint8Array(n));
+const schnellSichern=()=>ablage("schreib",schnell,"schnell");
+async function schnellWeg(){passkeyWeg();schnell={};await ablage("weg",null,"schnell")}
+async function verschliessen(roh,mit){const iv=zufall(12);return {iv,d:new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},mit,roh))}}
+const entnehmen=async(w,mit)=>crypto.subtle.importKey("raw",await crypto.subtle.decrypt({name:"AES-GCM",iv:w.iv},mit,w.d),"AES-GCM",false,["encrypt","decrypt"]);
+const einfach=c=>/^(\d)\1+$/.test(c)||"01234567890".includes(c)||"09876543210".includes(c);
+const fingerGeht=async()=>{try{return location.protocol!=="file:"&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}};
+async function prfSchluessel(prf){
+  const k=await crypto.subtle.importKey("raw",prf,"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(0),info:new TextEncoder().encode("ted-finger-1")},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function fingerAbfrage(id,salt){
+  abbruch?.abort(); const a=abbruch=new AbortController();
+  try{
+    const c=await navigator.credentials.get({signal:a.signal,publicKey:{challenge:zufall(32),timeout:60000,userVerification:"required",allowCredentials:[{type:"public-key",id,transports:["internal"]}],extensions:{prf:{eval:{first:salt}}}}});
+    const p=c.getClientExtensionResults().prf?.results?.first; if(!p) throw new Error("PRF"); return p;
+  }finally{if(abbruch===a)abbruch=null}
+}
+/* der Passwortmanager darf den nutzlos gewordenen Passkey vergessen, wenn er das schon kann */
+function passkeyWeg(id=schnell.finger?.id){
+  if(id) try{PublicKeyCredential.signalUnknownCredential?.({rpId:location.hostname,credentialId:b64(id).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"")})?.catch(()=>{})}catch(e){}
+}
+/* einschalten: das Passwort wird geprüft, erst dann wird etwas angelegt */
+async function schnellAn(art,pw,code){
+  const k=await ableiten(pw,tresor.salt,tresor.it,true), iv=zufall(12), probe=zufall(16);
+  try{await crypto.subtle.decrypt({name:"AES-GCM",iv},tresor.key,await crypto.subtle.encrypt({name:"AES-GCM",iv},k,probe))}catch(e){throw new Error("Das Passwort stimmt nicht.")}
+  const roh=await crypto.subtle.exportKey("raw",k), salt=zufall(32); let neu;
+  if(art==="code") neu={salt,it:CODE_IT,rest:VERSUCHE,...await verschliessen(roh,await ableiten(code,salt,CODE_IT))};
+  else{
+    const c=await navigator.credentials.create({publicKey:{challenge:zufall(32),timeout:60000,rp:{name:"Ted"},user:{id:zufall(16),name:"Ted",displayName:"Ted"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",requireResidentKey:true,userVerification:"required"},extensions:{prf:{eval:{first:salt}}}}});
+    const id=new Uint8Array(c.rawId), x=c.getClientExtensionResults().prf;
+    try{
+      if(x?.enabled===false) throw new Error("PRF");
+      neu={id,salt,...await verschliessen(roh,await prfSchluessel(x?.results?.first||await fingerAbfrage(id,salt)))};
+    }catch(e){passkeyWeg(id);throw e}
+    passkeyWeg();
+  }
+  schnell={...schnell,box:b64(tresor.salt),[art]:neu}; await schnellSichern();
+}
+async function schnellAus(art){if(art==="finger")passkeyWeg();delete schnell[art];await schnellSichern()}
+const schnellFehler=e=>e.message==="PRF"?"Dieses Gerät oder dieser Passwortmanager kann das nicht. Ted bleibt beim Passwort.":e.name==="NotAllowedError"||e.name==="AbortError"?"Abgebrochen. Es wurde nichts eingeschaltet.":e.name==="Error"?e.message:"Das hat nicht geklappt. Es wurde nichts eingeschaltet.";
 
 /* ---------- Tägliche Sicherung ----------
    art "ordner": je Tag eine Datei im gewählten Ordner, Änderungen des Tages werden nachgetragen.
    art "dl": einmal am Tag in den Ordner Downloads. Gilt nur für dieses Gerät, deshalb nicht in T. */
 const AUTO0={art:"",ordner:null,datei:"",tag:"",zeit:0,fehler:""}, ordnerGeht="showDirectoryPicker" in window;
-let auto={...AUTO0}, autoNeu=false, autoLauf=null;
+let auto={...AUTO0}, autoNeu=false, autoLauf=null, autoWartet=false;
 const autoSichern=()=>autoLauf??=autoSchreiben().finally(()=>autoLauf=null);
 async function autoSchreiben(){
-  if(!T||!auto.art) return;
+  if(!T||!auto.art||autoWartet) return;
   const tag=heute(), a=auto;
   if(a.tag===tag&&(!autoNeu||a.art==="dl")) return;
   const vorher=autoNeu, fehler=a.fehler; autoNeu=false;
@@ -84,7 +140,12 @@ async function autoSchreiben(){
 }
 async function autoStart(){
   try{auto={...AUTO0,...await ablage("lies",null,"auto"),fehler:""}}catch(e){}
-  if(auto.art==="ordner") await autoErlauben();
+  if(auto.art==="ordner"){
+    /* ohne Antippen geöffnet (Fingerabdruck): die Erlaubnis erst beim ersten Tippen erfragen */
+    let da=false; try{da=await auto.ordner.queryPermission({mode:"readwrite"})==="granted"}catch(e){}
+    if(!da&&navigator.userActivation&&!navigator.userActivation.isActive){autoWartet=true;addEventListener("click",async()=>{await autoErlauben();autoWartet=false;autoSichern()},{once:true,capture:true});return}
+    await autoErlauben();
+  }
   await autoSichern(); if(ui.v==="einst"&&ui.kap==="sicher") zeichne();
 }
 /* fragt nur nach, wenn Android oder der Browser die Erlaubnis vergessen hat; braucht ein Antippen kurz vorher */
@@ -101,12 +162,65 @@ setInterval(()=>{if(auto.tag!==heute()||autoNeu&&Date.now()-auto.zeit>300000)aut
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&auto.art==="ordner")autoSichern()});
 
 /* ---------- Anmeldung ---------- */
-let altbestand=null, neuDatei=null;
+let altbestand=null, neuDatei=null, tuer="pw", code="", tuerZu=false;
+const FINGER=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5a11 11 0 0 1 12 0M3.5 16v-3a8.5 8.5 0 0 1 17 0v3M7 19v-6a5 5 0 0 1 10 0v5M10 21v-8a2 2 0 0 1 4 0v8"/></svg>`;
+function schloss(fehler,hinweis){
+  const h=s=>`<p class="hinw ${fehler?"rot":"leise"}" role="status">${esc(fehler||hinweis||s)}</p>`, pw=`<button data-t="pw">Passwort</button>`;
+  $("#inhalt").innerHTML=`<div class="karte tuer schloss"><h1>Ted</h1>`+(tuer==="finger"
+    ?h("Gesperrt")+`<button class="haupt finger" data-t="finger">${FINGER}Mit Fingerabdruck öffnen</button><div class="unten">${schnell.code?`<button data-t="code">Zahlencode</button>`:""}${pw}</div>`
+    :`<div class="punkte" role="img" aria-label="${code.length} von 6 Ziffern">${[0,1,2,3,4,5].map(i=>`<i${i<code.length?' class="an"':""}></i>`).join("")}</div>${h("Zahlencode eingeben")}<div class="tasten">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-z="${n}">${n}</button>`).join("")}<button class="klein" data-z="weg">Löschen</button><button data-z="0">0</button>${schnell.finger?`<button data-t="finger" aria-label="Fingerabdruck">${FINGER}</button>`:"<span></span>"}</div><div class="unten">${pw}</div>`)+"</div>";
+}
+async function oeffnen(key){
+  T=pruefeTresor(await mitSchluessel(tresor.box,key));
+  Object.assign(tresor,{key,salt:vonB64(tresor.box.salt),it:+tresor.box.it}); S=T.jahre[T.aktiv]; await aufgeschlossen();
+}
+async function aufgeschlossen(){
+  if(schnell.code&&schnell.code.rest<VERSUCHE){schnell.code.rest=VERSUCHE;await schnellSichern().catch(()=>{})}
+  tresor.box=neuDatei=altbestand=null; code=""; regung=Date.now(); navigator.storage?.persist?.().catch(()=>{});
+  document.body.classList.remove("zu"); losgehts();
+}
+async function mitFinger(selbst){
+  if(tuerZu||!tresor.box||!schnell.finger) return;
+  tuerZu=true; tuer="finger"; schloss("","Finger auflegen");
+  try{const p=await fingerAbfrage(schnell.finger.id,schnell.finger.salt);schloss("","Wird geöffnet …");await oeffnen(await entnehmen(schnell.finger,await prfSchluessel(p)))}
+  catch(e){if(tuer==="finger"&&tresor.box)selbst?schloss("","Gesperrt"):schloss(e.name==="NotAllowedError"?"Nicht erkannt. Nochmal oder anders öffnen.":"Das geht gerade nicht. Nimm das Passwort.")}
+  finally{tuerZu=false}
+}
+async function mitCode(){
+  tuerZu=true; schloss("","Wird geprüft …"); const c=schnell.code;
+  try{
+    /* der Versuch zählt schon vor dem Prüfen, Neuladen bringt also keinen zusätzlichen */
+    c.rest--; await schnellSichern();
+    let key; try{key=await entnehmen(c,await ableiten(code,c.salt,c.it))}catch(e){}
+    code="";
+    if(key) return await oeffnen(key);
+    if(c.rest>0) return schloss(`Falscher Code. Noch ${c.rest} ${c.rest===1?"Versuch":"Versuche"}.`);
+    await schnellAus("code"); tuer="pw"; anmeldung("Zu viele Fehlversuche. Der Zahlencode ist aus, nimm das Passwort.");
+  }catch(e){code="";schloss("Das geht gerade nicht. Nimm das Passwort.")}
+  finally{tuerZu=false}
+}
+function ziffer(z){
+  if(tuerZu||tuer!=="code"||!tresor.box) return;
+  code=z==="weg"?code.slice(0,-1):(code+z).slice(0,6); schloss(); $(`[data-z="${z}"]`)?.focus({preventScroll:true});
+  if(code.length===6) mitCode();
+}
+document.addEventListener("keydown",ev=>{if(tresor.box&&tuer==="code"&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey){if(/^\d$/.test(ev.key))ziffer(ev.key);else if(ev.key==="Backspace")ziffer("weg")}});
+/* beim Öffnen gleich nach dem Fingerabdruck fragen; nach dem Sperren erst beim nächsten Tippen */
+function fingerStart(){
+  let ruhe=false; try{ruhe=!!sessionStorage.getItem("ted-ruhe");sessionStorage.removeItem("ted-ruhe")}catch(e){}
+  if(ruhe){
+    schloss("","Gesperrt. Zum Öffnen tippen.");
+    const f=ev=>{document.removeEventListener("click",f);if(tuer==="finger"&&!ev.target.closest("button"))mitFinger()};
+    document.addEventListener("click",f);
+  }else if(!document.hidden) mitFinger(true);
+  else document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tuer==="finger")mitFinger(true)},{once:true});
+}
 function anmeldung(fehler=""){
   document.body.classList.add("zu");
+  if(tresor.box&&tuer!=="pw") return schloss(fehler);
   const f=`<p class="rot" role="alert">${esc(fehler)}</p>`;
   let x;
-  if(tresor.box) x=`<h1>Ted</h1><form data-f="auf"><label>Passwort<input type="password" id="pw" autocomplete="current-password" required></label>${f}<button class="haupt">Öffnen</button></form>
+  if(tresor.box) x=`<h1>Ted</h1><form data-f="auf"><label>Passwort<input type="password" id="pw" autocomplete="current-password" required></label>${f}<button class="haupt">Öffnen</button>${schnell.finger||schnell.code?`<button type="button" data-t="schnell">Zurück</button>`:""}</form>
     <details><summary>Passwort vergessen</summary><p>Ohne Passwort kann niemand die Daten lesen, auch kein Support. Du kannst Ted leeren und danach eine Sicherung laden, deren Passwort du noch kennst.</p><button data-t="leer">Ted auf diesem Gerät leeren</button></details>`;
   else if(neuDatei) x=`<h1>Sicherung laden</h1><form data-f="datei"><label>Passwort der Sicherung<input type="password" id="pw" autocomplete="current-password" required></label>${f}<button class="haupt">Laden</button></form><button data-t="zurueck">Zurück</button>`;
   else x=`<h1>Willkommen bei Ted</h1><p>${altbestand?"Deine bisherigen Daten werden übernommen und verschlüsselt. ":""}Wähle ein Passwort. Damit werden alle Daten auf diesem Gerät verschlüsselt.</p><form data-f="neu"><label>Passwort, mindestens 8 Zeichen<input type="password" id="pw" autocomplete="new-password" minlength="8" required></label><label>Passwort wiederholen<input type="password" id="pw2" autocomplete="new-password" required></label>${f}
@@ -132,13 +246,15 @@ document.addEventListener("submit",async ev=>{
     /* alten, unverschlüsselten Stand erst löschen, wenn der neue wirklich lesbar ist */
     if(altbestand&&!tresor.offen) try{await aufschliessen(await ablage("lies"),pw);localStorage.removeItem("ted-stand-1")}catch(e){melde("Der alte Stand blieb zur Sicherheit erhalten.",1)}
   }
-  tresor.box=neuDatei=altbestand=null; navigator.storage?.persist?.().catch(()=>{});
-  document.body.classList.remove("zu"); losgehts();
+  await aufgeschlossen();
 });
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-t]")?.dataset.t;
+  const t=ev.target.closest("[data-t]")?.dataset.t, z=ev.target.closest("[data-z]")?.dataset.z;
+  if(z) return ziffer(z);
+  if(t==="finger") return mitFinger();
+  if(t==="code"||t==="pw"||t==="schnell"){if(tuerZu&&tuer!=="finger")return;tuer=t==="schnell"?schnell.finger?"finger":"code":t;code="";abbruch?.abort();return anmeldung()}
   if(t==="zurueck"){neuDatei=null;anmeldung()}
-  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");await ablage("weg",null,"auto");location.reload()}
+  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");await ablage("weg",null,"auto");await schnellWeg();location.reload()}
 });
 document.addEventListener("change",async ev=>{if(ev.target.id==="tdatei")try{neuDatei=await liesDatei(ev.target.files[0]);anmeldung()}catch(e){neuDatei=null;anmeldung("Das ist keine Sicherung von Ted.")}});
 async function liesDatei(f){const x=JSON.parse(await f.text());if(x.ted!==2||!x.salt||!x.iv||!x.daten)throw new Error("Datei");return x}
@@ -153,6 +269,14 @@ async function start(){
   }
   try{tresor.box=await ablage("lies")}catch(e){document.body.classList.add("zu");$("#inhalt").innerHTML=`<div class="karte tuer"><h1>Kein Speicher</h1><p>Dieser Browser erlaubt Ted nicht, Daten zu speichern. Ist ein privates Fenster offen?</p></div>`;return}
   if(!tresor.box) try{const x=JSON.parse(localStorage.getItem("ted-stand-1"));if(x?.klassen)altbestand=x}catch(e){}
-  anmeldung();
+  if(tresor.box){
+    try{schnell=await ablage("lies",null,"schnell")||{}}catch(e){}
+    if(schnell.box&&schnell.box!==tresor.box.salt) await schnellWeg().catch(()=>{});
+    if(schnell.code&&!(schnell.code.rest>0)) await schnellAus("code").catch(()=>{});
+    if(schnell.finger&&location.protocol!=="file:"&&"credentials" in navigator) tuer="finger"; else if(schnell.code) tuer="code";
+  }
+  anmeldung(); if(tuer==="finger") fingerStart();
 }
+/* Hell, Dunkel und Farbe gelten auch am Sperrbildschirm */
+try{const b=JSON.parse(localStorage.getItem("ted-bild"));if(b)Object.assign(document.documentElement.dataset,{thema:b.t,farbe:b.f})}catch(e){}
 if(location.protocol.startsWith("http")&&"serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

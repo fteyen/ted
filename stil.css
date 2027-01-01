@@ -153,6 +153,14 @@ tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hove
 }
 @media(max-width:1150px){.feld{padding:8px 8px 76px}.sitz{padding:6px}.sitz .vn{font-size:15px}th,td{padding:3px 5px}.verl{min-width:60px}}
 @media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
+/* Sperrbildschirm mit Fingerabdruck oder Zahlencode */
+.zu main:has(.schloss){display:flex;align-items:center;justify-content:center}.schloss{width:420px;max-width:100%;margin:auto;padding:24px;text-align:center}.schloss h1{margin:0 0 4px}
+.schloss button{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0}.schloss svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6}
+.schloss .hinw{min-height:22px;margin:0 0 10px;font-size:15px}.schloss .finger{flex-direction:column;height:190px;width:100%;font-size:18px;font-weight:700}.schloss .finger svg{width:84px;height:84px}
+.unten{display:flex;gap:8px;margin-top:12px}.unten button{flex:1}
+.punkte{display:flex;justify-content:center;gap:14px;margin:14px 0 8px}.punkte i{width:18px;height:18px;box-shadow:inset 0 0 0 2px var(--li)}.punkte i.an{background:var(--akt);box-shadow:none}
+.tasten{display:grid;grid-template-columns:repeat(3,96px);gap:8px;justify-content:center}.tasten button{height:64px;font-size:24px;font-weight:600;padding:0}.tasten .klein{font-size:15px}
+.schnell .zeile{margin:0 0 12px;align-items:center}.schnell .wo{min-width:130px;font-weight:700}
 /* Hochformat und Handy: Leiste unten */
 @media(max-width:900px){
 :root{--links:0px;--unten:66px}
