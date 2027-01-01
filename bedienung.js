@@ -183,6 +183,9 @@ const A={
     if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
+  klOffen:d=>{ui.klOffen=ui.klOffen===d.id?null:d.id;ui.sName=ui.sAn=null;zeichne()},
+  sWahl:d=>{ui.sAn=ui.sAn===d.sid?null:d.sid;ui.sName=null;zeichne()},
+  sName:d=>{ui.sName=d.sid;ui.sAn=null;zeichne();const i=$(".sl input");i.focus();i.select()},
   schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
   schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);S.fern=S.fern.filter(f=>f.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
   zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
@@ -220,6 +223,8 @@ const C={
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
   einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();einVorwahl()},
   einKl:el=>{ui.ein.wahl[el.dataset.kl]=el.checked}, einFach:el=>{ui.ein.fach[el.dataset.f]=el.checked},
+  sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;
+    aendern(()=>{const s=schueler(el.dataset.sid);Object.assign(s,n);S.klassen.find(k=>k.schueler.includes(s)).schueler.sort(nachName)},"Name geändert: "+n.nach+", "+n.vor+".")},
   reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
@@ -287,6 +292,9 @@ document.addEventListener("paste",ev=>{
   if(!neu.length) return melde("Darin sind keine Noten, die Ted kennt.",1);
   aendern(()=>{for(const [k,n] of neu)if(n)S.noten[k]=n;else delete S.noten[k]},neu.length+" Noten eingefügt"+(falsch?", "+falsch+" nicht erkannt":"")+". Prüfe, ob die Reihenfolge der Namen stimmt."); zeichne();
 });
+/* Name einer Schülerliste: Escape bricht ab, ohne Änderung wird aus dem Feld wieder der Name */
+document.addEventListener("keydown",ev=>{const el=ev.target;if(el.dataset?.c==="sName"&&ev.key==="Escape"){el.value=el.defaultValue;el.blur()}});
+document.addEventListener("focusout",ev=>{const el=ev.target,s=el.dataset?.c==="sName"&&schueler(el.dataset.sid);if(s&&el.value===el.defaultValue)setTimeout(()=>{if(el.isConnected&&document.activeElement!==el){ui.sName=null;el.outerHTML=nameKnopf(s)}},0)});
 /* stehen: am Ende der Liste im Feld bleiben, damit noch ein + oder − folgen kann */
 function weiter(el,n,stehen){
   if(!notenEingabe(el)) return; letzte=null;
