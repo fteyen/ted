@@ -36,7 +36,7 @@ function halbjahrStart(){let d=plus(S.eck.hz,1);while(tagNr(d)%6===0||frei(d))d=
 const istZehn=g=>/^10/.test(klasse(gruppe(g)?.kl)?.name||"");
 const endeFuer=(g,bis=S.jahr.bis)=>istZehn(g)&&S.eck.zg10&&S.eck.zg10<bis?S.eck.zg10:bis;
 const fristen=(z,g)=>{const e=S.eck,x=istZehn(g);return ["za","z2"].includes(z)?[e.ne,e.zk]:["zb","z4"].includes(z)?[x&&e.ne10||e.ne2,x&&(e.zk10||e.zg10)?e.zk10:e.zk2]:[]};
-const TERMINE=()=>{const e=S.eck,f=e.ne10||e.zk10||e.zg10?" Klasse 5–9":"";return [[e.b1,"Beratungstag"],[e.ne,"Ende der Noteneingabe"],[e.zk,"Zeugniskonferenz"],[e.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[e.b2,"Beratungstag"],[e.ne10,"Ende der Noteneingabe Klasse 10"],[e.zk10,"Zeugniskonferenz Klasse 10"],[e.zg10,"Zeugnisse Klasse 10"],[e.ne2,"Ende der Noteneingabe"+f],[e.zk2,"Zeugniskonferenz"+f],[S.jahr.bis,"Letzter Schultag, Zeugnisse"]].filter(x=>x[0])};
+const TERMINE=()=>{const e=S.eck,f=e.ne10||e.zk10||e.zg10?" Klasse 5–9":"";return [[e.b1,"Beratungstag"],[e.ne,"Ende der Noteneingabe"],[e.zk,"Zeugniskonferenz"],[e.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[e.b2,"Beratungstag"],[e.ne10,"Ende der Noteneingabe Klasse 10"],[e.zk10,"Zeugniskonferenz Klasse 10"],[e.zg10,"Zeugnisse Klasse 10"],[e.ne2,"Ende der Noteneingabe"+f],[e.zk2,"Zeugniskonferenz"+f],...S.spaeter.map(w=>[w.ab,"Neuer Stundenplan"]),[S.jahr.bis,"Letzter Schultag, Zeugnisse"]].filter(x=>x[0])};
 function anlaesse(d){
   const a=TERMINE().filter(x=>x[0]===d).map(x=>x[1]);
   return a.concat(S.tage.filter(t=>t.d===d).map(t=>t.name));
@@ -54,14 +54,22 @@ const fachKurz=f=>f==="Mathematik"?"Mathe":f;
 const gName=g=>{const x=gruppe(g);return klasse(x.kl).name+" "+fachKurz(x.fach)};
 const fachKlasse=f=>/^math/i.test(f)?"f-m":/^poli/i.test(f)?"f-p":"f-x";
 
+/* Stundenpläne: S.plan und S.sonst gelten ab Schuljahresbeginn, S.spaeter=[{ab,plan,sonst}] löst sie ab einem Tag ab */
+const wochen=()=>[{ab:S.jahr.von,plan:S.plan,sonst:S.sonst,erster:true},...[...S.spaeter].sort((a,b)=>a.ab<b.ab?-1:1)];
+const wocheAm=d=>wochen().findLast((w,i)=>!i||w.ab<=d);
+const alleStd=()=>wochen().flatMap(w=>[...w.plan,...w.sonst]);
+/* Einträge zu Stunden, die es im Stundenplan nicht (mehr) gibt */
+const verwaist=()=>S.e.filter(e=>gruppe(e.g)&&!terminAus(e.g+"|"+e.d+"|"+e.t));
+
 /* ---------- Termine: Stundenplan + Ferien + Ausfall, darauf die Reihen verteilt ---------- */
 function termine(g){
   const c="t"+g; if(cache[c]) return cache[c];
-  const slots={}; for(const p of S.plan) if(p.g===g) (slots[p.tag]??=[]).push(p.std);
+  const W=wochen().map(w=>{const slots={}; for(const p of w.plan) if(p.g===g) (slots[p.tag]??=[]).push(p.std);
   const bloecke={}; for(const t in slots){bloecke[t]=[];for(const s of slots[t].sort((a,b)=>a-b)){const l=bloecke[t].at(-1);if(l&&l.std+l.len===s)l.len++;else bloecke[t].push({std:s,len:1})}}
+  return {ab:w.ab,bloecke}});
   const liste=[];
   for(let d=S.jahr.von,ende=endeFuer(g);d<=ende;d=plus(d,1)){
-    const b=bloecke[tagNr(d)]; if(!b||frei(d)) continue;
+    const b=W.findLast((w,i)=>!i||w.ab<=d).bloecke[tagNr(d)]; if(!b||frei(d)) continue;
     for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
   }
   const R=S.reihen.filter(r=>r.g===g); let i=0,n=0;
@@ -183,9 +191,9 @@ function leistungen(g,von,bis){return S.lst.filter(l=>l.g===g&&l.d>=von&&l.d<=bi
 /* gleicher Name in anderer Schreibweise ist dasselbe Fach */
 const gleichesFach=n=>faecher().find(f=>f.toLowerCase()===n.toLowerCase())||n;
 /* ohne Einträge, Noten, Stunden und Reihen darf ein Fach einer Klasse wieder weg */
-const gruppeLeer=g=>!S.e.some(e=>e.g===g)&&![S.lst,S.reihen,S.plan,S.plaene].some(L=>L.some(x=>x.g===g))&&!Object.keys(S.noten).some(k=>k.includes("@"+g+"|"))&&!Object.keys(S.fest).some(k=>k.endsWith("@"+g));
-const stdZahl=()=>Math.max(S.nStd,...S.plan.map(p=>p.std),...S.sonst.map(p=>p.std));
-const MARKEN=["Mittagspause","Aufsicht","Bereitschaft"], marken2=()=>[...new Set([...MARKEN,...S.sonst.map(p=>p.name)])];
+const gruppeLeer=g=>!S.e.some(e=>e.g===g)&&![S.lst,S.reihen,alleStd(),S.plaene].some(L=>L.some(x=>x.g===g))&&!Object.keys(S.noten).some(k=>k.includes("@"+g+"|"))&&!Object.keys(S.fest).some(k=>k.endsWith("@"+g));
+const stdZahl=()=>Math.max(S.nStd,...alleStd().map(p=>p.std));
+const MARKEN=["Mittagspause","Aufsicht","Bereitschaft"], marken2=()=>[...new Set([...MARKEN,...wochen().flatMap(w=>w.sonst).map(p=>p.name)])];
 const faecher=()=>[...new Set([...Object.keys(S.gewicht),...S.gruppen.map(g=>g.fach)])];
 /* wie stark zählt eine Art im Fach? S.teil[fach]={Test,Referat}; Referate und Gruppenarbeiten gehören zusammen */
 const artGew=(fach,art)=>{const k=art==="Gruppenarbeit"?"Referat":art;return S.teil[fach]?.[k]??(k==="Referat"?.5:1)};

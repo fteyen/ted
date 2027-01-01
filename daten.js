@@ -56,7 +56,7 @@ function leererStand(){
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"",zg10:"2027-07-02"}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
-    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
+    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
 }
 
 /* Abschnitte aus den Eckdaten: Beginn – Beratungstag – Halbjahreszeugnis – Beratungstag – Ende.
@@ -106,8 +106,9 @@ function erneuern(s){
   /* gew fehlt = wie für die Art im Fach eingestellt */
   if(s.version===5){for(const l of s.lst)if(l.gew===1)delete l.gew;s.teil={};s.version=6}
   /* sonst = Mittagspause, Aufsicht usw. im Wochenplan, nStd = Stunden je Tag */
-  s.sonst??=[]; s.nStd??=Math.max(6,...s.plan.map(p=>p.std));
+  s.sonst??=[]; s.spaeter??=[]; s.nStd??=Math.max(6,...s.plan.map(p=>p.std));
   if(s.version===6){const j=s.jahr.von.startsWith("2026"),e=s.eck;if(j){e.ne2||="2027-07-05";e.zk2||="2027-07-09"}s.eck={ne10:j?"2027-06-25":"",zk10:"",zg10:j?"2027-07-02":"",...e};s.version=7}
+  if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
   s.mahn??={}; s.fest??={}; s.endn??=3;
   return s;
 }

@@ -123,10 +123,16 @@ const A={
   impPruefen:()=>{ui.impOk=1;zeichne()},
   impFertig:()=>{const R=impLesen(ui.imp).filter(r=>!r.fehler);aendern(()=>{for(const r of R)for(const g of r.ziel)S.reihen.push({id:"r"+S.nr++,g:g.id,titel:r.titel,std:r.std,ab:r.ab})},"Reihen sind eingetragen und im Stundenplan verteilt.");ui.imp="";ui.impOk=0;zeichne()},
   kap:d=>{ui.kap=d.k;zeichne()}, pinsel:d=>{ui.pinsel=d.g;zeichne()},
-  planFeld:d=>{aendern(()=>{const da=x=>x.tag==d.tag&&x.std==d.std,alt=S.plan.find(da)?.g||(m=>m&&"#"+m.name)(S.sonst.find(da));S.plan=S.plan.filter(x=>!da(x));S.sonst=S.sonst.filter(x=>!da(x));
-    const q=ui.pinsel;if(!q||q===alt)return;const n={tag:+d.tag,std:+d.std};if(q[0]==="#")S.sonst.push({...n,name:q.slice(1)});else S.plan.push({...n,g:q})});zeichne()},
+  planFeld:d=>{aendern(()=>{const w=wocheUi(),da=x=>x.tag==d.tag&&x.std==d.std,alt=w.plan.find(da)?.g||(m=>m&&"#"+m.name)(w.sonst.find(da));
+    for(const L of [w.plan,w.sonst]){const i=L.findIndex(da);if(i>=0)L.splice(i,1)}
+    const q=ui.pinsel;if(!q||q===alt)return;const n={tag:+d.tag,std:+d.std};if(q[0]==="#")w.sonst.push({...n,name:q.slice(1)});else w.plan.push({...n,g:q})});zeichne()},
+  wpWahl:d=>{ui.wp=d.ab;zeichne()},
+  wpNeu:()=>{const h=heute(),hj=halbjahrStart();let ab=h<hj?hj:plus(montag(h<S.jahr.von?S.jahr.von:h),7);while(wochen().some(w=>w.ab===ab))ab=plus(montag(ab),7);if(ab>S.jahr.bis)return melde("Bis zum Ende des Schuljahres ist kein Platz mehr für einen weiteren Plan.",1);
+    const v=structuredClone(wocheAm(ab));aendern(()=>S.spaeter.push({ab,plan:v.plan,sonst:v.sonst}),"Neuer Stundenplan als Kopie angelegt.");ui.wp=ab;zeichne()},
+  wpWeg:()=>{const w=wocheUi();if(w.erster)return;aendern(()=>{S.spaeter=S.spaeter.filter(x=>x!==w)},"Stundenplan gelöscht. Es gilt wieder der vorige.");ui.wp=null;zeichne()},
+  wpLeer:()=>{const w=wocheUi();aendern(()=>{w.plan.length=0;w.sonst.length=0},"Alle Stunden geleert.");zeichne()},
   markeNeu:()=>{const n=$("#eig").value.trim();if(!n)return melde("Trage zuerst einen Namen ein.",1);ui.pinsel="#"+(marken2().find(m=>m.toLowerCase()===n.toLowerCase())||n);zeichne();melde("Tippe jetzt im Plan auf die Stunden für „"+ui.pinsel.slice(1)+"“.",1)},
-  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
+  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
   fachNeu:()=>{const n=$("#nf-name").value.trim(),s=$("#nf-s").value;if(!n)return melde("Trage zuerst den Namen des Fachs ein.",1);if(faecher().includes(gleichesFach(n)))return melde("Dieses Fach gibt es schon.",1);if(s===""||+s<0||+s>100)return melde("Schriftlich muss zwischen 0 und 100 % liegen.",1);aendern(()=>{S.gewicht[n]=Math.round(+s)},n+" hinzugefügt.");zeichne()},
   fachWeg:d=>{aendern(()=>{delete S.gewicht[d.fach];delete S.teil[d.fach]},d.fach+" entfernt.");zeichne()},
   gruppeWeg:d=>{const n=gName(d.id);if(!gruppeLeer(d.id))return;aendern(()=>{S.gruppen=S.gruppen.filter(g=>g.id!==d.id)},n+" entfernt.");zeichne()},
@@ -169,7 +175,8 @@ const C={
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
   gr:el=>{const g=gruppe(el.dataset.id),f=el.dataset.f;aendern(()=>{g[f]=el.value})},
-  nStd:el=>{const n=+el.value,voll=Math.max(0,...S.plan.map(p=>p.std),...S.sonst.map(p=>p.std));if(n<voll)return melde("In der "+voll+". Stunde steht noch etwas. Leere sie zuerst.",1);
+  wpAb:el=>{const w=wocheUi(),n=el.value;if(!n||w.erster||n===w.ab)return;if(n<=S.jahr.von||n>S.jahr.bis)return melde("Der Tag muss im Schuljahr liegen.",1);if(wochen().some(x=>x.ab===n))return melde("Ab diesem Tag gilt schon ein anderer Plan.",1);aendern(()=>{w.ab=n},"Gilt jetzt ab "+langDatum(n)+".");ui.wp=n},
+  nStd:el=>{const n=+el.value,voll=Math.max(0,...alleStd().map(p=>p.std));if(n<voll)return melde("In der "+voll+". Stunde steht noch etwas. Leere sie zuerst.",1);
     aendern(()=>{S.nStd=n;while(S.zeiten.length<n){const e=S.zeiten.at(-1)[1]||"08:00",m=Math.min(1439,+e.slice(0,2)*60+ +e.slice(3)+45);S.zeiten.push([e,String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")])}})},
   zeit:el=>{aendern(()=>{S.zeiten[el.dataset.i][el.dataset.j]=el.value});return 1},
   jahr:el=>{if(el.value)aendern(()=>{S.jahr[el.dataset.f]=el.value;abschnitte(S)})},
@@ -188,7 +195,7 @@ const C={
 
 /* ---------- Ereignisse ---------- */
 /* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
-const FRAGT=["loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","leeren","beispiel"];
+const FRAGT=["loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
 let frage=null;
 function frageZu(){if(!frage)return;clearTimeout(frage.zeit);frage.el.innerHTML=frage.text;frage.el.classList.remove("frage");frage=null}
 document.addEventListener("click",ev=>{

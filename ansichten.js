@@ -38,9 +38,10 @@ function vPlan(){
     const d=plus(ui.w,i), f=d<S.jahr.von||d>S.jahr.bis?(frei(d)||"Kein Unterricht"):frei(d);
     if(f){x+=`<div class="ferien" style="grid-column:${i+2};${platz(1,n)}">${esc(f)}</div>`;continue}
     /* gleiche Marken hintereinander werden ein Feld */
-    for(const p of S.sonst.filter(p=>p.tag===i+1).sort((a,b)=>a.std-b.std).reduce((L,p)=>{const l=L.at(-1);if(l&&l.name===p.name&&l.std+l.len===p.std)l.len++;else L.push({...p,len:1});return L},[])) x+=`<div class="marke" style="grid-column:${i+2};${platz(p.std,p.len)}">${esc(p.name)}</div>`;
+    const sonst=wocheAm(d).sonst.filter(p=>p.tag===i+1);
+    for(const p of [...sonst].sort((a,b)=>a.std-b.std).reduce((L,p)=>{const l=L.at(-1);if(l&&l.name===p.name&&l.std+l.len===p.std)l.len++;else L.push({...p,len:1});return L},[])) x+=`<div class="marke" style="grid-column:${i+2};${platz(p.std,p.len)}">${esc(p.name)}</div>`;
     /* leere Stunden zwischen zwei belegten */
-    const voll=new Set([...alleTermine().filter(t=>t.d===d),...S.sonst.filter(p=>p.tag===i+1).map(p=>({std:p.std,len:1}))].flatMap(t=>Array.from({length:t.len},(_,j)=>t.std+j))), ende=Math.max(...voll);
+    const voll=new Set([...alleTermine().filter(t=>t.d===d),...sonst.map(p=>({std:p.std,len:1}))].flatMap(t=>Array.from({length:t.len},(_,j)=>t.std+j))), ende=Math.max(...voll);
     for(let s=Math.min(...voll);s<ende;s++) if(!voll.has(s)){let len=1;while(!voll.has(s+len)&&!P.includes(s+len-1))len++;x+=`<div class="freistd" style="grid-column:${i+2};${platz(s,len)}">${len>1?len+" Freistunden":"Freistunde"}</div>`;s+=len-1}
     for(const t of alleTermine().filter(t=>t.d===d)){
       const g=gruppe(t.g), e=stundenEintraege(t).length, l=S.lst.filter(l=>l.g===t.g&&l.d===d);
@@ -343,6 +344,8 @@ function impVorschau(){
 }
 
 /* ---------- Einrichten ---------- */
+/* der zum Bearbeiten gewählte Stundenplan, sonst der heute gültige */
+const wocheUi=()=>wochen().find(w=>w.ab===ui.wp)||wocheAm(heute());
 function vEinst(){
   const K=[["klassen","Klassen"],["faecher","Fächer und Gewichtung"],["jahr","Schuljahr"],["punkte","Punkte"],["stunden","Stundenplan"],["zeit","Zeiträume und freie Tage"],["sicher","Sicherung"],["bild","Darstellung"]];
   const oben=`<div class="gruppen">${K.map(([k,n])=>kn("kap",n,{k},"",ui.kap===k)).join("")}</div>`; let x="";
@@ -352,10 +355,12 @@ function vEinst(){
     <div class="zeile" style="margin:10px 0 0"><input data-k="ns${k.id}" id="ns-${k.id}" placeholder="Nachname, Vorname" aria-label="Neuer Schüler">${kn("schuelerNeu","Schüler hinzufügen",{kl:k.id})}</div></div>`).join("")+
     `<div class="karte"><h2>Neue Klasse</h2><div class="zeile"><input id="nk-name" placeholder="Klasse, z. B. 8a" aria-label="Klasse">${faecher().map((f,i)=>`<label><input type="checkbox" data-nf="${esc(f)}"${i?"":" checked"} style="height:20px;width:20px;vertical-align:middle"> ${esc(f)}</label>`).join("")}<input id="nk-x" placeholder="Weiteres Fach" aria-label="Weiteres Fach"></div><textarea id="nk-liste" rows="5" placeholder="Ein Schüler je Zeile: Nachname, Vorname" aria-label="Schülerliste"></textarea><div class="zeile" style="margin:10px 0 0">${kn("klasseNeu","Klasse anlegen",{},"haupt")}</div></div>`;
   if(ui.kap==="stunden"){
-    ui.pinsel??=S.gruppen[0]?.id;
-    x+=`<div class="karte"><h2>Stundenplan</h2><p class="leise">Wähle eine Gruppe oder eine Marke und tippe die Stunden an. Nochmal antippen leert die Stunde.</p><div class="zeile"><label>Stunden je Tag <select data-c="nStd" aria-label="Stunden je Tag">${[4,5,6,7,8,9,10,11,12].map(n=>opt(n,n,stdZahl())).join("")}</select></label></div><div class="zeile">${S.gruppen.map(g=>kn("pinsel",esc(gName(g.id)),{g:g.id},"",ui.pinsel===g.id)).join("")}</div>
+    ui.pinsel??=S.gruppen[0]?.id; const W=wochen(), w=wocheUi(), ohne=verwaist().length;
+    x+=`<div class="karte"><h2>Stundenplan</h2><div class="zeile">${W.map(q=>kn("wpWahl","Ab "+kurzDatum(q.ab)+q.ab.slice(0,4),{ab:q.ab},"",q.ab===w.ab)).join("")}${kn("wpNeu","+ Neuer Stundenplan")}</div>
+    ${w.erster?"":`<div class="zeile"><label>Gilt ab <input type="date" data-c="wpAb" value="${w.ab}" aria-label="Stundenplan gilt ab"></label>${kn("wpWeg","Diesen Plan löschen")}</div>`}${ohne?`<p class="rot">${ohne===1?"1 Eintrag liegt":ohne+" Einträge liegen"} in Stunden, die es nach diesen Stundenplänen nicht gibt. Prüfe den Tag, ab dem ein Plan gilt.</p>`:""}
+    <p class="leise">Wähle eine Gruppe oder eine Marke und tippe die Stunden an. Nochmal antippen leert die Stunde.</p><div class="zeile"><label>Stunden je Tag <select data-c="nStd" aria-label="Stunden je Tag">${[4,5,6,7,8,9,10,11,12].map(n=>opt(n,n,stdZahl())).join("")}</select></label>${kn("wpLeer","Alle Stunden leeren")}</div><div class="zeile">${S.gruppen.map(g=>kn("pinsel",esc(gName(g.id)),{g:g.id},"",ui.pinsel===g.id)).join("")}</div>
     <div class="zeile">${[...new Set([...marken2(),...(ui.pinsel?.[0]==="#"?[ui.pinsel.slice(1)]:[])])].map(m=>kn("pinsel",esc(m),{g:"#"+m},"",ui.pinsel==="#"+m)).join("")}<input id="eig" data-k="eig" placeholder="Eigene, z. B. Konferenz" aria-label="Eigene Marke" style="width:220px">${kn("markeNeu","Verwenden")}</div>
-    <table class="raster"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th>${[1,2,3,4,5].map(t=>`<th>${TAGE[t]}</th>`).join("")}</tr></thead><tbody>${Array.from({length:stdZahl()},(_,i)=>S.zeiten[i]||["",""]).map((z,i)=>`<tr><td>${i+1}.</td>${[0,1].map(j=>`<td><input type="time" data-c="zeit" data-i="${i}" data-j="${j}" value="${z[j]}" aria-label="${i+1}. Stunde ${j?"Ende":"Beginn"}"></td>`).join("")}${[1,2,3,4,5].map(t=>{const p=S.plan.find(p=>p.tag===t&&p.std===i+1),m=S.sonst.find(p=>p.tag===t&&p.std===i+1);return `<td><button data-a="planFeld" data-tag="${t}" data-std="${i+1}" class="${p?fachKlasse(gruppe(p.g).fach):m?"markeF":""}" aria-label="${TAGE[t]} ${i+1}. Stunde">${p?esc(gName(p.g)):m?esc(m.name):""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <table class="raster"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th>${[1,2,3,4,5].map(t=>`<th>${TAGE[t]}</th>`).join("")}</tr></thead><tbody>${Array.from({length:stdZahl()},(_,i)=>S.zeiten[i]||["",""]).map((z,i)=>`<tr><td>${i+1}.</td>${[0,1].map(j=>`<td><input type="time" data-c="zeit" data-i="${i}" data-j="${j}" value="${z[j]}" aria-label="${i+1}. Stunde ${j?"Ende":"Beginn"}"></td>`).join("")}${[1,2,3,4,5].map(t=>{const p=w.plan.find(p=>p.tag===t&&p.std===i+1),m=w.sonst.find(p=>p.tag===t&&p.std===i+1);return `<td><button data-a="planFeld" data-tag="${t}" data-std="${i+1}" class="${p?fachKlasse(gruppe(p.g).fach):m?"markeF":""}" aria-label="${TAGE[t]} ${i+1}. Stunde">${p?esc(gName(p.g)):m?esc(m.name):""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   if(ui.kap==="zeit") x+=`<div class="karte"><h2>Beratungstage und Zeugnisse ${T.aktiv}</h2><p class="leise">Aus diesen Tagen bildet Ted alle Abschnitte zum Filtern und Planen. Noten bleiben erhalten, wenn du einen Tag verschiebst.</p>
     ${(()=>{const e=S.eck,tag=(c,f,w,n)=>`<td><input type="date" data-c="${c}" data-f="${f}" value="${w||""}" aria-label="${n}">${w?"":'<br><span class="rot klein">bitte eintragen</span>'}</td>`;
@@ -397,6 +402,6 @@ function vEinst(){
     <div class="zeile"><label>Markieren ab ${f("marke",1,20)} Einträgen</label><span class="leise">gilt für Verspätet, Stört, Unaufmerksam und Material, im Thema oder Zeitraum</span></div>
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }
-  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"],["kontrast","Kontrast"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span></div>`;
+  if(ui.kap==="bild") x+=`<div class="karte"><h2>Darstellung</h2><span class="seg">${[["hell","Hell"],["dunkel","Dunkel"]].map(([t,n])=>kn("thema",n,{t},"",S.thema===t)).join("")}</span></div>`;
   return bau(oben,x);
 }

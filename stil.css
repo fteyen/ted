@@ -1,20 +1,17 @@
-/* Ted: Touch-App mit geraden Kanten und klarem Kontrast. Drei Darstellungen, gleiche Maße. */
+/* Ted: Touch-App mit geraden Kanten und gut lesbaren Farben. Hell und dunkel mit gleichen Maßen. */
 :root{--bg:#e4e7ec;--fl:#fff;--fl2:#eef1f6;--tx:#0d1117;--tx2:#3f4a5a;--li:#5b6676;--li2:#c3cad4;--rand:#5b6676;--blau:#0a3cc2;--hov:#d6e2ff;--akt:#0a3cc2;--aktT:#fff;
 --gr:#0b6b2e;--gr2:#c9f0d5;--gr3:#5fd184;--ro:#b00012;--ro2:#ffdada;--ro3:#ff9a9a;--ge:#5c4300;--ge2:#ffe680;--ge3:#ffc61a;--mr:#0a3cc2;--pr:#8a1a8c;--xr:#0b6b5b;--balkenT:#fff;--frei:#ccd2db;
 --schiene:#0f1b33;--schieneT:#fff;--schieneH:#2b3c63;--los:#0b7a34;--losT:#fff;--sch:0 12px 32px rgba(20,40,80,.30),0 2px 6px rgba(20,40,80,.30);--h:48px;--h2:44px;--links:92px;--ft:Aptos,"Segoe UI",Roboto,system-ui,sans-serif}
 [data-thema=dunkel]{--bg:#11161f;--fl:#1d2430;--fl2:#2a3343;--tx:#f2f5fa;--tx2:#b9c4d6;--li:#8492aa;--li2:#3d4a60;--rand:#8492aa;--blau:#9dbdff;--hov:#3a4c75;--akt:#3b6ae0;--aktT:#fff;
 --gr:#8be0a8;--gr2:#1d4a31;--gr3:#2f7a50;--ro:#ffa3a3;--ro2:#5a2229;--ro3:#97363f;--ge:#ffe08a;--ge2:#54430f;--ge3:#7d6310;--mr:#2f5bd0;--pr:#93369a;--xr:#1c7a69;--frei:#333d4f;--schiene:#070b13;--schieneH:#2a3343;--sch:0 12px 32px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.6)}
-[data-thema=kontrast]{--bg:#0000aa;--fl:#0000aa;--fl2:#000000;--tx:#ffffff;--tx2:#55ffff;--li:#ffffff;--li2:#5555ff;--rand:#aaaaaa;--blau:#55ffff;--hov:#5555ff;--akt:#ffff55;--aktT:#000000;
---gr:#55ff55;--gr2:#000000;--gr3:#000000;--ro:#ffff55;--ro2:#000000;--ro3:#000000;--mr:#55ffff;--pr:#ffff55;--xr:#55ff55;--balkenT:#000;--frei:#000000;--schiene:#000000;--schieneH:#5555ff;--los:#55ff55;--losT:#000;--sch:8px 8px 0 #000000}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;height:100dvh;overflow:hidden;padding-left:var(--links);background:var(--bg);color:var(--tx);font:16px/1.4 var(--ft);-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
 h1{font-size:26px;line-height:1.2;margin:0;font-weight:700}h2{font-size:18px;line-height:1.3;margin:0;font-weight:700}
 button,.kn{height:var(--h);padding:0 14px;border:0;background:var(--fl);box-shadow:inset 0 0 0 1px var(--rand);cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:background-color .15s,box-shadow .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-[data-thema=kontrast] *{transition:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-[data-thema=dunkel],[data-thema=kontrast]{color-scheme:dark}
+[data-thema=dunkel]{color-scheme:dark}
 button:disabled{color:var(--tx2);box-shadow:inset 0 0 0 1px var(--li2);cursor:default}
 button[aria-pressed=true],.haupt{background:var(--akt);color:var(--aktT);box-shadow:inset 0 0 0 1px var(--akt);font-weight:600}
 button:not([aria-pressed=true],.haupt,:disabled):active{background:var(--hov)}
@@ -52,7 +49,7 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .woche{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));gap:6px;height:max(100dvh - 62px,var(--n)*70px + var(--p)*22px + 28px);margin-bottom:-66px}
 .woche.eng .block .fuss button{height:22px}.woche.eng .block .auf b{padding:1px 10px;margin-bottom:1px}
 .pause{grid-column:1/-1;display:flex;align-items:center;justify-content:center;background:var(--frei);font-size:13px;font-weight:600;line-height:1}.freistd{display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:14px;box-shadow:inset 0 0 0 1px var(--li2);min-height:0}
-.marke{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--frei);color:var(--tx);font-weight:600;padding:4px;min-height:0;overflow:hidden}[data-thema=kontrast] .marke{box-shadow:inset 0 0 0 1px var(--tx2)}.raster td button.markeF{background:var(--frei)}
+.marke{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--frei);color:var(--tx);font-weight:600;padding:4px;min-height:0;overflow:hidden}.raster td button.markeF{background:var(--frei)}
 .woche .tag{padding:0;font-weight:700}.woche .tag.heut{color:var(--blau)}
 .woche .zeit{font-size:14px;color:var(--tx2);padding-top:2px;line-height:1.25}.woche .zeit b{color:var(--tx);font-size:17px;display:block}
 .ferien{background:var(--frei);display:flex;align-items:center;justify-content:center;font-weight:600;text-align:center;padding:8px}
@@ -76,7 +73,6 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 /* Einträge sehen im Sitzplan, in der Liste und im Fenster gleich aus */
 .f-pos.f-pos[aria-pressed=true]{background:var(--gr2);color:var(--gr)}.f-pos2.f-pos2[aria-pressed=true]{background:var(--gr3);color:var(--tx)}.f-neg.f-neg[aria-pressed=true]{background:var(--ro2);color:var(--ro)}.f-neg2.f-neg2[aria-pressed=true]{background:var(--ro3);color:var(--tx)}.f-gelb.f-gelb[aria-pressed=true]{background:var(--ge2);color:var(--ge)}
 .pos,.pos2,.f-pos.f-pos[aria-pressed=true],.f-pos2.f-pos2[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gr)}.neg,.neg2,.f-neg.f-neg[aria-pressed=true],.f-neg2.f-neg2[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ro)}.gelb,.gelb2,.f-gelb.f-gelb[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ge)}
-[data-thema=kontrast] .mk{box-shadow:inset 0 0 0 1px currentColor}[data-thema=kontrast] .pos.pos,[data-thema=kontrast] .f-pos.f-pos[aria-pressed=true]{background:#000;color:#55ff55;box-shadow:inset 0 0 0 1px #55ff55}[data-thema=kontrast] .pos2.pos2,[data-thema=kontrast] .f-pos2.f-pos2[aria-pressed=true]{background:#55ff55;color:#000;box-shadow:inset 0 0 0 1px #55ff55}[data-thema=kontrast] .neg.neg,[data-thema=kontrast] .f-neg.f-neg[aria-pressed=true]{background:#000;color:#ff5555;box-shadow:inset 0 0 0 1px #ff5555}[data-thema=kontrast] .neg2.neg2,[data-thema=kontrast] .f-neg2.f-neg2[aria-pressed=true]{background:#ff5555;color:#000;box-shadow:inset 0 0 0 1px #ff5555}[data-thema=kontrast] .gelb.gelb,[data-thema=kontrast] .f-gelb.f-gelb[aria-pressed=true]{background:#000;color:#ffff55;box-shadow:inset 0 0 0 1px #ffff55}[data-thema=kontrast] .gelb2.gelb2,[data-thema=kontrast] .f-gelb2.f-gelb2[aria-pressed=true]{background:#ffff55;color:#000;box-shadow:inset 0 0 0 1px #ffff55}
 .sitz.fehlt{background:var(--frei)}.sitz.fehlt .vn{text-decoration:line-through}
 .sitz.wahl{box-shadow:inset 0 0 0 3px var(--blau)}.sitz.offen{background:var(--ro2)}.sitz.zieht{opacity:.85;position:relative;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 3px var(--blau)}
 .leer{height:84px;box-shadow:inset 0 0 0 1px var(--li2);min-width:0}
@@ -104,8 +100,7 @@ input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 .vs{height:var(--h2);min-width:54px;padding:0 8px}
 .en{background:var(--fl2);padding:3px 4px}th.en{background:var(--frei);font-size:13px}.gr{border-left:1px solid var(--li)}.endnote{background:var(--fl2)}
 .verl{display:flex;gap:2px;height:22px;width:100%;min-width:80px;max-width:300px}.verl i{flex:1 1 0;min-width:1px;max-width:12px;background:var(--li2)}
-.verl .a{background:var(--gr3)}.verl .b{background:var(--gr)}.verl .c{background:var(--ro3)}.verl .d{background:var(--ro)}.verl .f{background:var(--ge3)}[data-thema=kontrast] .verl .f{background:#ffff55}
-[data-thema=kontrast] .verl .a{background:#00aaaa}[data-thema=kontrast] .verl .c{background:#aaaaaa}
+.verl .a{background:var(--gr3)}.verl .b{background:var(--gr)}.verl .c{background:var(--ro3)}.verl .d{background:var(--ro)}.verl .f{background:var(--ge3)}
 .hk{width:48px;padding:0;height:var(--h2);color:transparent}.hk.breit{width:118px;font-size:14px}.hk[aria-pressed=true],.erl[aria-pressed=true]{background:var(--gr2);color:var(--gr);box-shadow:inset 0 0 0 1px var(--gr)}
 .haken{display:flex;flex-wrap:wrap;gap:6px}.erl{min-width:72px}
 .listeL{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;margin-bottom:18px}.listeL button{height:auto;min-height:64px;padding:8px 12px;display:block;text-align:left;white-space:normal}.listeL span{display:block;font-size:14px;font-weight:400}
@@ -120,7 +115,6 @@ input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 table.plan th{position:static}table.plan td button{height:var(--h2)}
 #leiste:empty{display:none}#leiste{position:fixed;left:var(--links);right:0;bottom:0;z-index:15;background:var(--fl);border-top:1px solid var(--li);padding:8px 12px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}#leiste button{width:54px;padding:0}#leiste button.w{width:auto;padding:0 12px}
 #meldung{position:fixed;left:calc(var(--links) + 16px);bottom:16px;z-index:40;background:var(--tx);color:var(--bg);padding:0 8px 0 16px;min-height:56px;display:none;align-items:center;gap:12px;max-width:calc(100vw - var(--links) - 32px)}#meldung button{height:40px;background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
-[data-thema=kontrast] #meldung{background:#aaaaaa;color:#000}
 body:has(#leiste:not(:empty)) #meldung{bottom:84px}
 .zu{--links:0px}.zu #kopf{display:none}.zu main{display:block;overflow:auto;padding:16px}.tuer{max-width:470px;margin:6vh auto 0;padding:28px}.tuer h1{margin-bottom:14px}.tuer label:not(.kn){display:block;margin-bottom:12px}.tuer input{width:100%;margin-top:4px;display:block}.tuer form button{margin:0 8px 8px 0}.tuer p:empty{display:none}.tuer details{margin-top:14px}.tuer summary{cursor:pointer;padding:6px 0}
 .hinweis{display:block;font-size:14px;color:var(--ro)}.warn{float:right;color:#fff;background:#b00012;width:20px;height:20px;line-height:20px;font-size:15px;text-align:center}.warn.gelb2{background:var(--ge3);color:var(--tx)}
@@ -130,7 +124,7 @@ body:has(#leiste:not(:empty)) #meldung{bottom:84px}
 button:not([aria-pressed=true],.haupt,:disabled):hover{background:var(--hov);box-shadow:inset 0 0 0 1px var(--blau)}
 #kopf button:not([aria-pressed=true],.haupt,:disabled):hover{background:var(--schieneH);box-shadow:none}
 .band .rb:hover{box-shadow:inset 0 5px 0 var(--fr),inset 0 0 0 1px var(--fr)!important}
-.haupt:hover{filter:brightness(1.15)}[data-thema=kontrast] .haupt:hover{filter:none;background:#5555ff;color:#fff}
+.haupt:hover{filter:brightness(1.15)}
 .sitz.wahl:hover{box-shadow:inset 0 0 0 3px var(--blau)!important}.hk:not([aria-pressed=true]):hover{color:var(--tx2)}
 tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hover{background:var(--akt)!important;color:var(--aktT)}
 }
