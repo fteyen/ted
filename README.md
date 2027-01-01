@@ -11,4 +11,6 @@ Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als inst
 
 Schrift: Archivo von Omnibus-Type, frei unter der SIL Open Font License (`schrift/OFL.txt`), liegt im Projekt und wird nicht von Google geladen.
 
+Am Computer: Einfach lostippen filtert die Schüler, Enter öffnet den ersten Treffer, Escape zeigt wieder alle.
+
 Start: `index.html` öffnen und „Mit Beispieldaten“ wählen.

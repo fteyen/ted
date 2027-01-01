@@ -52,7 +52,32 @@ const schueler=sid=>{for(const k of S.klassen){const s=k.schueler.find(s=>s.id==
 const sch=g=>{const x=gruppe(g);return x?klasse(x.kl).schueler:[]};
 const fachKurz=f=>f==="Mathematik"?"Mathe":f;
 const gName=g=>{const x=gruppe(g);return klasse(x.kl).name+" "+fachKurz(x.fach)};
-const fachKlasse=f=>/^math/i.test(f)?"f-m":/^poli/i.test(f)?"f-p":"f-x";
+/* Fachfarben: pastell, damit kräftige Farben ihre Bedeutung behalten. [Schlüssel, Name, Standardfach, Schriftlich in %] */
+const FACHFARBEN=[["rot","Rot","Deutsch",50],
+  ["rose","Rosé","Praktische Philosophie",40],
+  ["kupfer","Kupfer","Geschichte",40],
+  ["pfirsich","Pfirsich","Hauswirtschaft",40],
+  ["gelb","Gelb","Englisch",50],
+  ["vanille","Vanille","Französisch",50],
+  ["limette","Limette","Erdkunde",40],
+  ["lindgruen","Lindgrün","Sport",40],
+  ["gruen","Grün","Biologie",40],
+  ["mint","Mint","Naturwissenschaften",40],
+  ["tuerkis","Türkis","Informatik",40],
+  ["aqua","Aqua","Technik",40],
+  ["himmelblau","Himmelblau","Physik",40],
+  ["eisblau","Eisblau","Chemie",40],
+  ["blau","Blau","Mathematik",50],
+  ["taubenblau","Taubenblau","Wirtschaft",40],
+  ["violett","Violett","Politik",40],
+  ["flieder","Flieder","Religion",40],
+  ["pink","Pink","Kunst",40],
+  ["rosa","Rosa","Musik",40]];
+const ahnlich=f=>FACHFARBEN.find(x=>x[2].toLowerCase()===f.toLowerCase())||[[/^mathe/i,"blau"],[/^(politik|sozial|gesell)/i,"violett"],[/^info/i,"tuerkis"],[/^(spanisch|latein|italien|türkisch|niederl)/i,"vanille"],[/philo|ethik/i,"rose"],[/relig/i,"flieder"],[/^(nawi|naturw)/i,"mint"],[/^(geo|erdk)/i,"limette"],[/^bio/i,"gruen"]].filter(x=>x[0].test(f)).map(x=>[x[1]])[0];
+/* freie Farbe für ein unbekanntes Fach, möglichst eine, die noch kein Fach hat */
+const freieFarbe=()=>{const weg=faecher().map(fachFarbe);return (FACHFARBEN.find(x=>!weg.includes(x[0]))||FACHFARBEN[0])[0]};
+const fachFarbe=f=>S.fachFarbe?.[f]||ahnlich(f)?.[0]||FACHFARBEN[[...f].reduce((n,z)=>(n*31+z.charCodeAt(0))%997,7)%20][0];
+const fachKlasse=f=>"q-"+fachFarbe(f);
 
 /* Stundenpläne: S.plan und S.sonst gelten ab Schuljahresbeginn, S.spaeter=[{ab,plan,sonst}] löst sie ab einem Tag ab */
 const wochen=()=>[{ab:S.jahr.von,plan:S.plan,sonst:S.sonst,erster:true},...[...S.spaeter].sort((a,b)=>a.ab<b.ab?-1:1)];

@@ -15,8 +15,9 @@ function zeichne(oben){
   $(".rueck").disabled=!kannZurueck();
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -176,8 +177,12 @@ const A={
   wpLeer:()=>{const w=wocheUi();aendern(()=>{w.plan.length=0;w.sonst.length=0},"Alle Stunden geleert.");zeichne()},
   markeNeu:()=>{const n=$("#eig").value.trim();if(!n)return melde("Trage zuerst einen Namen ein.",1);ui.pinsel="#"+(marken2().find(m=>m.toLowerCase()===n.toLowerCase())||n);zeichne();melde("Tippe jetzt im Plan auf die Stunden für „"+ui.pinsel.slice(1)+"“.",1)},
   klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);S.notiz=S.notiz.filter(n=>!ids.has(n.s)&&!G.includes(n.g));for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
-  fachNeu:()=>{const n=$("#nf-name").value.trim(),s=$("#nf-s").value;if(!n)return melde("Trage zuerst den Namen des Fachs ein.",1);if(faecher().includes(gleichesFach(n)))return melde("Dieses Fach gibt es schon.",1);if(s===""||+s<0||+s>100)return melde("Schriftlich muss zwischen 0 und 100 % liegen.",1);aendern(()=>{S.gewicht[n]=Math.round(+s)},n+" hinzugefügt.");zeichne()},
-  fachWeg:d=>{aendern(()=>{delete S.gewicht[d.fach];delete S.teil[d.fach]},d.fach+" entfernt.");zeichne()},
+  ffAuf:d=>{ui.ff=ui.ff===d.fach?null:d.fach;zeichne()},
+  ffSetz:d=>{aendern(()=>{(S.fachFarbe??={})[d.fach]=d.f});zeichne()},
+  nfFarbe:d=>{ui.nf={n:$("#nf-name").value,s:$("#nf-s").value,f:d.f};zeichne()},
+  fachStd:d=>{const x=FACHFARBEN.find(x=>x[0]===d.f);aendern(()=>{S.gewicht[x[2]]=x[3];(S.fachFarbe??={})[x[2]]=x[0]},fachKurz(x[2])+" hinzugefügt.");zeichne()},
+  fachNeu:()=>{const n=$("#nf-name").value.trim(),s=$("#nf-s").value;if(!n)return melde("Trage zuerst den Namen des Fachs ein.",1);if(faecher().includes(gleichesFach(n)))return melde("Dieses Fach gibt es schon.",1);if(s===""||+s<0||+s>100)return melde("Schriftlich muss zwischen 0 und 100 % liegen.",1);const fa=ui.nf?.f||ahnlich(n)?.[0]||freieFarbe();ui.nf=null;aendern(()=>{S.gewicht[n]=Math.round(+s);(S.fachFarbe??={})[n]=fa},n+" hinzugefügt.");zeichne()},
+  fachWeg:d=>{aendern(()=>{delete S.gewicht[d.fach];delete S.teil[d.fach];if(S.fachFarbe)delete S.fachFarbe[d.fach]},d.fach+" entfernt.");zeichne()},
   gruppeWeg:d=>{const n=gName(d.id);if(!gruppeLeer(d.id))return;aendern(()=>{S.gruppen=S.gruppen.filter(g=>g.id!==d.id)},n+" entfernt.");zeichne()},
   klasseNeu:()=>{const n=$("#nk-name").value.trim(),f=[...new Set([...$$("[data-nf]:checked").map(x=>x.dataset.nf),gleichesFach($("#nk-x").value.trim())].filter(Boolean))];
     if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
@@ -197,7 +202,7 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()},
   farbe:d=>{S.farbe=d.f;speichern();zeichne()}
 };
@@ -300,7 +305,7 @@ document.addEventListener("focusout",ev=>{const el=ev.target,s=el.dataset?.c==="
 /* stehen: am Ende der Liste im Feld bleiben, damit noch ein + oder − folgen kann */
 function weiter(el,n,stehen){
   if(!notenEingabe(el)) return; letzte=null;
-  const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`).filter(x=>x===el||!x.closest("tr")?.hidden), z=a[a.indexOf(el)+n];
+  const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`).filter(x=>x===el||!x.closest("tr")?.hidden&&!x.closest("tr.weg")), z=a[a.indexOf(el)+n];
   if(z){z.focus();z.select()}else if(!stehen) el.blur();
   if(ui.v==="schrift"&&ui.sf==="ohne"&&el.value&&el.dataset.lnote){if(z)el.closest("tr").hidden=true;else if(!stehen)setTimeout(()=>zeichne(),0)}
   return z;
@@ -330,6 +335,43 @@ document.addEventListener("keydown",ev=>{
   if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
   if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
+});
+/* Lostippen am Computer: Buchstaben ohne Eingabefeld filtern die Schüler, Enter öffnet den ersten, Escape beendet */
+const tippGlatt=t=>t.toLowerCase().replace(/ß/g,"ss").replace(/ı/g,"i").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const tippPasst=(name,q)=>{const N=tippGlatt(name).split(/[\s,\-]+/);return tippGlatt(q).split(/[\s,\-]+/).filter(Boolean).every(w=>N.some(n=>n.startsWith(w)))};
+const tippOrt=()=>ui.v==="kind"?"kind":ui.v==="einst"?"einst"+ui.kap+ui.klOffen:ui.v+ui.g;
+const tippZeilen=()=>{
+  if(ui.v==="stunde"&&ui.modus==="sitz") return $$("main .sitz[data-sid]").map(e=>({e,n:(s=>s?s.nach+" "+s.vor:"")(schueler(e.dataset.sid))}));
+  if(ui.v==="einst") return ui.kap==="klassen"?$$("main .sl>div").filter(e=>e.querySelector(".n")).map(e=>({e,n:e.querySelector(".n").textContent})):[];
+  const alle=new Set(S.klassen.flatMap(k=>k.schueler.map(s=>s.nach+", "+s.vor)));
+  return $$("main tbody tr").map(e=>{const z=e.cells[0]?.cloneNode(true);z?.querySelectorAll(".ks,.leise,.mk").forEach(x=>x.remove());return {e,n:z?z.textContent.trim():""}}).filter(x=>alle.has(x.n));
+};
+function tippZeig(){
+  let k=$("#tipp"); if(!k){k=document.createElement("div");k.id="tipp";k.setAttribute("role","status");document.body.append(k)}
+  k.hidden=!ui.tipp; if(!ui.tipp){$$("main .weg").forEach(e=>e.classList.remove("weg"));return []}
+  const T=tippZeilen().filter(x=>{const p=tippPasst(x.n,ui.tipp);x.e.classList.toggle("weg",!p);return p});
+  k.innerHTML=`<span>Suche <b>${esc(ui.tipp)}</b></span><span>${T.length===0?"kein Treffer":T.length===1?"1 Treffer, Enter öffnet":T.length+" Treffer"}</span>${kn("tippWeg","Alle zeigen")}`;
+  return T;
+}
+A.tippWeg=()=>{ui.tipp="";if(ui.v==="kind"&&!ui.kind)zeichne();else tippZeig()};
+document.addEventListener("keydown",ev=>{
+  if(!S||kal||ui.nz||ui.detail||ui.entwurf||abglFrage||ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.altKey||ev.isComposing||ev.target.closest?.("input,select,textarea")||!$("main .oben")) return;
+  const q=ui.tipp||"", buchstabe=/^\p{L}$/u.test(ev.key)||q&&/^[ \-]$/.test(ev.key);
+  if(buchstabe){
+    if(!q){
+      if(ui.v==="plan"||ui.v==="reihen"||ui.v==="kind"){ui.v="kind";ui.kind=null;ui.pop=null;ui.tipp=ev.key;ui.tippO=tippOrt();document.activeElement?.blur();ev.preventDefault();zeichne(1);return}
+      if(ui.pop){ui.pop=null;zeichne()}
+      if(!tippZeilen().length) return;
+    }
+    ev.preventDefault();document.activeElement?.blur();ui.tipp=q+ev.key;ui.tippO=tippOrt();tippZeig();
+  }else if(!q) return;
+  else if(ev.key==="Backspace"){ev.preventDefault();if(q.length>1){ui.tipp=q.slice(0,-1);tippZeig()}else A.tippWeg()}
+  else if(ev.key==="Escape"){ev.preventDefault();A.tippWeg()}
+  else if(ev.key==="Enter"){
+    ev.preventDefault();const e=tippZeig()[0]?.e;if(!e)return;
+    const feld=e.querySelector("input.note:not([readonly]):not(:disabled)"), ziel=e.matches("button")?e:e.querySelector("td.name button, .n");
+    ui.tipp="";tippZeig();e.scrollIntoView({block:"nearest"});if(feld){feld.focus();feld.select()}else ziel?.click();
+  }
 });
 /* Sitze ziehen: Maus, Stift und Finger */
 let zug=null;

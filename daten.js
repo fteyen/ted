@@ -123,7 +123,7 @@ function erneuern(s){
 function naechstesJahr(alt,mitKlassen){
   const d=jahrDaten(+alt.jahr.von.slice(0,4)+1); if(!d) return null;
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
-  for(const f of ["thema","farbe","drehen","zeiten","nStd","zaehlt","wert","gewicht","teil","skala"]) n[f]=structuredClone(alt[f]);
+  for(const f of ["thema","farbe","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
   if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1);
     /* eigene ständige Notizen gehen mit, Klassensprecher werden neu gewählt */
