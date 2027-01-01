@@ -309,6 +309,8 @@ function endStand(z,g){
   const S0=sch(g), f=fixiert(z,g), n=S0.filter(s=>f?f.z[s.id]?.e:note("z",z+"@"+g,s.id,"e")).length;
   return {f,n,alle:S0.length,bis:z==="z1"?S.eck.b1:z==="z3"?S.eck.b2:fristen(z,g)[0]};
 }
+/* Hat Ted zu einem Termin nichts außer den Endnoten? Dann begann die Arbeit mit Ted erst später und die Noten werden nur nachgetragen. */
+function nurNachtragen(z,g){const B=S.zeitraeume.find(q=>q.id===z);return !!B&&!S.e.some(e=>e.g===g&&!e.f&&e.d>=B.von&&e.d<=B.bis)&&!leistungen(g,B.von,B.bis).length}
 /* die letzten n Endnoten eines Fachs in zeitlicher Folge, über alle Schuljahre, in denen Schüler dieser Gruppe vorkommen */
 function endnoten(g,n,ohne){
   if(!n) return [];

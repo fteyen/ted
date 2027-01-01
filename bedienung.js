@@ -124,14 +124,16 @@ const A={
     ui.menue=null;aendern(()=>{fixiere(B,ui.g);(T.archiv??=[]).push(archivAus(fixiert(B.id,ui.g),B.id,ui.g,S,T.aktiv))},"Endnoten sind freigegeben, gesperrt und im Archiv.");zeichne()},
   fixAuf:()=>{ui.menue=null;const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Sperre aufgehoben. Der bisherige Stand bleibt unter „Endnoten“. Gib die Noten danach neu frei.");zeichne()},
   /* aus der Übersicht „Endnoten“ direkt zu den Notenfeldern */
-  endEin:d=>{ui.stand=null;ui.ber="z:"+d.z;ui.zeig="noten";ui.filter="alle";ui.menue=null;zeichne(1);$('.note[data-note$="|e"]')?.scrollIntoView({block:"nearest",inline:"end"})},
+  endEin:d=>{ui.stand=null;if(nurNachtragen(d.z,ui.g)){ui.endz=d.z+"@"+ui.g;ui.ber="u:";ui.menue=null;zeichne();const x=$('.note[data-note$="|e"]');x?.scrollIntoView({block:"nearest",inline:"nearest"});return x?.focus()}ui.ber="z:"+d.z;ui.zeig="noten";ui.filter="alle";ui.menue=null;zeichne(1);$('.note[data-note$="|e"]')?.scrollIntoView({block:"nearest",inline:"end"})},
   endAendern:d=>{ui.ber="z:"+d.z;A.fixAuf();A.endEin(d)},
+  endZu:()=>{ui.endz=null;zeichne()},
   endFrei:d=>{const b=ui.ber;ui.ber="z:"+d.z;A.fix();ui.ber=b;zeichne()},
   /* länger abwesend: Zeitraum im Kalender wählen, Ted trägt die Stunden in allen Fächern ein */
   fernNeu:d=>{const s=schueler(d.sid);ui.pop=null;zeichne();kalZeitraum(d.d||heute(),"",(von,bis)=>{aendern(()=>{const f={i:S.nr++,s:s.id,von,bis,ok:true,grund:"",ohne:[]};S.fern.push(f);fernOk(f)},s.vor+" ist vom "+kurzDatum(von)+" bis "+kurzDatum(bis)+" als entschuldigt abwesend eingetragen.");zeichne()},s.vor+" "+s.nach+" abwesend")},
   fernDatum:d=>{const f=S.fern.find(f=>f.i==d.i),s=schueler(f.s);kalZeitraum(f.von,f.bis,(von,bis)=>{aendern(()=>{const f=S.fern.find(f=>f.i==d.i);f.von=von;f.bis=bis;if(f.ok)fernOk(f)},"Zeitraum geändert.");zeichne()},s.vor+" "+s.nach+" abwesend")},
   fernOk:d=>{aendern(()=>{const f=S.fern.find(f=>f.i==d.i);f.ok=!f.ok;fernOk(f)});zeichne()},
   fernWeg:d=>{aendern(()=>{S.fern=S.fern.filter(f=>f.i!=d.i)},"Abwesenheit gelöscht.");zeichne()},
+  einUeb:()=>{einUebernehmen()}, einZu:()=>{ui.ein=null;zeichne()},
   kalZu:()=>{kal=null;kalZeichne()}, kalTag:d=>kalTag(d.d), kalTeil:d=>{kal.teil=d.t;if(kal[d.t])kal.m=kal[d.t].slice(0,7);kalZeichne(1)},
   kalMonat:d=>{const [j,m]=kal.m.split("-").map(Number),x=new Date(j,m-1+ +d.n,1,12);kal.m=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");kalZeichne();$(`#kal [data-a=kalMonat][data-n="${d.n}"]`).focus({preventScroll:true})},
   kalFertig:()=>{const {von,bis,fertig}=kal;kal=null;kalZeichne();fertig(von,bis)},
@@ -215,6 +217,9 @@ const C={
   grThema:el=>{const l=aktLst();aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});return 1},
   lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
   fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
+  einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
+  einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();einVorwahl()},
+  einKl:el=>{ui.ein.wahl[el.dataset.kl]=el.checked}, einFach:el=>{ui.ein.fach[el.dataset.f]=el.checked},
   reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
@@ -246,7 +251,7 @@ const HINWEIS={
   fix:()=>{const B=bereich(),n=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;if(n===sch(ui.g).length)return false;melde((n?n+" Schüler ohne Endnote. ":"")+"Nach dem Freigeben sind die Endnoten gesperrt.",1)},
   fixAuf:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1),
   endAendern:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1),
-  endFrei:()=>melde("Nach dem Freigeben sind die Endnoten gesperrt.",1)
+  endFrei:d=>{const {n,alle}=endStand(d.z,ui.g);if(!n)return false;melde((n<alle?(alle-n)+" Schüler ohne Endnote. ":"")+"Nach dem Freigeben sind die Endnoten gesperrt.",1)}
 };
 let frage=null;
 function frageZu(){if(!frage)return;clearTimeout(frage.zeit);frage.el.innerHTML=frage.text;frage.el.classList.remove("frage");frage=null}
@@ -254,7 +259,7 @@ document.addEventListener("click",ev=>{
   const el=ev.target.closest("[data-a]"), a=el?.dataset.a;
   if(frage&&frage.el!==el) frageZu();
   if(!el||el.disabled||!A[a]) return;
-  if(FRAGT.includes(a)&&!frage&&HINWEIS[a]?.()!==false){frage={el,text:el.innerHTML,zeit:setTimeout(frageZu,5000)};el.style.minWidth=el.offsetWidth+"px";el.textContent="Nochmal tippen";el.classList.add("frage");return}
+  if(FRAGT.includes(a)&&!frage&&HINWEIS[a]?.(el.dataset)!==false){frage={el,text:el.innerHTML,zeit:setTimeout(frageZu,5000)};el.style.minWidth=el.offsetWidth+"px";el.textContent="Nochmal tippen";el.classList.add("frage");return}
   if(frage){clearTimeout(frage.zeit);frage=null}
   A[a](el.dataset,el,ev);
 });
@@ -272,6 +277,16 @@ function notenEingabe(el){
   else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]});const i=l.gr?.[sid],x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i))}
   auffrischen(); return true;
 }
+/* Endnoten aus Excel einfügen: Zeilen gehen nach unten, Spalten nach rechts */
+document.addEventListener("paste",ev=>{
+  const el=ev.target, t=ev.clipboardData?.getData("text/plain").replace(/[\r\n]+$/,"")||""; if(!el.dataset?.note||!el.classList.contains("note")||!/[\t\n]/.test(t)) return;
+  ev.preventDefault();
+  const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`), ab=a.indexOf(el), Z=t.split(/\r?\n/), neu=[]; let falsch=Math.max(0,Z.length-(a.length-ab));
+  Z.forEach((z,i)=>{const s=a[ab+i]; if(!s) return; const R=$$("input.note",s.closest("tr")), j=R.indexOf(s);
+    z.split("\t").forEach((w,q)=>{w=w.trim();if(!w||!R[j+q]?.dataset.note)return;const n=notenText(w);if(n===null)falsch++;else neu.push([R[j+q].dataset.note,n])})});
+  if(!neu.length) return melde("Darin sind keine Noten, die Ted kennt.",1);
+  aendern(()=>{for(const [k,n] of neu)if(n)S.noten[k]=n;else delete S.noten[k]},neu.length+" Noten eingefügt"+(falsch?", "+falsch+" nicht erkannt":"")+". Prüfe, ob die Reihenfolge der Namen stimmt."); zeichne();
+});
 /* stehen: am Ende der Liste im Feld bleiben, damit noch ein + oder − folgen kann */
 function weiter(el,n,stehen){
   if(!notenEingabe(el)) return; letzte=null;

@@ -157,6 +157,7 @@ tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hove
 @media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
 .stand2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.stand2 button{height:auto;padding:14px;flex-direction:column;display:flex;gap:6px;align-items:center}
 table.fern{margin-bottom:12px}.arten .ganz{grid-column:1/-1}
+.karte label input[type=checkbox]{width:20px;height:20px;vertical-align:middle}table.ein{margin-bottom:12px}.ein td:first-child{white-space:nowrap}
 /* Datum wählen */
 input[type=date]{cursor:pointer}input[type=date]::-webkit-calendar-picker-indicator{pointer-events:none}
 #kal .decke{z-index:39}.kal{position:fixed;z-index:40;inset:0;margin:auto;width:780px;max-width:calc(100vw - 20px);height:590px;max-height:calc(100dvh - 20px);background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li);padding:16px;display:grid;grid-template-columns:308px minmax(0,1fr);gap:22px;overflow:hidden}
