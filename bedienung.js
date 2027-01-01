@@ -50,6 +50,8 @@ function zeichne(oben){
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
   if(ui.pop) platziere();
+  obenKnopf();
+  const pf=$(".arten2"); if(pf&&pf.getBoundingClientRect().right>$(".feld").getBoundingClientRect().right-12) pf.classList.add("links");
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
@@ -123,6 +125,8 @@ const A={
       const p={id:"p"+S.nr++,kl,name:e.name||"Sitzplan",ab:d.fuer==="ab"?abWert(t.d,t.std):"",z:e.z,sp:e.sp,sitze:e.sitze}, info=S.std[t.key]??={};
       if(p.ab){S.plaene=S.plaene.filter(q=>!(q.kl===kl&&q.ab===p.ab));delete info.plan}else info.plan=p.id;
       S.plaene.push(p)},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
+  /* von der Marke in Benoten zur Zeile dieses Schülers unter Offenes, Mahnungen */
+  zuMahn:d=>{A.ansicht({v:"offen"});ui.g=d.g;ui.ot="mahn";ui.mf="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
   detail:d=>{ui.menue=null;ui.detail=d.sid;ui.pop=null;ui.ganz="";zeichne()}, detailZu:()=>{ui.detail=null;zeichne()}, ganz:d=>{ui.ganz=d.w;zeichne()},
   entsch:d=>{aendern(()=>{const e=S.e.find(e=>e.i==d.i);e.ok=!e.ok});zeichne()},
   loeschE:d=>{aendern(()=>{austragen(S.e.find(e=>e.i==d.i))},"Eintrag gelöscht.");zeichne()},
@@ -135,7 +139,9 @@ const A={
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
   vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
   zeitVorschlaege:()=>{let n=0;aendern(()=>{n=fuelleZeit(bereich(),ui.g)});melde(n+" Noten eingetragen.");zeichne()},
-  tabelle:()=>{const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=($(".ks",c)?$(".ks",c).parentNode.firstChild.textContent:$(".nz",c)?($(".nz.da",c)?.title||""):i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
+  nachOben:()=>$(".feld")?.scrollTo({top:0,behavior:bewegt?"smooth":"auto"}),
+  filterWeg:d=>{ui[d.f]=FILTER[d.f]()[0][0];if(d.f==="lz")ui.lst=null;zeichne(1)},
+  tabelle:()=>{if(!$("main table"))return melde("Der Filter zeigt keine Einträge, es gibt nichts zu speichern.",1);const B=bereich(),z=$$("main table tr").map(r=>$$("th,td",r).filter((c,i)=>!(r.parentNode.parentNode.querySelector("th:nth-child(2)")?.innerText==="Verlauf"&&i===1)).map(c=>{const i=$("input",c),t=($(".ks",c)?$(".ks",c).parentNode.firstChild.textContent:$(".nz",c)?($(".nz.da",c)?.title||""):i?i.value:$("[data-weg]",c)?c.firstChild.textContent:c.innerText).replace(/\s+/g," ").replace(/−/g,"-").trim();return /^[+-]?\d+(,\d+)?$/.test(t)?+t.replace(",","."):t==="–"?"":t}));datei(`Ted ${gName(ui.g)} ${B.name}.xlsx`.replace(/[\\/:*?"<>|]/g," "),excel([{name:B.name,zeilen:z}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   fixExcel:()=>{const b=jahrBlaetter().find(b=>b.name==="Endnoten"),n=gName(ui.g);datei(`Ted ${n} Endnoten.xlsx`,excel([{name:b.name,zeilen:b.zeilen.filter((z,i)=>!i||z[0]===n)}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   excelJahr:()=>{datei(`Ted Noten ${T.aktiv.replace("/","-")}.xlsx`,excel(jahrBlaetter()));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   sperren, skala:d=>{aendern(()=>{S.skala.art=d.s});zeichne()},
@@ -194,7 +200,7 @@ const A={
   abschnitt:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;if(d.g)ui.g=d.g;ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
   laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
-  neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
+  neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id))},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
   grWahl:d=>{ui.gr=+d.n;zeichne()},
@@ -282,7 +288,6 @@ const C={
   lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
-  neu:el=>{if(el.value){A.neueLst({art:el.value});return 1}},
   grThema:el=>{const l=aktLst();aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});return 1},
   lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
   fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
@@ -455,3 +460,12 @@ function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();
+
+/* „Nach oben“ unter der Liste, nur wenn sie länger als der Bildschirm ist */
+function obenKnopf(){
+  const f=$("main .feld"); if(!f) return;
+  $(".nachoben",f)?.remove(); if($(".raum",f)||f.scrollHeight<=f.clientHeight+40) return;
+  const T=[...f.children].filter(e=>e.tagName==="TABLE").at(-1), k='<div class="nachoben">'+kn("nachOben","↑ Nach oben")+"</div>";
+  T?T.insertAdjacentHTML("afterend",k):f.insertAdjacentHTML("beforeend",k);
+}
+addEventListener("resize",obenKnopf);

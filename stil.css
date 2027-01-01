@@ -146,7 +146,7 @@ input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 .verl .a{background:var(--gr3)}.verl .b{background:var(--gr)}.verl .c{background:var(--ro3)}.verl .d{background:var(--ro)}.verl .f{background:var(--ge3)}
 .hk{width:48px;padding:0;height:var(--h2);color:transparent}.hk.breit{width:118px;font-size:14px}.hk[aria-pressed=true]{background:var(--gr2);color:var(--gr);box-shadow:inset 0 0 0 1px var(--gr)}
 .haken{display:flex;flex-wrap:wrap;gap:6px}
-.listeL{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;margin-bottom:18px}.listeL button{height:auto;min-height:64px;padding:8px 12px;display:block;text-align:left;white-space:normal}.listeL span{display:block;font-size:14px;font-weight:400}
+.listeL{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.listeL>button{flex:0 1 378px;min-width:min(290px,100%)}.listeL>button{height:auto;min-height:64px;padding:8px 12px;display:block;text-align:left;white-space:normal}.listeL span{display:block;font-size:14px;font-weight:400}
 .spiegel{display:flex;gap:6px;align-items:flex-end;height:74px}.spiegel div{width:34px;text-align:center;font-size:14px;line-height:1.3}.spiegel i{display:block;background:var(--mr)}
 /* Jahresband */
 .band{position:relative;margin:0 0 22px 92px;border-top:1px solid var(--li)}.band .mon{height:26px;position:relative;font-size:14px;color:var(--tx2)}.band .mon span{position:absolute;padding-left:4px;border-left:1px solid var(--li);height:26px;line-height:26px}
@@ -236,3 +236,15 @@ main{height:calc(100% - var(--unten));grid-template:auto minmax(0,1fr) auto/minm
 main{overflow:clip}@keyframes herein{from{opacity:0;transform:translateY(var(--weg))}}.neu>:is(.feld,.zl,.rechts){animation:herein .3s cubic-bezier(.2,.7,.2,1)}
 /* Kurs: Schüler aus den eigenen Klassen dazunehmen */
 .kwahl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.kwahl .zeile{flex:1 0 100%;margin:0}.sl .leise{margin-left:auto;padding:0 8px}
+/* Zeitraum und Filter auf jeder Seite am selben Platz */
+.oben .zeitw{width:200px;max-width:none}.oben .filterw{width:180px;max-width:none}
+/* die Tabellenüberschrift reicht bis an den Rand, sonst scheint die Liste im Abstand darüber und links daneben durch */
+.feld{--po:10px;--pl:12px}@media(max-width:1150px){.feld{--po:8px;--pl:8px}}.feld th{top:calc(-1*var(--po))}.feld :is(th:first-child,td.name){left:calc(-1*var(--pl))}
+.plus{position:relative;flex:none;display:flex}.plus>button{width:78px;min-height:64px;height:auto;padding:0;font-size:32px;font-weight:600;color:var(--blau)}.plus>button[aria-pressed=true]{color:var(--aktT)}
+.arten2{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:220px;padding:12px;display:grid;gap:8px;background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li)}.arten2.links{left:auto;right:0}
+td.name button.mk{display:inline-flex;align-items:center;position:relative;height:20px;min-width:0;min-height:0;margin-left:6px;padding:0 6px;font-weight:700;background:var(--fl2);text-decoration:underline;text-underline-offset:2px}td.name button.mk.neg2{background:var(--ro3);box-shadow:inset 0 0 0 1px var(--ro)}
+/* größere Tippfläche als die sichtbare Marke */
+td.name button.mk::after{content:"";position:absolute;inset:-12px -4px}
+tr.ziel>td{background:var(--frei)}
+.nichts{display:grid;justify-items:center;gap:14px;padding:72px 16px;text-align:center}.nichts h2{font-size:28px;line-height:1.25;margin:0}.nichts p{margin:0}
+.nachoben{display:flex;justify-content:center;margin-top:12px;position:sticky;left:0}

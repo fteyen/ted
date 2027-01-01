@@ -8,6 +8,11 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Nur noch ein helles und ein dunkles Design: Tiefes Blau.
 - Kurse mit Schülern aus mehreren Klassen, z. B. 09TC: von Hand anlegen oder aus Excel einlesen.
 - Die Meldung nach dem Einlesen nennt jetzt die richtige Zahl neuer Schüler.
+- Schriftliches: „+“ neben der letzten Arbeit legt eine neue Leistung an.
+- Zeitraum und Filter stehen auf jeder Seite am selben Platz. „Versetzung“ heißt jetzt „Mahnungen“.
+- „gemahnt“ und „nicht gemahnt“ in Benoten führen zur Mahnung dieses Schülers.
+- Findet ein Filter nichts, steht das groß da, mit „Filter zurücksetzen“.
+- „Nach oben“ am Ende langer Listen. Die Tabellenüberschrift verdeckt die Liste beim Scrollen vollständig.
 
 ## 27.ada
 - Links oben führt „Zurück“ zur letzten Seite, so wie du sie verlassen hast, auch mit der Zurück-Geste am Tablet.
