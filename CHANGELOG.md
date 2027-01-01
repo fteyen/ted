@@ -5,6 +5,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 ## 27.dorothy
 - Reihen übernehmen: aus einer anderen Klasse oder aus einem früheren Schuljahr, mit Vorschau im Kalender.
 - Parallelklassen verknüpfen: Jede Änderung an einer Reihe gilt dann in allen verknüpften Klassen. Noten bleiben getrennt.
+- Einrichten, Klassen: Testklasse 9a Mathe mit ausgedachten Schülern und Einträgen anlegen.
 
 ## 27.carl
 - Reihen: jede Reihe hat eine eigene Zeile. Balken verschieben, mit den Griffen verlängern oder kürzen, die folgenden rücken mit.

@@ -133,6 +133,75 @@ function naechstesJahr(alt,mitKlassen){
   return {name:d.name,s:n};
 }
 
+/* ausgedachte Einträge, Arbeiten und Noten einer Gruppe bis HEUTE */
+function demoEintraege(g,z,koennen,HEUTE){
+  const alt=plus(HEUTE,-32);
+  const sch=klasse(g.kl).schueler;
+  for(const t of termine(g.id)){
+    if(t.d>HEUTE) break;
+    for(const s of sch){
+      const k=koennen[s.id];
+      if(z()<.045){S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a:"ab",w:1,ok:z()<.75});continue}
+      const neu=(a,w=1)=>S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a,w});
+      if(z()<.3+Math.abs(k)*.15){const x=k+z()*1.6-.7;neu("m",x>1.1?2:x>0?1:x>-1.1?-1:-2)}
+      if(z()<.1){const x=k+z()*1.6-.7;neu("s",x>1?2:x>0?1:x>-1?-1:-2)}
+      if(z()<.02) neu("ve");
+      if(k<.2&&z()<.05) neu("st");
+      if(k<.4&&z()<.05) neu("un");
+      if(z()<.03) neu("ma");
+    }
+  }
+  for(const r of S.reihen.filter(r=>r.g===g.id)){
+    const sp=spanne(r); if(!sp||sp.bis>HEUTE) continue;
+    const mathe=g.fach==="Mathematik", t=sp.termine[sp.termine.length-2];
+    const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,u:true,b:mathe,noten:{},uok:{},bok:{}};
+    const frisch=sp.bis>alt;
+    for(const s of sch){
+      const x=Math.min(5.6,Math.max(.7,3.1-koennen[s.id]*1.5+z()*1.4-.7));
+      l.noten[s.id]=z()<.03?"n.v.":noteAus(x);
+      if(l.noten[s.id]!=="n.v."&&z()<(frisch?.72:1)) l.uok[s.id]=1;
+      if(l.noten[s.id]!=="n.v."&&z()<(frisch?.6:1)) l.bok[s.id]=1;
+      /* das zuletzt beendete Thema bleibt offen: dort kann das Benoten ausprobiert werden */
+      if(sp.bis<=alt) S.noten["r|"+r.id+"|"+s.id+"|m"]=noteAus(Math.min(5,Math.max(.7,2.9-koennen[s.id]*1.5+z()*.8-.4)));
+    }
+    S.lst.push(l);
+  }
+}
+function demoStunden(g,HEUTE){
+  const A=g.fach.startsWith("Mathe")?["Buch S. 84 Nr. 3 und 5","Arbeitsblatt fertig rechnen","Buch S. 91 Nr. 2 a bis d","Lernplan Aufgabe 4"]:["Buch S. 42 lesen, Nr. 2","Zeitungsartikel mitbringen","Stichworte zum Kurzvortrag"];
+    termine(g.id).filter(t=>t.d<=HEUTE).reverse().forEach((t,i)=>{if(i%2===0)(S.std[t.key]??={}).ha=A[(i/2)%A.length];
+      if(i<24&&i%3!==2)(S.std[t.key]??={}).notiz=["Aufgaben besprochen, die letzte ist noch offen","Partnerarbeit, lief gut","Neues Thema eingeführt, Beispiel nächstes Mal wiederholen","Fragen gesammelt, Tafelbild fotografiert"][i%4]})
+}
+
+/* Testklasse 9a Mathe: kommt zu den vorhandenen Klassen dazu und belegt nur freie Stunden. Alle Namen sind ausgedacht. */
+const TEST_NAMEN="Ackermann Lilly|Bauer Jannik|Bektaş Selin|Brück Anna|Cordes Mattis|Diallo Amadou|Eckert Paula|Falk Simon|Gärtner Lena|Hesse Philipp|Ilić Milan|Jacobs Merle|Kern Bastian|Klein Sina|König Rafael|Lindner Jana|Meier Tobias|Novak Eva|Oster Kilian|Polat Azra|Reuter Nico|Seidel Marta|Tran Linh|Ulrich Hannes|Weber Laura", TEST_GS="wmwwmmwmwmmwmwmwmwmwmwwmw";
+const testDa=()=>S.klassen.some(k=>k.name.toLowerCase()==="9a");
+function testklasse(){
+  const z=wuerfel(909), id=p=>p+S.nr++, kl=id("k"), g=id("g"), h=heute(), bis=plus(h<=S.jahr.bis?h:plus(S.jahr.bis,1),-1), ab=+S.jahr.von.slice(0,4)-15+"-10-01";
+  /* vor die erste Klasse, die im Namen danach kommt: 9a, 9b, 10a */
+  const vor=(L,name,x)=>{const i=L.findIndex(y=>!y.kurs&&name(y).localeCompare("9a","de",{numeric:true})>0);L.splice(i<0?L.length:i,0,x)};
+  vor(S.gruppen,y=>klasse(y.kl).name,{id:g,kl,fach:"Mathematik",raum:"B 204"});
+  vor(S.klassen,y=>y.name,{id:kl,name:"9a",schueler:TEST_NAMEN.split("|").map((n,i)=>{const t=n.split(" ");return {id:id("s"),nach:t[0],vor:t[1],gs:TEST_GS[i],nr:String(9100+i*3),geb:plus(ab,Math.floor(z()*365))}})});
+  S.gewicht.Mathematik??=50;
+  for(const w of wochen()){
+    const frei=(t,s)=>![...w.plan,...w.sonst].some(p=>p.tag===t&&p.std===s); let n=0;
+    /* zuerst Doppelstunden an zwei Tagen, sonst einzelne freie Stunden */
+    for(const lang of [2,1]) for(let t=5;t>0;t--) for(let s=1;s+lang-1<=6&&n+lang<=4;s++) if(!w.plan.some(p=>p.tag===t&&p.g===g)&&frei(t,s)&&frei(t,s+lang-1)){for(let i=0;i<lang;i++)w.plan.push({tag:t,std:s+i,g});n+=lang}
+  }
+  for(const [titel,std] of DEMO_REIHEN["9b-M"]) S.reihen.push({id:id("r"),g,titel,std,ab:""});
+  const L=klasse(kl).schueler, koennen={}; S.plaene.push({id:id("p"),kl,name:"Tischreihen",ab:S.jahr.von+"|1",...vorlage("reihen",L.map(s=>s.id))});
+  neuRechnen(); for(const s of L) koennen[s.id]=z()*2-.6;
+  demoEintraege(gruppe(g),z,koennen,bis); demoStunden(gruppe(g),bis);
+  const T=termine(g).filter(t=>t.d<=bis&&!t.aus), weg=new Set(S.e.filter(e=>e.g===g&&e.a==="ab").map(e=>e.s+e.d+e.t));
+  for(const t of T) for(const s of L) if(!weg.has(s.id+t.d+t.std)&&z()<(koennen[s.id]<.2?.09:.02)) S.e.push({i:S.nr++,s:s.id,g,d:t.d,t:t.std,a:"ha",w:1});
+  neuRechnen();
+  const b=S.zeitraeume.find(q=>q.id==="z1"); if(b&&S.eck.b1&&S.eck.b1<=h){fuelleZeit(b,g);fixiere(b,g,S.eck.b1)}
+  const t=T.at(-1), nz=(a,s,r,d,x,k)=>S.notiz.push({i:S.nr++,a,s:L[s].id,g:a==="f"||a==="s"?"":g,r,d,x,...(k===undefined?{}:{k})});
+  if(t){nz("s",3,"",t.d,"Möchte sich mündlich öfter melden.");nz("t",7,t.key,t.d,"Hat Aufgabe 4 an der Tafel vorgerechnet.")}
+  nz("f",11,"",S.jahr.von,"Klassensprecher","KS"); nz("f",20,"",S.jahr.von,"Sitzt vorn (Brille)","");
+  return g;
+}
+
 function beispielStand(){
   S=leererStand(); neuRechnen();
   const z=wuerfel(2027), HEUTE="2026-12-22";
@@ -151,46 +220,13 @@ function beispielStand(){
   neuRechnen();
   const koennen={};
   for(const k of S.klassen) for(const s of k.schueler) koennen[s.id]=z()*2-.6;
-  for(const g of S.gruppen){
-    const sch=klasse(g.kl).schueler;
-    for(const t of termine(g.id)){
-      if(t.d>HEUTE) break;
-      for(const s of sch){
-        const k=koennen[s.id];
-        if(z()<.045){S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a:"ab",w:1,ok:z()<.75});continue}
-        const neu=(a,w=1)=>S.e.push({i:S.nr++,s:s.id,g:g.id,d:t.d,t:t.std,a,w});
-        if(z()<.3+Math.abs(k)*.15){const x=k+z()*1.6-.7;neu("m",x>1.1?2:x>0?1:x>-1.1?-1:-2)}
-        if(z()<.1){const x=k+z()*1.6-.7;neu("s",x>1?2:x>0?1:x>-1?-1:-2)}
-        if(z()<.02) neu("ve");
-        if(k<.2&&z()<.05) neu("st");
-        if(k<.4&&z()<.05) neu("un");
-        if(z()<.03) neu("ma");
-      }
-    }
-    for(const r of S.reihen.filter(r=>r.g===g.id)){
-      const sp=spanne(r); if(!sp||sp.bis>HEUTE) continue;
-      const mathe=g.fach==="Mathematik", t=sp.termine[sp.termine.length-2];
-      const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,u:true,b:mathe,noten:{},uok:{},bok:{}};
-      const frisch=sp.bis>"2026-11-20";
-      for(const s of sch){
-        const x=Math.min(5.6,Math.max(.7,3.1-koennen[s.id]*1.5+z()*1.4-.7));
-        l.noten[s.id]=z()<.03?"n.v.":noteAus(x);
-        if(l.noten[s.id]!=="n.v."&&z()<(frisch?.72:1)) l.uok[s.id]=1;
-        if(l.noten[s.id]!=="n.v."&&z()<(frisch?.6:1)) l.bok[s.id]=1;
-        /* das zuletzt beendete Thema bleibt offen: dort kann das Benoten ausprobiert werden */
-        if(sp.bis<="2026-11-20") S.noten["r|"+r.id+"|"+s.id+"|m"]=noteAus(Math.min(5,Math.max(.7,2.9-koennen[s.id]*1.5+z()*.8-.4)));
-      }
-      S.lst.push(l);
-    }
-  }
+  for(const g of S.gruppen) demoEintraege(g,z,koennen,HEUTE);
   /* eine vergangene Gruppenarbeit, damit der Verlauf der Sitzpläne etwas zeigt */
   const t=termine("10a-M").filter(t=>t.d<=HEUTE).pop();
   const p={id:"p"+S.nr++,kl:"10a",name:"Gruppenarbeit "+kurzDatum(t.d),ab:"",...vorlage("g4",mische(klasse("10a").schueler.map(s=>s.id),z))};
   S.plaene.push(p); S.std[t.key]={plan:p.id,notiz:"Gruppenarbeit: Brücken modellieren"};
   /* Hausaufgaben in jeder zweiten Stunde und in der letzten vor heute */
-  for(const g of S.gruppen){const A=g.fach.startsWith("Mathe")?["Buch S. 84 Nr. 3 und 5","Arbeitsblatt fertig rechnen","Buch S. 91 Nr. 2 a bis d","Lernplan Aufgabe 4"]:["Buch S. 42 lesen, Nr. 2","Zeitungsartikel mitbringen","Stichworte zum Kurzvortrag"];
-    termine(g.id).filter(t=>t.d<=HEUTE).reverse().forEach((t,i)=>{if(i%2===0)(S.std[t.key]??={}).ha=A[(i/2)%A.length];
-      if(i<24&&i%3!==2)(S.std[t.key]??={}).notiz=["Aufgaben besprochen, die letzte ist noch offen","Partnerarbeit, lief gut","Neues Thema eingeführt, Beispiel nächstes Mal wiederholen","Fragen gesammelt, Tafelbild fotografiert"][i%4]})}
+  for(const g of S.gruppen) demoStunden(g,HEUTE);
   neuRechnen();
   /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
   const b=S.zeitraeume.find(z=>z.id==="z1");
