@@ -56,10 +56,10 @@ const DEMO_REIHEN = {
 function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function leererStand(){
-  return abschnitte({version:8, thema:"hell", drehen:false,
+  return abschnitte({version:9, thema:"hell", drehen:false,
     jahr:{von:"2026-09-02",bis:"2027-07-16"},
     zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
-    eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
+    eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",mn:"2027-04-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
     zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, notiz:[], fern:[], nr:1});
@@ -115,6 +115,8 @@ function erneuern(s){
   s.sonst??=[]; s.spaeter??=[]; s.nStd??=Math.max(6,...s.plan.map(p=>p.std));
   if(s.version===6){const j=s.jahr.von.startsWith("2026"),e=s.eck;if(j){e.ne2||="2027-07-05";e.zk2||="2027-07-09"}s.eck={ne10:j?"2027-06-25":"",zk10:"",zg10:j?"2027-07-02":"",...e};s.version=7}
   if(s.version===7){if(s.jahr.von.startsWith("2026"))s.eck.zk10||="2027-06-29";s.version=8}
+  /* mn = Mahnungen eintragen */
+  if(s.version===8){s.eck.mn||=s.jahr.von.startsWith("2026")?"2027-04-12":"";s.version=9}
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
   delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[];
   return s;
@@ -122,7 +124,7 @@ function erneuern(s){
 /* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
 function naechstesJahr(alt,mitKlassen){
   const d=jahrDaten(+alt.jahr.von.slice(0,4)+1); if(!d) return null;
-  const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
+  const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,mn:"",b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
   for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
   if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);const hoch=t=>t.replace(/^\d+/,x=>String(+x+1).padStart(x.length,"0"));for(const k of n.klassen){k.name=hoch(k.name);for(const s of k.schueler)if(s.kl)s.kl=hoch(s.kl)}

@@ -36,7 +36,7 @@ function halbjahrStart(){let d=plus(S.eck.hz,1);while(tagNr(d)%6===0||frei(d))d=
 const istZehn=g=>/^10/.test(klasse(gruppe(g)?.kl)?.name||"");
 const endeFuer=(g,bis=S.jahr.bis)=>istZehn(g)&&S.eck.zg10&&S.eck.zg10<bis?S.eck.zg10:bis;
 const fristen=(z,g)=>{const e=S.eck,x=istZehn(g);return ["za","z2"].includes(z)?[e.ne,e.zk]:["zb","z4"].includes(z)?[x&&e.ne10||e.ne2,x&&(e.zk10||e.zg10)?e.zk10:e.zk2]:[]};
-const TERMINE=()=>{const e=S.eck,f=e.ne10||e.zk10||e.zg10?" Klasse 5–9":"";return [[e.b1,"Beratungstag"],[e.ne,"Ende der Noteneingabe"],[e.zk,"Zeugniskonferenz"],[e.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[e.b2,"Beratungstag"],[e.ne10,"Ende der Noteneingabe Klasse 10"],[e.zk10,"Zeugniskonferenz Klasse 10"],[e.zg10,"Zeugnisse Klasse 10"],[e.ne2,"Ende der Noteneingabe"+f],[e.zk2,"Zeugniskonferenz"+f],...S.spaeter.map(w=>[w.ab,"Neuer Stundenplan"]),[S.jahr.bis,"Letzter Schultag, Zeugnisse"]].filter(x=>x[0])};
+const TERMINE=()=>{const e=S.eck,f=e.ne10||e.zk10||e.zg10?" Klasse 5–9":"";return [[e.b1,"Beratungstag"],[e.ne,"Ende der Noteneingabe"],[e.zk,"Zeugniskonferenz"],[e.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[e.mn,"Mahnungen eintragen"],[e.b2,"Beratungstag"],[e.ne10,"Ende der Noteneingabe Klasse 10"],[e.zk10,"Zeugniskonferenz Klasse 10"],[e.zg10,"Zeugnisse Klasse 10"],[e.ne2,"Ende der Noteneingabe"+f],[e.zk2,"Zeugniskonferenz"+f],...S.spaeter.map(w=>[w.ab,"Neuer Stundenplan"]),[S.jahr.bis,"Letzter Schultag, Zeugnisse"]].filter(x=>x[0])};
 function anlaesse(d){
   const a=TERMINE().filter(x=>x[0]===d).map(x=>x[1]);
   return a.concat(S.tage.filter(t=>t.d===d).map(t=>t.name));

@@ -485,6 +485,7 @@ function vEinst(){
     return `<table class="plan termine"><thead><tr><th>Termin</th><th>1. Halbjahr</th><th>2. Halbjahr<br>Klasse 5–9</th><th>2. Halbjahr<br>Klasse 10</th></tr></thead><tbody>
     <tr><td>Beginn</td>${tag("jahr","von",S.jahr.von,"Erster Schultag")}<td>${langDatum(halbjahrStart())}</td><td>${langDatum(halbjahrStart())}</td></tr>
     <tr><td>Beratungstag</td>${tag("eck","b1",e.b1,"Beratungstag 1. Halbjahr")}${tag("eck","b2",e.b2,"Beratungstag 2. Halbjahr")}<td>${e.b2?langDatum(e.b2):"–"}</td></tr>
+    <tr><td>Mahnungen eintragen</td><td>–</td>${tag("eck","mn",e.mn,"Mahnungen eintragen")}<td>${e.mn?langDatum(e.mn):"–"}</td></tr>
     <tr><td>Ende der Noteneingabe</td>${tag("eck","ne",e.ne,"Noteneingabe 1. Halbjahr")}${tag("eck","ne2",e.ne2,"Noteneingabe 2. Halbjahr")}${tag("eck","ne10",e.ne10,"Noteneingabe Klasse 10")}</tr>
     <tr><td>Zeugniskonferenz</td>${tag("eck","zk",e.zk,"Zeugniskonferenz 1. Halbjahr")}${tag("eck","zk2",e.zk2,"Zeugniskonferenz 2. Halbjahr")}${tag("eck","zk10",e.zk10,"Zeugniskonferenz Klasse 10")}</tr>
     <tr><td>Zeugnisse</td>${tag("eck","hz",e.hz,"Halbjahreszeugnisse")}${tag("jahr","bis",S.jahr.bis,"Letzter Schultag")}${tag("eck","zg10",e.zg10,"Zeugnisse Klasse 10")}</tr></tbody></table>`})()}<p class="leise" style="margin:10px 0 0">Für Klasse 10 endet der Unterricht mit der Ausgabe der Zeugnisse. Ted plant danach keine Stunden mehr.</p></div>

@@ -5,7 +5,7 @@ let kal=null;   /* {feld, leer, d, m} oder {von, bis, teil, m, fertig} */
 const KALFARBE={b:"var(--mr)",k:"var(--ro)",f:"var(--li)",z:"var(--gr)",h:"var(--akt)"};
 function wichtigeDaten(){
   const L=[[heute(),"Heute","h"],[S.jahr.von,"Erster Schultag","z"]], da=new Set();
-  for(const [d,n] of TERMINE()) L.push([d,n,/Beratung/.test(n)?"b":/onferenz|Noteneingabe/.test(n)?"k":"z"]);
+  for(const [d,n] of TERMINE()) L.push([d,n,/Beratung/.test(n)?"b":/onferenz|Noteneingabe|Mahnungen/.test(n)?"k":"z"]);
   for(const t of S.tage) if(t.d) L.push([t.d,t.name,/Beratung/.test(t.name)?"b":"z"]);
   for(const [n,von,bis] of FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von]))) if(von&&bis>=S.jahr.von&&von<=S.jahr.bis) L.push([von,n+(bis>von?" bis "+kurzDatum(bis):""),"f"]);
   return L.filter(([d,n])=>d&&!da.has(d+n)&&da.add(d+n)).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);

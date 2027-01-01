@@ -12,6 +12,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Zeitraum und Filter stehen auf jeder Seite am selben Platz. „Versetzung“ heißt jetzt „Mahnungen“.
 - „gemahnt“ und „nicht gemahnt“ in Benoten führen zur Mahnung dieses Schülers.
 - Findet ein Filter nichts, steht das groß da, mit „Filter zurücksetzen“.
+- Neuer Termin „Mahnungen eintragen“ am 12.04.2027, änderbar unter Einrichten, Zeiträume und freie Tage.
 - Sitzplan ohne Einträge drucken (A4 quer) oder als Bild speichern, wahlweise nur mit Vornamen.
 - „Nach oben“ am Ende langer Listen. Die Tabellenüberschrift verdeckt die Liste beim Scrollen vollständig.
 
