@@ -74,7 +74,7 @@ const A={
     /* der gewählte Zeitraum bleibt beim Wechsel; nur die Endnoten-Übersicht gibt es unter Einträge nicht, sie kommt beim Zurückwechseln wieder */
     if(d.v==="ein"){geheZu("noten");ui.zeig="ein";if(ui.ber==="u:"){ui.ber=ui.berVor||null;ui.berU=true}return zeichne(1)}
     if(d.v==="noten"){ui.zeig="noten";if(ui.berU){ui.berVor=ui.ber;ui.ber="u:"}ui.berU=false}
-    geheZu(d.v);if(d.v==="einst"&&ui.kap==="bild")ui.kap="klassen";if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
+    geheZu(d.v);if(d.v==="kind"){ui.kl=gruppe(ui.g)?.kl;ui.kind=null}if(d.v==="stunde"&&ui.g&&!ui.key?.startsWith(ui.g+"|")){const n=termine(ui.g).find(t=>t.d>=heute()&&!t.aus);if(n)ui.key=n.key}zeichne(1)},
   jetzt:()=>{const j=jetzt();geheZu("stunde");ui.key=j.t.key;ui.g=j.t.g;ui.modus="sitz";zeichne(1)},
   zurueck:()=>{if(ui.entwurf){const e=ui.er.pop();if(e){ui.entwurf={...JSON.parse(e),name:ui.entwurf.name};ui.wahl=null;zeichne()}return}
     const x=rueck.pop();if(x){const ids=()=>Object.values(S.fest).flat().map(f=>f.i),vor=ids();S=JSON.parse(x.s);

@@ -67,7 +67,7 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .feld>p.leise{margin:10px 0 0}.seg{display:inline-flex}.seg button{margin-left:-1px}.seg button:first-child{margin-left:0}
 /* Woche */
 .woche{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));gap:6px;height:max(100dvh/var(--z,1) - 62px,var(--n)*70px + var(--p)*22px + 28px);margin-bottom:-66px}
-.woche.eng .block .fuss button{height:22px}.woche.eng .block .auf b{padding:1px 10px;margin-bottom:1px}
+.woche.eng .block .auf b{padding:1px 10px;margin-bottom:1px}
 .pause{grid-column:1/-1;display:flex;align-items:center;justify-content:center;background:var(--frei);font-size:14px;font-weight:600;line-height:1}.freistd{display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:14px;box-shadow:inset 0 0 0 1px var(--li2);min-height:0}
 .marke{display:flex;align-items:center;justify-content:center;text-align:center;background:var(--frei);color:var(--tx);font-weight:600;padding:4px;min-height:0;overflow:hidden}.raster td button.markeF{background:var(--frei)}
 .woche .tag{padding:0;font-weight:700}.woche .tag.heut{color:var(--blau)}
@@ -83,7 +83,6 @@ button.frage.frage.frage{background:#b00012;color:#fff;box-shadow:none;font-weig
 .block button{background:transparent;box-shadow:none}
 .block .auf{flex:1;height:auto;white-space:normal;text-align:left;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0}
 .block .auf b{display:block;background:var(--fr);color:var(--tx);padding:2px 10px;margin-bottom:3px}.block .auf span{font-size:14px;line-height:1.3;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.block.lang .auf span{white-space:normal}.block .auf{overflow:hidden}.block .auf>*{flex:none}
-.block .fuss{display:flex}.block .fuss button{flex:1;height:26px;font-size:14px;color:var(--tx2);justify-content:flex-start;padding:0 10px}
 .block.aus{background:var(--frei)}.block.aus b{text-decoration:line-through}
 /* Sitzplan */
 .raum{display:grid;gap:8px;padding:2px 0}
@@ -170,7 +169,7 @@ tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hove
 }
 @media(max-width:1400px){th,td{padding:3px 5px}}
 @media(max-width:1150px){.feld{padding:8px 8px 76px}.sitz{padding:6px}.sitz .vn{font-size:16px}th,td{padding:3px 5px}.verl{min-width:60px}}
-@media(max-height:780px) and (min-width:901px){#kopf button{height:51px}}
+@media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
 @media(max-height:670px) and (min-width:901px){#kopf button{height:45px;gap:1px;line-height:1.05}#kopf .haupt{height:62px}.rechts button{height:36px}}
 @media(max-height:610px) and (min-width:901px){#kopf button{height:40px}#kopf svg{width:20px;height:20px}#kopf b{height:41px}.rechts button{height:33px}}
 .stand2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.stand2 button{height:auto;padding:14px;flex-direction:column;display:flex;gap:6px;align-items:center}

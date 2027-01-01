@@ -6,5 +6,6 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Links oben führt „Zurück“ zur letzten Seite, so wie du sie verlassen hast, auch mit der Zurück-Geste am Tablet.
 - Das Einstellungssymbol steht auf jeder Seite am selben Platz und öffnet die passende Einstellung.
 - Rückgängig zeigt die Seite, auf der die Änderung war.
-- „Aussehen“ links unten: alle zehn Farben als kleine Ansichten, Vergrößerung 0 bis 3 je Gerät.
+- „Aussehen“ unter Einrichten: alle zehn Farben als kleine Ansichten, Vergrößerung 0 bis 3 je Gerät.
 - „Einträge“ und „Benoten“ sind eigene Reiter mit gemeinsamem Zeitraum.
+- Stundenplan ohne Verknüpfung zu den Einträgen: Ein Tipp auf die Stunde öffnet den Sitzplan.
