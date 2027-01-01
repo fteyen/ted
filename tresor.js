@@ -166,8 +166,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&auto.art==
 /* ---------- Anmeldung ---------- */
 let altbestand=null, neuDatei=null, tuer="pw", code="", tuerZu=false;
 const FINGER=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5a11 11 0 0 1 12 0M3.5 16v-3a8.5 8.5 0 0 1 17 0v3M7 19v-6a5 5 0 0 1 10 0v5M10 21v-8a2 2 0 0 1 4 0v8"/></svg>`;
-/* jede Seite vor dem Öffnen hat unten den Link zu Info und Datenschutz */
-const torBild=karte=>karte.replace(/<\/div>$/,`<p class="tinfo"><a href="datenschutz.html">Info und Datenschutz</a></p></div>`);
+/* jede Seite vor dem Öffnen: Logo und Name oben in der Karte, darunter der Satz zu den Daten.
+   Beim Öffnen steht der Kopf bei Passwort, Zahlencode und Fingerabdruck an derselben Stelle (.oben1), der erste Start ist mittig. */
+const torBild=karte=>`<div class="tor${tresor.box?schnell.finger||schnell.code?" oben1 mitcode":" oben1":""}">${karte.replace(/^(<div class="karte tuer[^>]*>)(<h1>Ted<\/h1>)?/,(m,d,h)=>`${d}<div class="torkopf"><img src="bild.svg" alt="" width="72" height="72"><div>${h||"<b>Ted</b>"}<span>Noten, Sitzplan und Stundenplan</span></div></div>`)}<p class="tinfo">Nichts online. Alle Daten bleiben auf deinem Gerät.<br><a href="datenschutz.html">Info und Datenschutz</a></p></div>`;
 function schloss(fehler,hinweis){
   const h=s=>`<p class="hinw ${fehler?"rot":"leise"}" role="status">${esc(fehler||hinweis||s)}</p>`, pw=`<button data-t="pw">Passwort</button>`;
   $("#inhalt").innerHTML=torBild(`<div class="karte tuer schloss"><h1>Ted</h1>`+(tuer==="finger"

@@ -284,7 +284,11 @@ tr.ziel>td{background:var(--frei)}
 .haf{display:grid;gap:8px;min-width:0}.haf label b{width:92px}.haz .hah{height:96px;padding:6px 12px;justify-content:center;gap:2px}.hah b{display:flex;justify-content:space-between;gap:10px}.hah i{font-style:normal;font-weight:400;color:var(--tx2);text-decoration:underline;text-underline-offset:3px}
 .hah .zwei{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #hsuche{flex:1;min-width:120px}.stk{box-shadow:inset 0 0 0 1px var(--li);padding:4px 12px 10px;margin-bottom:8px;overflow-wrap:anywhere}.stk.jetzt{background:var(--frei)}.stk p{margin:2px 0 0}.stk .lk{margin-right:8px}
-.tuer input[hidden]{display:none}.tinfo{margin:14px 0 0}.tinfo a{color:var(--blau);text-underline-offset:3px;display:inline-block;padding:10px 0}
+.tuer input[hidden]{display:none}/* Startseite mit Logo */
+.zu main:has(.tor){display:block}.tor{width:470px;max-width:100%;min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}.tor.oben1{justify-content:flex-start;padding-top:max(0px,calc(50dvh/var(--z,1) - 232px))}.tor.oben1.mitcode{padding-top:max(0px,calc(50dvh/var(--z,1) - 322px))}
+.tor .tuer{margin:0;width:100%;max-width:none;padding:24px 28px;box-shadow:var(--sch),inset 0 0 0 1px var(--li)}.torkopf{display:flex;align-items:center;gap:16px;margin-bottom:18px;text-align:left}.torkopf img{flex:none}.torkopf :is(h1,b){display:block;font-size:40px;line-height:1;font-weight:700;margin:0 0 4px!important}.torkopf span{color:var(--tx2)}.tor form .haupt{min-width:150px}
+.tinfo{text-align:center;margin:14px 0 0}.tinfo a{color:var(--blau);text-underline-offset:3px;display:inline-block;padding:10px 0}
+@media(max-height:700px){.zu main:has(.tor){padding:6px 16px}.tor .tuer{padding:14px 24px}.torkopf{margin-bottom:10px}.torkopf img{width:52px;height:52px}.torkopf :is(h1,b){font-size:28px}.tinfo{margin-top:6px}.tinfo br{display:none}.tinfo a{padding:6px 0}}
 /* im Sitzplan gibt es keine Leiste unten, der Platz dafür würde nur leer rollen */
 .feld:has(.mitp){padding-bottom:12px}
 /* Info und Datenschutz, eigene Seite */
