@@ -141,12 +141,25 @@ function stempeln(t,sid,w){
 function sammeln(g,von,bis){
   const m={}; for(const s of sch(g)) m[s.id]=[];
   for(const e of S.e) if(e.g===g&&e.d>=von&&e.d<=bis&&m[e.s]) m[e.s].push(e);
+  for(const e of fehlend(g,von,bis)) m[e.s]?.push(e);
   return m;
+}
+/* fehlende Unterschriften und Berichtigungen als berechnete Einträge, sobald die Frist vorbei ist */
+function fehlend(g,von,bis){
+  const h=heute();
+  return leistungen(g,von,bis).filter(l=>plus(l.d,S.wert.frist)<=h).flatMap(l=>[["fu",l.u,"uok"],["fb",l.b,"bok"]].flatMap(([a,an,f])=>an?offen(l,f).map(s=>({s:s.id,g,d:l.d,a,l:l.id,titel:l.titel})):[]));
 }
 /* fehlende Hausaufgabe zählt wie schriftliche Mitarbeit -1 */
 function bilanz(es){
-  let sum=0,n=0; for(const e of es){if(!S.zaehlt[e.a==="ha"?"s":e.a])continue;n++;sum+=(e.a==="m"||e.a==="s")?e.w:-1}
-  return {sum,n};
+  let sum=0,n=0,ve=0;
+  for(const e of es){
+    if(!S.zaehlt[e.a==="ha"?"s":e.a]) continue;
+    if(e.a==="ve"){ve++;continue}
+    if(e.a==="m"||e.a==="s"){n++;sum+=e.w} else if(S.wert[e.a]){n++;sum-=S.wert[e.a]}
+  }
+  /* Verspätungen zählen nur in vollen Gruppen, z. B. je drei */
+  const g=S.wert.ve?Math.floor(ve/S.wert.veJe):0;
+  return {sum:sum-g*S.wert.ve,n:n+g};
 }
 const plusText=n=>n>0?"+"+n:n<0?"−"+(-n):"0";
 
@@ -163,8 +176,8 @@ function notenText(t){
 function schnitt(paare){let s=0,g=0;for(const [n,w] of paare)if(WERT[n]!=null&&w>0){s+=WERT[n]*w;g+=w}return g?s/g:null}
 function leistungen(g,von,bis){return S.lst.filter(l=>l.g===g&&l.d>=von&&l.d<=bis).sort((a,b)=>a.d<b.d?-1:1)}
 const gewicht=g=>{const s=S.gewicht[gruppe(g).fach]??50;return {gm:100-s,gs:s}};
-/* ab 3 Einträgen derselben Art im Thema oder Zeitraum wird markiert */
-const MARKE=3, markiert=es=>["st","un","ma"].map(a=>[a,es.filter(e=>e.a===a&&!e.erl).length]).filter(x=>x[1]>=MARKE);
+/* ab S.wert.marke Einträgen derselben Art im Thema oder Zeitraum wird markiert */
+const markiert=es=>["ve","st","un","ma"].map(a=>[a,es.filter(e=>e.a===a&&!e.erl).length]).filter(x=>x[1]>=S.wert.marke);
 /* Wie viele Punkte ergeben die Note 1? Entweder so viele, wie der beste Schüler hat, oder ein Anteil der möglichen Punkte (2 je Stunde) */
 function messlatte(g,von,bis,sam){
   const h=heute(), std=termine(g).filter(t=>!t.aus&&t.d>=von&&t.d<=bis&&t.d<=h).reduce((a,t)=>a+t.len,0), moeglich=std*2;

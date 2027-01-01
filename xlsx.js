@@ -42,6 +42,6 @@ function jahrBlaetter(){
   const thema={}; for(const t of alleTermine()) thema[t.key]=t.r&&reihe(t.r).titel;
   const E=[...S.e].filter(e=>wer[e.s]).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);
   const X=S.gruppen.flatMap(g=>FIXBAR.flatMap(z=>{const f=fixiert(z,g.id);return f?sch(g.id).filter(s=>f.z[s.id]).map(s=>[gName(g.id),f.name,{d:f.d},s.nach,s.vor,...["m","s","e"].map(t=>zahlNote(f.z[s.id][t]))]):[]}));
-  return [...B,...(X.length?[{name:"Endnoten",zeilen:[["Gruppe","Zeitpunkt","Gespeichert am","Nachname","Vorname","Mündlich","Schriftlich","Note"],...X]}]:[]),{name:"Einträge",zeilen:[["Datum","Stunde","Gruppe","Thema","Nachname","Vorname","Eintrag","Wert","Entschuldigt","Erledigt"],...E.map(e=>[{d:e.d},e.t,gName(e.g),thema[e.g+"|"+e.d+"|"+e.t]||"",wer[e.s].nach,wer[e.s].vor,ARTEN[e.a].name,e.a==="ha"?-1:e.a==="m"||e.a==="s"?e.w:"",e.a==="ab"?(e.ok?"ja":"nein"):"",e.erl?{d:e.erl}:""])]}];
+  return [...B,...(X.length?[{name:"Endnoten",zeilen:[["Gruppe","Zeitpunkt","Gespeichert am","Nachname","Vorname","Mündlich","Schriftlich","Note"],...X]}]:[]),{name:"Einträge",zeilen:[["Datum","Stunde","Gruppe","Thema","Nachname","Vorname","Eintrag","Wert","Entschuldigt","Erledigt"],...E.map(e=>[{d:e.d},e.t,gName(e.g),thema[e.g+"|"+e.d+"|"+e.t]||"",wer[e.s].nach,wer[e.s].vor,ARTEN[e.a].name,e.a==="ha"?-S.wert.ha:e.a==="m"||e.a==="s"?e.w:"",e.a==="ab"?(e.ok?"ja":"nein"):"",e.erl?{d:e.erl}:""])]}];
 }
 const zahlNote=n=>/^[1-6]$/.test(n||"")?+n:n||"";
