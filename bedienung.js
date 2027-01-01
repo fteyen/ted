@@ -4,7 +4,7 @@ const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOf
 /* ---------- Verlauf ---------- */
 /* Jeder Wechsel von Reiter, Klasse, Arbeit oder Einstellung ist ein Schritt. Der Pfeil in der Kopfzeile, die Zurück-Geste am Tablet
    und die Zurück-Taste des Browsers führen zur vorigen Seite, so wie sie verlassen wurde. */
-const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell","hist","hs"];
+const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell","hist","hs","rkop"];
 let orte=[], ortNr=0, ortLauf=Date.now(), ortGeht=false;
 const ortSig=()=>JSON.stringify([ui.v,ui.v==="noten"?einTab():0,["noten","stunde","schrift","offen","reihen"].includes(ui.v)?ui.g:0,ui.v==="einst"?ui.kap:0,ui.v==="schrift"?ui.lst:0,ui.v==="kind"?[ui.kl,ui.kind]:0].map(x=>x||0));
 const ortJetzt=()=>({v:ui.v,sig:ortSig(),ui:JSON.stringify(Object.fromEntries(Object.entries(ui).filter(([k])=>!FLUECHTIG.includes(k)))),y:$(".feld")?.scrollTop||0});
@@ -99,7 +99,7 @@ const A={
   einstZu:d=>{
     if(ui.v==="einst"&&(!d.k||ui.kap===d.k)){let i=ortNr;while(i>=0&&orte[i].v==="einst")i--;return i<0?A.ansicht({v:"plan"}):history.go(i-ortNr)}
     geheZu("einst");ui.kap=d.k;zeichne(1)},
-  gruppe:d=>{ui.g=d.g;ui.rw=null;ui.rneu=null;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
+  gruppe:d=>{ui.g=d.g;ui.rw=null;ui.rneu=ui.rkop=null;ui.stand=null;ui.ber=ui.ber?.startsWith("z:")||ui.ber==="f:"||ui.ber==="u:"?ui.ber:null;ui.lst=null;ui.impOk=0;zeichne()},
   woche:d=>{ui.w=+d.n?plus(ui.w,+d.n):montag(jetzt().t?.d||heute());zeichne()},
   stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
   modus:d=>{ui.menue=null;ui.modus=d.m;ui.pop=null;zeichne()},
@@ -139,7 +139,7 @@ const A={
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
   lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
-  zurReihe:d=>{geheZu("reihen");ui.g=d.g;ui.rneu=null;ui.rw=d.id;zeichne(1)},
+  zurReihe:d=>{geheZu("reihen");ui.g=d.g;ui.rneu=ui.rkop=null;ui.rw=d.id;zeichne(1)},
   zuNote:d=>{A.abschnitt(d);ui.filter="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
   zuAnlass:d=>{const n=S.notiz.find(n=>n.i==d.i);if(!n)return;if(n.a==="l")return A.lstAuf({id:n.r});if(n.a==="z"){const [z,g]=n.r.split("@");return A.zuNote({z,g,sid:n.s})}A.stunde({key:n.r,m:"sitz"});ui.pop=n.s;zeichne()},
   /* die Striche sind schmal: mit dem Finger gilt der nächste Strich mit Eintrag, mit der Maus genau der getroffene */
@@ -227,7 +227,7 @@ const A={
   alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
   tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
   zumThema:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
-  reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht.");zeichne()},
+  reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht."+rvAuch(r.g));zeichne()},
   impPruefen:()=>{ui.impOk=1;zeichne()},
   impFertig:()=>{const R=impLesen(ui.imp).filter(r=>!r.fehler);aendern(()=>{for(const r of R)for(const g of r.ziel)S.reihen.push({id:"r"+S.nr++,g:g.id,titel:r.titel,std:r.std,ab:r.ab})},"Reihen sind eingetragen und im Stundenplan verteilt.");ui.imp="";ui.impOk=0;zeichne()},
   kap:d=>{ui.kap=d.k;zeichne()}, pinsel:d=>{ui.pinsel=d.g;zeichne()},
@@ -468,7 +468,7 @@ document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer")
 addEventListener("resize",()=>{if(ui.pop)platziere()});
 setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
-function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
+function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();

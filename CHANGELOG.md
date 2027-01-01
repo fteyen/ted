@@ -2,6 +2,10 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.dorothy
+- Reihen übernehmen: aus einer anderen Klasse oder aus einem früheren Schuljahr, mit Vorschau im Kalender.
+- Parallelklassen verknüpfen: Jede Änderung an einer Reihe gilt dann in allen verknüpften Klassen. Noten bleiben getrennt.
+
 ## 27.carl
 - Reihen: jede Reihe hat eine eigene Zeile. Balken verschieben, mit den Griffen verlängern oder kürzen, die folgenden rücken mit.
 - Neue Reihe: Ted zeigt die vorherige und schlägt Beginn und Länge vor.

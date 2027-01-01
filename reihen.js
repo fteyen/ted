@@ -54,24 +54,90 @@ function rBis(g,T,i){
   return [...F,[endeFuer(g),"Schuljahresende"]].map(([d,n])=>({n,std:rSumme(T.slice(i).filter(t=>t.d<=d))})).filter(x=>x.std>0);
 }
 
+/* ---------- Verknüpfte Klassen ----------
+   S.rv = [[Gruppe, Gruppe, …], …]: diese Gruppen haben immer dieselben Reihen. Jede Gruppe behält eigene Einträge mit eigener id,
+   damit Noten getrennt bleiben; r.v sagt, welche Reihen zusammengehören. aendern() gleicht nach jeder Änderung an. */
+const rvMit=g=>(S.rv?.find(L=>L.includes(g))||[]).filter(x=>x!==g);
+const rvNamen=L=>L.map(gName).join(", ").replace(/, ([^,]*)$/," und $1"), rvAuch=g=>{const L=rvMit(g);return L.length?" Gilt auch für "+rvNamen(L)+".":""};
+const rvBildVon=g=>JSON.stringify(rVon(g).map(r=>[r.v,r.titel,r.std,r.ab||""]));
+function rvBild(){return S?.rv?Object.fromEntries(S.rv.flat().map(g=>[g,rvBildVon(g)])):{}}
+function rvAbgleich(vor){
+  if(!S.rv) return;
+  /* gelöschte Gruppen zuerst heraus, sonst würde ihr leerer Plan auf die anderen übertragen */
+  S.rv=S.rv.map(L=>L.filter(gruppe)).filter(L=>L.length>1); if(!S.rv.length){delete S.rv;return}
+  for(const L of S.rv){const X=L.filter(g=>g in vor&&vor[g]!==rvBildVon(g));if(X.length)rvAngleichen(X.includes(ui.g)?ui.g:X[0],L)}
+}
+function rvAngleichen(q,L){
+  const R=rVon(q); for(const r of R) r.v??="v"+S.nr++; const V=new Set(R.map(r=>r.v));
+  for(const h of L){
+    if(h===q) continue; const alt=rVon(h), weg=new Set(), nimm=f=>{const x=alt.find(x=>!weg.has(x)&&f(x));if(x)weg.add(x);return x};
+    const N=R.map(r=>({r,p:nimm(x=>x.v===r.v)})); for(const n of N) n.p??=nimm(x=>!V.has(x.v)&&rGleich(x.titel)===rGleich(n.r.titel));
+    const neu=N.map(({r,p})=>({...(p||{id:"r"+S.nr++,g:h}),v:r.v,titel:r.titel,std:r.std,ab:r.ab||""}));
+    S.reihen=S.reihen.filter(r=>r.g!==h).concat(neu);
+  }
+}
+/* Parallelklassen: gleiches Fach, gleicher Jahrgang */
+const rvParallel=g=>{const a=gruppe(g),st=x=>parseInt(klasse(x.kl).name);return S.gruppen.filter(x=>x.id!==g&&x.fach===a.fach&&st(x)===st(a)).map(x=>x.id)};
+function rvPlan(){const g=ui.g, an=ui.rkop.an||(rvMit(g).length?rvMit(g):rvParallel(g)); return {an,q:rVon(g).length?g:an.find(x=>rVon(x).length)||g}}
+function rvKarte(){
+  const g=ui.g, {an,q}=rvPlan(), da=rvMit(g), T1=new Set(rVon(q).map(r=>rGleich(r.titel))), V=new Set(rVon(q).map(r=>r.v).filter(Boolean)), mitNote=r=>Object.keys(S.noten).some(k=>k.startsWith("r|"+r.id+"|"));
+  const fort=[g,...an].filter(x=>x!==q).map(x=>[x,rVon(x).filter(r=>!T1.has(rGleich(r.titel))&&!V.has(r.v))]).filter(x=>x[1].length);
+  return `<div class="karte rk" id="rkop"><h2>Klassen verknüpfen mit ${esc(gName(g))}</h2><p>Verknüpfte Klassen haben dieselben Reihen. Verschiebst, kürzt oder löschst du eine Reihe in einer Klasse, ändert sie sich in allen. Noten und Einträge bleiben getrennt.</p>
+  <div class="zeile">${rvParallel(g).concat(da.filter(x=>!rvParallel(g).includes(x))).map(x=>kn("rvWahl",(an.includes(x)?"✓ ":"")+esc(gName(x)),{id:x},"",an.includes(x))).join("")}</div>
+  ${an.length?`<p>Für alle gilt der Plan von <b>${esc(gName(q))}</b> mit ${rVon(q).length===1?"1 Reihe":rVon(q).length+" Reihen"}.</p>`:""}${fort.map(([x,R])=>`<p class="rot">In ${esc(gName(x))} ${R.length===1?"fällt":"fallen"} weg: ${R.map(r=>esc(r.titel)+(mitNote(r)?" (mit Noten)":"")).join(", ")}</p>`).join("")}
+  <div class="zeile" style="margin:0"><span class="lueck"></span>${kn("rkWeg","Abbrechen")}${an.length?kn("rvOk","Verknüpfen",{},"haupt"):da.length?kn("rvOk","Verknüpfung lösen",{},"haupt"):""}</div></div>`;
+}
+
+/* ---------- Reihen übernehmen: aus einer anderen Klasse oder einem früheren Schuljahr ----------
+   ui.rkop = {q:"Schuljahr|Gruppe", an:[ids]}, an = null heißt: alle, die es hier noch nicht gibt */
+const rJahr=j=>j===T.aktiv?S:T.jahre[j], rGleich=t=>t.trim().toLowerCase();
+function rQuellen(ziel){
+  const z=gruppe(ziel), stufe=x=>parseInt(x)||0, zs=stufe(klasse(z.kl).name), L=[];
+  for(const j of Object.keys(T.jahre).filter(j=>j<=T.aktiv).sort().reverse()){
+    const s=rJahr(j);
+    for(const g of s.gruppen){
+      const R=s.reihen.filter(r=>r.g===g.id), k=s.klassen.find(k=>k.id===g.kl); if(!R.length||!k||(j===T.aktiv&&g.id===ziel)) continue;
+      L.push({q:j+"|"+g.id,jahr:j,name:k.name+" "+fachKurz(g.fach),R,passt:(g.fach===z.fach?2:0)+(stufe(k.name)===zs?1:0)});
+    }
+  }
+  return L;
+}
+/* die übernommenen Reihen kommen hinter die vorhandenen und nie in die Vergangenheit. In eine leere Klasse desselben Schuljahrs kommt der Plan genau so, auch mit festem Beginn. */
+function rKopie(ziel){
+  const Q=rQuellen(ziel), da=new Set(rVon(ziel).map(r=>rGleich(r.titel))), frisch=x=>x.R.some(r=>!da.has(rGleich(r.titel)));
+  const x=Q.find(x=>x.q===ui.rkop.q)||Q.reduce((a,b)=>!a||(b.passt+(frisch(b)?4:0))>(a.passt+(frisch(a)?4:0))?b:a,null); if(!x) return null;
+  const T0=rStunden(ziel), R=rVon(ziel), an=ui.rkop.an||x.R.filter(r=>!da.has(rGleich(r.titel))).map(r=>r.id), genau=!R.length&&x.jahr===T.aktiv;
+  const N=x.R.filter(r=>an.includes(r.id)).map((r,i)=>({id:"kop"+i,g:ziel,titel:r.titel,std:r.std,ab:genau?r.ab||"":""}));
+  if(N.length&&R.length){const f=rDanach(T0,R), h=heute(), i=T0.findIndex(t=>t.d>=h); if(i>f&&T0[f]&&T0[i].d>T0[f].d) N[0].ab=T0[i].d}
+  return {Q,x,da,an,N,T:T0,R:[...R,...N]};
+}
+function rKopKarte(v){
+  const L=rLage(v.T,v.R), da=v.N.filter(r=>L[r.id]), voll=v.N.filter(r=>!L[r.id]||L[r.id].std<r.std), jahre=[...new Set(v.Q.map(x=>x.jahr))], summe=v.N.reduce((a,r)=>a+r.std,0);
+  return `<div class="karte rk" id="rkop"><h2>Reihen übernehmen für ${esc(gName(ui.g))}</h2>
+  <div class="zeile"><label>Aus <select data-c="rkop" aria-label="Woher">${jahre.map(j=>`<optgroup label="${j===T.aktiv?"Dieses Schuljahr":"Schuljahr "+esc(j)}">${v.Q.filter(x=>x.jahr===j).map(x=>opt(x.q,x.name+(j===T.aktiv?"":" · "+j),v.x.q)).join("")}</optgroup>`).join("")}</select></label>${kn("rkAlle",v.an.length===v.x.R.length?"Keine":"Alle")}${Object.keys(T.jahre).some(j=>j<T.aktiv)?"":'<span class="leise">Frühere Schuljahre stehen hier, sobald es in Ted welche gibt.</span>'}</div>
+  <div class="zeile">${v.x.R.map(r=>{const an=v.an.includes(r.id);return kn("rkReihe",`${an?"✓ ":""}${esc(r.titel)} · ${r.std} Std.${v.da.has(rGleich(r.titel))?" · schon da":""}`,{id:r.id},"",an)}).join("")}</div>
+  <p>${!v.N.length?"Tippe an, was du übernehmen möchtest.":!v.T.length?"Der Stundenplan fehlt noch. Die Reihen erscheinen im Kalender, sobald du ihn einträgst.":`${v.N.length===1?"1 Reihe":v.N.length+" Reihen"}, ${summe} Stunden${da.length?": "+langDatum(L[da[0].id].von)+" bis "+langDatum(L[da.at(-1).id].bis):""}.${voll.length?` <span class="rot">Nicht genug Platz im Schuljahr für: ${voll.map(r=>esc(r.titel)).join(", ")}.</span>`:""}`}</p>
+  <div class="zeile" style="margin:0"><span class="leise">Noten und Einträge werden nicht übernommen.</span><span class="lueck"></span>${kn("rkWeg","Abbrechen")}${v.N.length?kn("rkOk",v.N.length===1?"Übernehmen":v.N.length+" Reihen übernehmen",{},"haupt"):""}</div></div>`;
+}
+
 const rPos=d=>Math.max(0,Math.min(100,abstand(S.jahr.von,d)/(abstand(S.jahr.von,S.jahr.bis)+1)*100)), rOrt=q=>`left:${rPos(q.von)}%;width:${rPos(plus(q.bis,1))-rPos(q.von)}%`;
 function rPlan(){
-  const g=ui.g, T=rStunden(g), nv=ui.rneu?rNeu(g):null, R=nv?nv.R:rVon(g), L=rLage(T,R), h=heute(), J=S.jahr, farbe=fachKlasse(gruppe(g).fach);
+  const g=ui.g, T=rStunden(g), nv=ui.rneu?rNeu(g):null, vk=!nv&&!!ui.rkop?.art, kv=!nv&&ui.rkop&&!vk?rKopie(g):null, mit=rvMit(g), R=nv?nv.R:kv?kv.R:rVon(g), L=rLage(T,R), h=heute(), J=S.jahr, farbe=fachKlasse(gruppe(g).fach);
   if(ui.rw&&!R.some(r=>r.id===ui.rw)) ui.rw=null;
   let mon="",d=J.von.slice(0,7); while(d<=J.bis.slice(0,7)){mon+=`<span style="left:${rPos(d+"-01")}%">${MONATE[+d.slice(5)-1]}</span>`;d=plus(d+"-28",7).slice(0,7)}
   const hinten=FERIEN.concat(S.frei.map(f=>[f.name,f.von,f.bis||f.von])).filter(f=>f[2]>=J.von&&f[1]<=J.bis).map(f=>`<i class="fe" title="${esc(f[0])}" style="${rOrt({von:f[1]<J.von?J.von:f[1],bis:f[2]>J.bis?J.bis:f[2]})}"></i>`).join("")+[S.eck.b1,S.eck.hz,S.eck.b2].filter(Boolean).map(d=>`<i class="he ek" style="left:${rPos(d)}%"></i>`).join("")+(h>=J.von&&h<=J.bis?`<i class="he" style="left:${rPos(h)}%"></i>`:"");
-  const zeile=r=>{const q=L[r.id], neu=r.id==="neu", an=neu||ui.rw===r.id;
-    const klein=!q?'<small class="rot">passt nicht ins Schuljahr</small>':q.std<r.std?`<small class="rot">nur ${q.std} von ${r.std} Std.</small>`:neu?"<small>Vorschlag</small>":r.ab?`<small>fest ab ${kurzDatum(r.ab)}</small>`:"";
-    return `<div class="zr${an?" an":""}"><button class="zn" ${neu?"disabled":`data-a="rWahl" data-id="${r.id}" aria-expanded="${an}"`}><span>${esc(r.titel)||"Neue Reihe"}</span>${klein}</button><div class="spur">${q?`<div class="ba ${farbe}${neu?" ne":""}" ${neu?"":'data-a="rWahl"'} data-id="${r.id}" style="${rOrt(q)}" title="${esc(r.titel)}: ${langDatum(q.von)} bis ${langDatum(q.bis)}"><span>${q.std} Std.</span>${an?'<i class="gr l"></i><i class="gr r"></i>':""}</div>`:""}${hinten}</div></div>`};
-  return `<div class="zb"><div class="zm">${mon}</div>${R.map(zeile).join("")}${nv?"":`<div class="zr"><span class="zn">${kn("rNeu","+ Neue Reihe")}</span><div class="spur">${hinten}</div></div>`}</div>
-  ${nv?rNeuKarte(nv):ui.rw?rKarte(reihe(ui.rw),T,R,L):R.length?'<p class="leise">Balken ziehen verschiebt die Reihe. Antippen zeigt die Griffe für Beginn und Länge. Die folgenden Reihen rücken mit, ein fester Beginn bleibt stehen.</p>':""}`;
+  const zeile=r=>{const q=L[r.id], neu=r.id==="neu", kop=r.id.startsWith("kop"), an=neu||ui.rw===r.id;
+    const klein=!T.length?"<small>noch kein Stundenplan</small>":!q?'<small class="rot">passt nicht ins Schuljahr</small>':q.std<r.std?`<small class="rot">nur ${q.std} von ${r.std} Std.</small>`:neu||kop?"<small>Vorschlag</small>":r.ab?`<small>fest ab ${kurzDatum(r.ab)}</small>`:"";
+    return `<div class="zr${an?" an":""}"><button class="zn" ${neu||kop?"disabled":`data-a="rWahl" data-id="${r.id}" aria-expanded="${an}"`}><span>${esc(r.titel)||"Neue Reihe"}</span>${klein}</button><div class="spur">${q?`<div class="ba ${farbe}${neu||kop?" ne":""}" ${neu||kop?"":'data-a="rWahl"'} data-id="${r.id}" style="${rOrt(q)}" title="${esc(r.titel)}: ${langDatum(q.von)} bis ${langDatum(q.bis)}"><span>${q.std} Std.</span>${an?'<i class="gr l"></i><i class="gr r"></i>':""}</div>`:""}${hinten}</div></div>`};
+  return `<div class="zb"><div class="zm">${mon}</div>${R.map(zeile).join("")}${nv||kv?"":`<div class="zr"><span class="zn">${kn("rNeu","+ Neue Reihe")}</span><div class="spur">${hinten}</div></div>`}</div>
+  ${mit.length&&!vk?`<div class="rvz"><span><b>Verknüpft mit ${esc(rvNamen(mit))}.</b> Jede Änderung gilt in ${mit.length===1?"beiden":"allen "+(mit.length+1)} Klassen.</span>${kn("rvAuf","Ändern")}</div>`:""}${nv||kv||vk||ui.rw?"":`<div class="zeile" style="margin:10px 0 0">${rQuellen(g).length?kn("rKop","Reihen übernehmen")+'<span class="leise">aus anderer Klasse oder früherem Schuljahr</span>':""}${!mit.length&&rvParallel(g).length?kn("rvAuf","Klassen verknüpfen")+`<span class="leise">mit ${esc(rvNamen(rvParallel(g)))}</span>`:""}</div>`}${nv?rNeuKarte(nv):vk?rvKarte():kv?rKopKarte(kv):ui.rw?rKarte(reihe(ui.rw),T,R,L):R.length?'<p class="leise">Balken ziehen verschiebt die Reihe. Antippen zeigt die Griffe für Beginn und Länge. Die folgenden Reihen rücken mit, ein fester Beginn bleibt stehen.</p>':""}`;
 }
 const rLaengen=(B,std,neu)=>B.length?`<div class="zeile"><span class="lab">Länge</span>${B.map(x=>kn("rLang",`bis ${esc(x.n)} (${x.std} Std.)`,{n:x.std},"",x.std===std)).join("")}</div>`:"";
 function rKarte(r,T,R,L){
   const q=L[r.id];
   return `<div class="karte rk"><div class="zeile"><input data-c="reihe" data-f="titel" data-id="${r.id}" data-k="rt${r.id}" value="${esc(r.titel)}" aria-label="Thema" style="flex:1;min-width:200px;font-weight:600"><label>Stunden <input type="number" min="1" max="200" data-c="reihe" data-f="std" data-id="${r.id}" value="${r.std}" aria-label="Stunden" style="width:76px"></label><label>Beginn <input type="date" readonly data-leer data-c="reihe" data-f="ab" data-id="${r.id}" value="${r.ab||q?.von||""}" aria-label="Beginn"></label>${q?`<span>bis ${langDatum(q.bis)}</span>`:""}</div>
   ${q?rLaengen(rBis(r.g,T,q.i0),r.std):""}
-  <div class="zeile" style="margin:0">${r.ab?kn("rLos","Direkt an die vorherige anschließen",{id:r.id}):""}${kn("zumThema","Einträge und Noten",{g:r.g,id:r.id})}<span class="lueck"></span>${kn("reiheWeg","Löschen",{id:r.id})}${kn("rWahl","Fertig",{id:r.id},"haupt")}</div></div>`;
+  <div class="zeile" style="margin:0">${r.ab?kn("rLos","Direkt an die vorherige anschließen",{id:r.id}):""}${kn("zumThema","Einträge und Noten",{g:r.g,id:r.id})}${S.gruppen.length>1?`<select data-c="rNach" data-id="${r.id}" aria-label="In andere Klasse kopieren">${opt("","Kopieren nach …","")}${[...S.gruppen].filter(x=>x.id!==r.g&&!rvMit(r.g).includes(x.id)).sort((a,b)=>(b.fach===gruppe(r.g).fach)-(a.fach===gruppe(r.g).fach)).map(x=>opt(x.id,gName(x.id),"")).join("")}</select>`:""}<span class="lueck"></span>${kn("reiheWeg",rvMit(r.g).length?"In allen Klassen löschen":"Löschen",{id:r.id})}${kn("rWahl","Fertig",{id:r.id},"haupt")}</div></div>`;
 }
 function rNeuKarte(v){
   const q=rLage(v.T,v.R).neu;
@@ -82,10 +148,18 @@ function rNeuKarte(v){
 }
 
 const rSetzen=(g,R,text)=>aendern(()=>{S.reihen=S.reihen.filter(r=>r.g!==g).concat(R)},text);
-const rText=(g,id)=>{const r=reihe(id),q=rLage(rStunden(g),rVon(g))[id];return r.titel+(q?": "+kurzDatum(q.von)+" bis "+kurzDatum(q.bis)+", "+r.std+" Stunden.":" passt nicht mehr ins Schuljahr.")};
+const rText=(g,id)=>{const r=reihe(id),q=rLage(rStunden(g),rVon(g))[id];return r.titel+(q?": "+kurzDatum(q.von)+" bis "+kurzDatum(q.bis)+", "+r.std+" Stunden.":rStunden(g).length?" passt nicht mehr ins Schuljahr.":".")+rvAuch(g)};
 Object.assign(A,{
-  rWahl:d=>{ui.rneu=null;ui.rw=ui.rw===d.id?null:d.id;zeichne()},
-  rNeu:()=>{ui.rw=null;ui.rneu={titel:"",std:0,ab:""};zeichne();$('[data-k="rneu"]')?.focus()},
+  rWahl:d=>{ui.rneu=ui.rkop=null;ui.rw=ui.rw===d.id?null:d.id;zeichne()},
+  rKop:()=>{ui.rw=ui.rneu=null;ui.rkop={q:"",an:null};zeichne();$("#rkop")?.scrollIntoView({block:"nearest"})},
+  rvAuf:()=>{ui.rw=ui.rneu=null;ui.rkop={art:"v",an:null};zeichne();$("#rkop")?.scrollIntoView({block:"nearest"})},
+  rvWahl:d=>{const {an}=rvPlan();ui.rkop.an=an.includes(d.id)?an.filter(x=>x!==d.id):[...an,d.id];zeichne()},
+  rvOk:()=>{const g=ui.g,{an,q}=rvPlan(),L=[g,...an];aendern(()=>{S.rv=(S.rv||[]).map(x=>x.filter(y=>!L.includes(y))).filter(x=>x.length>1);if(an.length){S.rv.push(L);rvAngleichen(q,L)}if(!S.rv.length)delete S.rv},an.length?rvNamen(L)+" sind verknüpft.":"Verknüpfung gelöst. Die Reihen bleiben, wie sie sind.");ui.rkop=null;zeichne()},
+  rkWeg:()=>{ui.rkop=null;zeichne()},
+  rkReihe:d=>{const v=rKopie(ui.g);ui.rkop={q:v.x.q,an:v.an.includes(d.id)?v.an.filter(i=>i!==d.id):[...v.an,d.id]};zeichne()},
+  rkAlle:()=>{const v=rKopie(ui.g);ui.rkop={q:v.x.q,an:v.an.length===v.x.R.length?[]:v.x.R.map(r=>r.id)};zeichne()},
+  rkOk:()=>{const v=rKopie(ui.g),n=v.N.length;aendern(()=>{for(const r of v.N)S.reihen.push({...r,id:"r"+S.nr++})},(n===1?"„"+v.N[0].titel+"“":n+" Reihen")+" aus "+v.x.name+(v.x.jahr===T.aktiv?"":" ("+v.x.jahr+")")+" übernommen."+rvAuch(ui.g));ui.rkop=null;zeichne()},
+  rNeu:()=>{ui.rw=ui.rkop=null;ui.rneu={titel:"",std:0,ab:""};zeichne();$('[data-k="rneu"]')?.focus()},
   rNeuWeg:()=>{ui.rneu=null;zeichne()},
   rAnlegen:()=>{const t=($('[data-k="rneu"]')?.value||"").trim();if(!t){melde("Trage zuerst das Thema ein.",1);return $('[data-k="rneu"]')?.focus()}
     ui.rneu.titel=t;const g=ui.g,v=rNeu(g);let id;rSetzen(g,v.R.map(r=>r.id==="neu"?{...r,titel:t,id:"?"}:r));const r=S.reihen.find(r=>r.id==="?");id=r.id="r"+S.nr++;speichern();ui.rneu=null;ui.rw=null;melde(rText(g,id));zeichne()},
@@ -93,6 +167,8 @@ Object.assign(A,{
   rLos:d=>{const r=reihe(d.id);aendern(()=>{r.ab=""});melde(rText(r.g,r.id));zeichne()}
 });
 Object.assign(C,{
+  rkop:el=>{ui.rkop={q:el.value,an:null}},
+  rNach:el=>{if(!el.value)return 1;const r=reihe(el.dataset.id);A.gruppe({g:el.value});ui.rkop={q:T.aktiv+"|"+r.g,an:[r.id]}},
   rneu:el=>{const f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;ui.rneu[f]=f==="std"?Math.round(+el.value):el.value},
   /* Beginn von Hand: vor dem Ende der vorherigen Reihe gibt es keinen, dann schließt sie direkt an */
   reihe:el=>{

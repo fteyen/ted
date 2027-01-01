@@ -127,7 +127,7 @@ function naechstesJahr(alt,mitKlassen){
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,mn:"",b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
   for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
-  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);const hoch=t=>t.replace(/^\d+/,x=>String(+x+1).padStart(x.length,"0"));for(const k of n.klassen){k.name=hoch(k.name);for(const s of k.schueler)if(s.kl)s.kl=hoch(s.kl)}
+  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);if(alt.rv)n.rv=structuredClone(alt.rv);const hoch=t=>t.replace(/^\d+/,x=>String(+x+1).padStart(x.length,"0"));for(const k of n.klassen){k.name=hoch(k.name);for(const s of k.schueler)if(s.kl)s.kl=hoch(s.kl)}
     /* eigene ständige Notizen gehen mit, Klassensprecher werden neu gewählt */
     n.notiz=structuredClone((alt.notiz||[]).filter(q=>q.a==="f"&&!STAENDIG.some(([k,t])=>k===q.k&&t===q.x)))}
   return {name:d.name,s:n};
@@ -205,5 +205,5 @@ function beispielStand(){
   for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
 }
 /* Buildnummer Jahr.Name: Vornamen berühmter Forscherinnen und Forscher von A bis Z, jedes Jahr neu. Hochzählen nur mit hoch.mjs. */
-const BAU="27.carl";
+const BAU="27.dorothy";
 const FORSCHER={ada:"Ada Lovelace, Mathematik",blaise:"Blaise Pascal, Mathematik",carl:"Carl Friedrich Gauß, Mathematik",dorothy:"Dorothy Hodgkin, Chemie",emmy:"Emmy Noether, Mathematik",felix:"Felix Klein, Mathematik",grace:"Grace Hopper, Informatik",hypatia:"Hypatia von Alexandria, Mathematik",isaac:"Isaac Newton, Physik",johannes:"Johannes Kepler, Astronomie",konrad:"Konrad Zuse, Informatik",lise:"Lise Meitner, Physik",marie:"Marie Curie, Physik und Chemie",nikolaus:"Nikolaus Kopernikus, Astronomie",otto:"Otto Lilienthal, Luftfahrt",pierre:"Pierre de Fermat, Mathematik",quirino:"Quirino Majorana, Physik",rosalind:"Rosalind Franklin, Chemie",sofja:"Sofja Kowalewskaja, Mathematik",tycho:"Tycho Brahe, Astronomie",ursula:"Ursula Franklin, Physik",vera:"Vera Rubin, Astronomie",wilhelm:"Wilhelm Conrad Röntgen, Physik",xavier:"Xavier Le Pichon, Geologie",yvonne:"Yvonne Choquet-Bruhat, Mathematik",zacharias:"Zacharias Janssen, Optik"};
