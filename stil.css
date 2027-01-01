@@ -135,4 +135,4 @@ main{height:calc(100% - var(--unten));grid-template:auto minmax(0,1fr) auto/minm
 }
 @media(max-width:600px){.raum{min-width:640px}.woche{min-width:680px}}
 @media print{#kopf,#leiste,#meldung,.zeile{display:none}body{padding:0;height:auto;overflow:visible}main{display:block;height:auto}.feld{overflow:visible}.oben,.rechts{display:none}th,td.name{position:static}}
-@media(max-width:500px){.fenster .seg{display:flex}.fenster .seg button{flex:1 1 0;min-width:0;padding:0}}
+@media(max-width:500px){.fenster .seg{display:flex;width:100%}.fenster .seg button{flex:1 1 0;min-width:0;padding:0}}
