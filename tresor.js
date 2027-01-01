@@ -13,8 +13,9 @@ async function ableiten(pw,salt,it,lesbar=false){
 async function neuesPasswort(pw){tresor.it=600000;tresor.salt=crypto.getRandomValues(new Uint8Array(16));tresor.key=await ableiten(pw,tresor.salt,tresor.it)}
 async function verschluesseln(obj){
   const text=new TextEncoder().encode(JSON.stringify(obj)), iv=crypto.getRandomValues(new Uint8Array(12));
-  const d=await crypto.subtle.encrypt({name:"AES-GCM",iv},tresor.key,await strom(text,new CompressionStream("gzip")));
-  return {ted:2,it:tresor.it,salt:b64(tresor.salt),iv:b64(iv),daten:b64(new Uint8Array(d))};
+  const {key,salt,it}=tresor;
+  const d=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,await strom(text,new CompressionStream("gzip")));
+  return {ted:2,it,salt:b64(salt),iv:b64(iv),daten:b64(new Uint8Array(d))};
 }
 /* falsches Passwort oder beschädigte Datei: wirft einen Fehler */
 async function aufschliessen(box,pw){
@@ -35,7 +36,7 @@ async function ablage(art,wert,fach="tresor"){
     t.oncomplete=()=>{db.close();ja(r.result)};t.onerror=t.onabort=()=>{db.close();nein(t.error)}});
 }
 /* Änderungen werden nacheinander geschrieben, der neueste Stand gewinnt */
-function speichern(){neuRechnen();T.jahre[T.aktiv]=S;tresor.offen=true;autoNeu=true;return schreiben()}
+function speichern(){neuRechnen();T.stand??={};T.stand[abgl.id]=(T.stand[abgl.id]||0)+1;T.zeit=Date.now();T.jahre[T.aktiv]=S;tresor.offen=true;autoNeu=true;return schreiben()}
 async function schreiben(){
   if(tresor.laeuft) return; tresor.laeuft=true;
   try{while(tresor.offen){tresor.offen=false;await ablage("schreib",await verschluesseln(T))}}
@@ -46,7 +47,7 @@ addEventListener("beforeunload",ev=>{if(tresor.offen||tresor.laeuft)ev.preventDe
 async function sperren(gleich){
   while(tresor.laeuft) await new Promise(r=>setTimeout(r,30));
   if(tresor.offen) return melde("Sperren geht erst, wenn alles gespeichert ist.",1);
-  await Promise.race([autoSichern(),new Promise(r=>setTimeout(r,4000))]);
+  await Promise.race([Promise.all([autoSichern(),abgleichen()]),new Promise(r=>setTimeout(r,4000))]);
   /* nach dem Sperren nicht ungefragt nach dem Fingerabdruck fragen, erst beim nächsten Tippen */
   if(gleich!==true) try{sessionStorage.setItem("ted-ruhe","1")}catch(e){}
   location.reload();
@@ -140,16 +141,17 @@ async function autoSchreiben(){
 }
 async function autoStart(){
   try{auto={...AUTO0,...await ablage("lies",null,"auto"),fehler:""}}catch(e){}
-  if(auto.art==="ordner"){
+  const O=[abgl.ordner,auto.art==="ordner"&&auto.ordner].filter(Boolean);
+  if(O.length){
     /* ohne Antippen geöffnet (Fingerabdruck): die Erlaubnis erst beim ersten Tippen erfragen */
-    let da=false; try{da=await auto.ordner.queryPermission({mode:"readwrite"})==="granted"}catch(e){}
-    if(!da&&navigator.userActivation&&!navigator.userActivation.isActive){autoWartet=true;addEventListener("click",async()=>{await autoErlauben();autoWartet=false;autoSichern()},{once:true,capture:true});return}
-    await autoErlauben();
+    let da=true; for(const o of O) try{if(await o.queryPermission({mode:"readwrite"})!=="granted")da=false}catch(e){da=false}
+    if(!da&&navigator.userActivation&&!navigator.userActivation.isActive){autoWartet=abglWartet=true;addEventListener("click",async()=>{for(const o of O)await autoErlauben(o);autoWartet=abglWartet=false;await abgleichen(1);autoSichern()},{once:true,capture:true});return}
+    for(const o of O) await autoErlauben(o);
   }
-  await autoSichern(); if(ui.v==="einst"&&ui.kap==="sicher") zeichne();
+  await abgleichen(1); await autoSichern(); if(ui.v==="einst"&&ui.kap==="sicher") zeichne();
 }
 /* fragt nur nach, wenn Android oder der Browser die Erlaubnis vergessen hat; braucht ein Antippen kurz vorher */
-const autoErlauben=async()=>{try{if(await auto.ordner.queryPermission({mode:"readwrite"})!=="granted")await auto.ordner.requestPermission({mode:"readwrite"})}catch(e){}};
+const autoErlauben=async(o=auto.ordner)=>{try{if(await o.queryPermission({mode:"readwrite"})!=="granted")await o.requestPermission({mode:"readwrite"})}catch(e){}};
 async function autoWahl(art){
   let ordner=null;
   if(art==="ordner") try{ordner=await showDirectoryPicker({id:"ted",mode:"readwrite",startIn:"documents"})}catch(e){if(e.name!=="AbortError")melde("Dieser Ordner geht nicht. Lege einen eigenen Ordner an, z. B. Dokumente/Ted.",1);return}
@@ -254,11 +256,11 @@ document.addEventListener("click",async ev=>{
   if(t==="finger") return mitFinger();
   if(t==="code"||t==="pw"||t==="schnell"){if(tuerZu&&tuer!=="finger")return;tuer=t==="schnell"?schnell.finger?"finger":"code":t;code="";abbruch?.abort();return anmeldung()}
   if(t==="zurueck"){neuDatei=null;anmeldung()}
-  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");await ablage("weg",null,"auto");await schnellWeg();location.reload()}
+  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");await ablage("weg",null,"auto");await schnellWeg();await ablage("weg",null,"abgleich");location.reload()}
 });
 document.addEventListener("change",async ev=>{if(ev.target.id==="tdatei")try{neuDatei=await liesDatei(ev.target.files[0]);anmeldung()}catch(e){neuDatei=null;anmeldung("Das ist keine Sicherung von Ted.")}});
 async function liesDatei(f){const x=JSON.parse(await f.text());if(x.ted!==2||!x.salt||!x.iv||!x.daten)throw new Error("Datei");return x}
-function pruefeTresor(t){if(t?.version!==2||!t.jahre?.[t.aktiv]?.klassen)throw new Error("Datei");for(const j in t.jahre)t.jahre[j]=erneuern(t.jahre[j]);return t}
+function pruefeTresor(t){if(t?.version!==2||!t.jahre?.[t.aktiv]?.klassen)throw new Error("Datei");t.stand??={};for(const j in t.jahre)t.jahre[j]=erneuern(t.jahre[j]);return t}
 
 async function start(){
   /* zwei offene Fenster würden sich gegenseitig überschreiben */
@@ -269,6 +271,7 @@ async function start(){
   }
   try{tresor.box=await ablage("lies")}catch(e){document.body.classList.add("zu");$("#inhalt").innerHTML=`<div class="karte tuer"><h1>Kein Speicher</h1><p>Dieser Browser erlaubt Ted nicht, Daten zu speichern. Ist ein privates Fenster offen?</p></div>`;return}
   if(!tresor.box) try{const x=JSON.parse(localStorage.getItem("ted-stand-1"));if(x?.klassen)altbestand=x}catch(e){}
+  await abglLaden();
   if(tresor.box){
     try{schnell=await ablage("lies",null,"schnell")||{}}catch(e){}
     if(schnell.box&&schnell.box!==tresor.box.salt) await schnellWeg().catch(()=>{});

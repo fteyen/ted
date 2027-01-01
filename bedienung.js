@@ -10,7 +10,7 @@ function zeichne(oben){
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf();
-  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"");
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $("#leiste").innerHTML="";
   $(".rueck").disabled=!kannZurueck();
   if(ui.pop) platziere();
@@ -94,9 +94,13 @@ const A={
   jahrWahl:d=>{if(d.j===T.aktiv)return;T.aktiv=d.j;S=T.jahre[d.j];neuesJahr();melde("Schuljahr "+d.j,1)},
   jahrNeu:d=>{const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],!!d.k);T.jahre[n.name]=n.s;T.aktiv=n.name;S=n.s;neuesJahr();melde(n.name+" angelegt. Trage jetzt Beratungstage und freie Tage ein.",1)},
   wiederAb:()=>{ui.box=null;zeichne()},
-  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];await schnellWeg();auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
+  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});t.stand=vereint(T.stand||{},t.stand);T=t;S=T.jahre[T.aktiv];await schnellWeg();auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
   pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));const hat=schnell.finger||schnell.code;await neuesPasswort(a);await schnellWeg();await speichern();if(!tresor.offen){melde("Passwort geändert. "+(hat?"Schalte das schnelle Entsperren neu ein und speichere":"Speichere")+" am besten gleich eine neue Sicherung.",1);zeichne()}},
   schnellAuf:async d=>{if(d.w==="finger"&&!await fingerGeht())return melde(location.protocol==="file:"?"Der Fingerabdruck geht nur in der Ted-App aus dem Internet.":"Auf diesem Gerät ist kein Fingerabdruck und keine Bildschirmsperre eingerichtet.",1);ui.schnell=d.w;zeichne();$("#spw")?.focus()},
+  abglOrdner, abglAus, abglPw:abglPasswort, abglWahl:d=>abglWaehle(d.w),
+  abglJetzt:async()=>{await autoErlauben(abgl.ordner);if(abglLauf)await abglLauf;await abgleichen(2);if(!abglFehler&&!abglFrage)melde("Abgeglichen.",1)},
+  abglSpaeter:()=>{abglSpaeter=JSON.stringify(abglFrage?.box.abgleich.stand);abglFrage=null;zeichne()},
+  abglDatei:async()=>{if(!Object.keys(T.stand).length)await speichern();datei(`Ted Abgleich ${abglSauber(abgl.name)} ${abgl.id}.ted`,new Blob([JSON.stringify(await abglPaket())],{type:"application/octet-stream"}))},
   schnellAb:()=>{ui.schnell="";zeichne()},
   schnellAus:async d=>{await schnellAus(d.w);ui.schnell="";melde(WEG_N[d.w]+" ausgeschaltet.",1);zeichne()},
   schnellAn:async()=>{const w=ui.schnell,pw=$("#spw").value,c=$("#sco")?.value;
@@ -218,6 +222,7 @@ const C={
   teil:el=>{aendern(()=>{(S.teil[el.dataset.fach]??={})[el.dataset.f]=+el.value})},
   fachDazu:el=>{if(el.value)aendern(()=>{S.gruppen.push({id:"g"+S.nr++,kl:el.dataset.kl,fach:el.value,raum:""})},el.value+" hinzugefügt. Trage jetzt den Stundenplan ein.")},
   gewicht:el=>{aendern(()=>{S.gewicht[el.dataset.fach]=Math.max(0,Math.min(100,+el.value||0))})},
+  abglDatei:el=>{const f=el.files[0];el.value="";if(f)abglHolen(f);return 1},
   sperre:el=>{T.sperre=Math.max(0,Math.min(600,+el.value||0));speichern();return 1},
   tag:el=>{if(el.value)aendern(()=>{S.tage[el.dataset.i][el.dataset.f]=el.value})}
 };

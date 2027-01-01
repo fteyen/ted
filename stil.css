@@ -153,6 +153,7 @@ tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hove
 }
 @media(max-width:1150px){.feld{padding:8px 8px 76px}.sitz{padding:6px}.sitz .vn{font-size:15px}th,td{padding:3px 5px}.verl{min-width:60px}}
 @media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
+.stand2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.stand2 button{height:auto;padding:14px;flex-direction:column;display:flex;gap:6px;align-items:center}
 /* Sperrbildschirm mit Fingerabdruck oder Zahlencode */
 .zu main:has(.schloss){display:flex;align-items:center;justify-content:center}.schloss{width:420px;max-width:100%;margin:auto;padding:24px;text-align:center}.schloss h1{margin:0 0 4px}
 .schloss button{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0}.schloss svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6}
