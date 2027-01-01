@@ -261,11 +261,17 @@ const FIXBAR=["z1","z2","z3","z4"];
 const FIXNAME={z1:()=>"Beratungstag "+kurzDatum(S.eck.b1),z2:()=>"Halbjahresnote",z3:()=>"Beratungstag "+kurzDatum(S.eck.b2),z4:()=>"Zeugnisnote"};
 const staende=(z,g)=>S.fest[z+"@"+g]||[];
 const fixiert=(z,g)=>{const f=staende(z,g).at(-1);return f&&!f.auf?f:null};
-function fixiere(B,g){
+/* leere Noten eines Zeitraums mit den Durchschnitten füllen, gibt die Anzahl zurück */
+function fuelleZeit(B,g){
+  const Th=themenIm(B,g), L=leistungen(g,B.von,B.bis), G=gruppe(g); let n=0;
+  for(const s of sch(g)) for(const f of ["m","s","e"]){const k=["z",B.id+"@"+g,s.id,f].join("|"),v=zeitNoten(B,s.id,Th,L,G)[f];if(!S.noten[k]&&v!=null){S.noten[k]=noteAus(v);n++}}
+  return n;
+}
+function fixiere(B,g,tag=heute()){
   const Th=themenIm(B,g), L=leistungen(g,B.von,B.bis), LM=L.filter(zuMuendlich), LS=L.filter(l=>!zuMuendlich(l)), G=gruppe(g), w=gewicht(g), z={};
   for(const s of sch(g)){const o=zeitNoten(B,s.id,Th,L,G),n=t=>note("z",B.id+"@"+g,s.id,t);
     z[s.id]={m:n("m"),s:n("s"),e:n("e"),om:o.m,os:o.s,oe:o.e,t:[...Th.map(x=>note("r",x.r.id,s.id,"m")),...LM.map(l=>l.noten[s.id]||"")],l:LS.map(l=>l.noten[s.id]||"")}}
-  (S.fest[B.id+"@"+g]??=[]).push({d:heute(),name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:[...Th.map(x=>[x.r.titel,x.n]),...LM.map(l=>[l.titel,0])],l:LS.map(l=>l.titel),z});
+  (S.fest[B.id+"@"+g]??=[]).push({d:tag,name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:[...Th.map(x=>[x.r.titel,x.n]),...LM.map(l=>[l.titel,0])],l:LS.map(l=>l.titel),z});
 }
 /* die letzten n Endnoten eines Fachs in zeitlicher Folge, über alle Schuljahre, in denen Schüler dieser Gruppe vorkommen */
 function endnoten(g,n,ohne){

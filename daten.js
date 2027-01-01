@@ -176,4 +176,7 @@ function beispielStand(){
   const p={id:"p"+S.nr++,kl:"10a",name:"Gruppenarbeit "+kurzDatum(t.d),ab:"",...vorlage("g4",mische(klasse("10a").schueler.map(s=>s.id),z))};
   S.plaene.push(p); S.std[t.key]={plan:p.id,notiz:"Gruppenarbeit: Brücken modellieren"};
   neuRechnen();
+  /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
+  const b=S.zeitraeume.find(z=>z.id==="z1");
+  for(const g of S.gruppen){fuelleZeit(b,g.id);fixiere(b,g.id,S.eck.b1)}
 }
