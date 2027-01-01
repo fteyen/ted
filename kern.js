@@ -45,7 +45,7 @@ function anlaesse(d){
 /* ---------- Stand ---------- */
 function neuRechnen(){cache={}}
 /* vor jeder Änderung merken, damit „Rückgängig“ geht */
-function aendern(fn,text){rueck.push(JSON.stringify(S));if(rueck.length>30)rueck.shift();fn();speichern();if(text)melde(text)}
+function aendern(fn,text){rueck.push(JSON.stringify(S));if(rueck.length>30)rueck.shift();fn();fernSetzen();speichern();if(text)melde(text)}
 
 const klasse=id=>S.klassen.find(k=>k.id===id), gruppe=id=>S.gruppen.find(g=>g.id===id), reihe=id=>S.reihen.find(r=>r.id===id);
 const schueler=sid=>{for(const k of S.klassen){const s=k.schueler.find(s=>s.id===sid);if(s)return s}};
@@ -139,9 +139,27 @@ function eintrag(t,sid,a){return S.e.find(e=>e.s===sid&&e.g===t.g&&e.d===t.d&&e.
 function stundenEintraege(t){return S.e.filter(e=>e.g===t.g&&e.d===t.d&&e.t===t.std)}
 function setze(t,sid,a,w,mehr={}){
   const alt=eintrag(t,sid,a);
-  if(w===null){if(alt)S.e.splice(S.e.indexOf(alt),1);return}
+  if(w===null){if(alt)austragen(alt);return}
   if(alt)Object.assign(alt,{w},mehr);else S.e.push({i:S.nr++,s:sid,g:t.g,d:t.d,t:t.std,a,w,...mehr});
 }
+/* Länger abwesend: S.fern = {i, s Schüler, von, bis, ok entschuldigt, grund, ohne [Stunden, in denen er doch da war]}.
+   Daraus entstehen normale Einträge "ab" mit f = i. Nach jeder Änderung neu abgeglichen, damit sie auch bei
+   neuem Stundenplan oder Ausfall stimmen. Einträge in der Zukunft zählen noch nicht (gilt). */
+const gilt=e=>!e.f||e.d<=heute();
+const fernVon=(sid,d)=>S.fern.filter(f=>f.s===sid&&(!d||d>=f.von&&d<=f.bis)).sort((a,b)=>a.von<b.von?-1:1);
+function austragen(e){const f=e.f&&S.fern.find(f=>f.i===e.f);if(f)f.ohne.push(e.g+"|"+e.d+"|"+e.t);S.e.splice(S.e.indexOf(e),1)}
+function fernSetzen(){
+  if(!S.fern.length&&!S.e.some(e=>e.f)) return;
+  neuRechnen();
+  const key=e=>e.s+"|"+e.g+"|"+e.d+"|"+e.t, soll=new Map(), da=new Set(S.e.filter(e=>["m","s","ve","st","un"].includes(e.a)).map(key));
+  for(const f of S.fern){const kl=S.klassen.find(k=>k.schueler.some(s=>s.id===f.s));
+    for(const g of S.gruppen) if(g.kl===kl?.id) for(const t of termine(g.id)) if(!t.aus&&t.d>=f.von&&t.d<=f.bis&&!f.ohne.includes(t.key)&&!da.has(f.s+"|"+t.key)&&!soll.has(f.s+"|"+t.key)) soll.set(f.s+"|"+t.key,[f,t])}
+  S.e=S.e.filter(e=>!e.f||soll.get(key(e))?.[0].i===e.f);
+  const hat=new Set(S.e.filter(e=>e.a==="ab").map(key));
+  for(const [q,[f,t]] of soll) if(!hat.has(q)) S.e.push({i:S.nr++,s:f.s,g:t.g,d:t.d,t:t.std,a:"ab",w:1,ok:f.ok,f:f.i});
+}
+/* die Entschuldigung gilt auch für Fehlstunden, die vorher schon einzeln eingetragen waren */
+function fernOk(f){for(const e of S.e)if(e.a==="ab"&&(e.f===f.i||f.ok&&e.s===f.s&&e.d>=f.von&&e.d<=f.bis))e.ok=f.ok}
 /* Werkzeug im Sitzplan: m+ / m- zählen hoch und runter, Abwesend wechselt fehlt → entschuldigt → weg */
 function stempeln(t,sid,w){
   if(w.startsWith("l:")){const [,id,f]=w.split(":"),l=S.lst.find(l=>l.id===id);if(l[f][sid])delete l[f][sid];else l[f][sid]=abgabeWert(l);return}
@@ -152,7 +170,7 @@ function stempeln(t,sid,w){
 }
 function sammeln(g,von,bis){
   const m={}; for(const s of sch(g)) m[s.id]=[];
-  for(const e of S.e) if(e.g===g&&e.d>=von&&e.d<=bis&&m[e.s]) m[e.s].push(e);
+  for(const e of S.e) if(e.g===g&&e.d>=von&&e.d<=bis&&m[e.s]&&gilt(e)) m[e.s].push(e);
   for(const e of fehlend(g,von,bis)) m[e.s]?.push(e);
   return m;
 }

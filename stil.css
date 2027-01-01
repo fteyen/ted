@@ -120,6 +120,7 @@ td.name button{background:transparent;box-shadow:none;padding:0 8px;height:var(-
 input.note{width:62px;height:var(--h2);text-align:center;font-weight:700;padding:0}input.note.falsch{box-shadow:inset 0 0 0 3px var(--ro)}
 input.note:focus{outline:3px solid var(--blau);outline-offset:0}
 .vs{height:var(--h2);min-width:54px;padding:0 8px}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ans button{height:auto;padding:11px 14px;display:block;text-align:left}.ans small{display:block;font-size:14px;font-weight:400;margin-top:3px;white-space:normal}
 .zwei.end tr+tr th{top:124px}.zwei.end tr:first-child th[colspan]{height:124px}.knz{display:flex;gap:6px;justify-content:center;margin-top:6px}
 .en{background:var(--fl2);padding:3px 4px}th.en{background:var(--frei);font-size:13px}.gr{border-left:1px solid var(--li)}.endnote{background:var(--fl2)}
 .verl{display:flex;gap:2px;height:22px;width:100%;min-width:80px;max-width:300px}.verl i{flex:1 1 0;min-width:1px;max-width:12px;background:var(--li2)}
@@ -155,6 +156,17 @@ tbody tr:hover,tbody tr:hover td.name{background:var(--fl2)}#meldung button:hove
 @media(max-width:1150px){.feld{padding:8px 8px 76px}.sitz{padding:6px}.sitz .vn{font-size:15px}th,td{padding:3px 5px}.verl{min-width:60px}}
 @media(max-height:700px) and (min-width:901px){#kopf button{height:54px}}
 .stand2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.stand2 button{height:auto;padding:14px;flex-direction:column;display:flex;gap:6px;align-items:center}
+table.fern{margin-bottom:12px}.arten .ganz{grid-column:1/-1}
+/* Datum wählen */
+input[type=date]{cursor:pointer}input[type=date]::-webkit-calendar-picker-indicator{pointer-events:none}
+#kal .decke{z-index:39}.kal{position:fixed;z-index:40;inset:0;margin:auto;width:780px;max-width:calc(100vw - 20px);height:590px;max-height:calc(100dvh - 20px);background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li);padding:16px;display:grid;grid-template-columns:308px minmax(0,1fr);gap:22px;overflow:hidden}
+.kal>div:first-child{overflow:auto}.kal .zeile{margin:0 0 12px}.kal p{margin:10px 0 14px;font-size:14px}.kal .mo{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.kal .mo button{width:48px;padding:0}
+.tage{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:24px repeat(6,40px);gap:2px}.tage .wt{text-align:center;font-size:13px;font-weight:600;color:var(--tx2)}.tage button{height:40px;padding:0;box-shadow:none;background:transparent;color:var(--tx)}
+.tage .we{color:var(--tx2)}.tage .frei{background:var(--frei)}.tage .in{background:var(--hov);color:var(--tx)}.tage .mitT{font-weight:700;box-shadow:inset 0 -5px 0 var(--c)}.tage .heute{text-decoration:underline;text-underline-offset:3px}
+.tage .in.frei{background:color-mix(in srgb,var(--frei),var(--hov))}
+.kal .liste{overflow:auto;overscroll-behavior:contain}.liste button{display:grid;grid-template-columns:14px 60px minmax(0,1fr);gap:10px;width:100%;height:44px;padding:0 10px;text-align:left;align-items:center;box-shadow:none;background:transparent;color:var(--tx)}.liste i{width:12px;height:12px;box-shadow:0 0 0 1px var(--fl)}.liste .in{background:var(--hov)}
+.kal button.wahl{background:var(--akt);color:var(--aktT)}.tage button:hover:not(.wahl),.liste button:hover:not(.wahl){background:var(--hov)}.kal .tage button:not(.mitT):hover,.kal .liste button:hover{box-shadow:none}.kal .tage .mitT:hover{box-shadow:inset 0 -5px 0 var(--c)}
+@media(max-width:800px){.kal{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;height:900px;width:440px}.tage{grid-template-rows:24px repeat(6,36px)}.tage button{height:36px}.kal p br{display:none}.kal p{margin:6px 0 10px}}
 /* Sperrbildschirm mit Fingerabdruck oder Zahlencode */
 .zu main:has(.schloss){display:flex;align-items:center;justify-content:center}.schloss{width:420px;max-width:100%;margin:auto;padding:24px;text-align:center}.schloss h1{margin:0 0 4px}
 .schloss button{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0}.schloss svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6}

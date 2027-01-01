@@ -37,7 +37,7 @@ async function schreibDatei(ordner,name,x){
   return blob;
 }
 /* gerade in Ruhe? Sonst würde ein neuer Stand mitten in eine Eingabe platzen */
-const abglRuhe=()=>!ui.entwurf&&!ui.pop&&!ui.nz&&!ui.box&&!ui.imp&&!ui.schnell&&!ui.menue&&!ui.wahl&&!abglFrage&&Date.now()-regung>4000&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName);
+const abglRuhe=()=>!kal&&!ui.entwurf&&!ui.pop&&!ui.nz&&!ui.box&&!ui.imp&&!ui.schnell&&!ui.menue&&!ui.wahl&&!abglFrage&&Date.now()-regung>4000&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName);
 function abglFragen(art,box,text=""){abglFrage={art,box,text};zeichne()}
 
 /* fremden Stand ganz übernehmen; false = nicht möglich oder inzwischen hier geändert */

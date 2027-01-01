@@ -76,10 +76,10 @@ const A={
       S.plaene.push(p)},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
   detail:d=>{ui.menue=null;ui.detail=d.sid;ui.pop=null;ui.ganz="";zeichne()}, detailZu:()=>{ui.detail=null;zeichne()}, ganz:d=>{ui.ganz=d.w;zeichne()},
   entsch:d=>{aendern(()=>{const e=S.e.find(e=>e.i==d.i);e.ok=!e.ok});zeichne()},
-  loeschE:d=>{aendern(()=>{S.e=S.e.filter(e=>e.i!=d.i)},"Eintrag gelöscht.");zeichne()},
+  loeschE:d=>{aendern(()=>{austragen(S.e.find(e=>e.i==d.i))},"Eintrag gelöscht.");zeichne()},
   ber:d=>{ui.stand=null;ui.ber=d.b;zeichne()},
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
-  zeig:d=>{ui.zeig=d.z;zeichne()},
+  zeig:d=>{ui.zeig=d.z;ui.menue=null;zeichne(1)},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
   lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
   zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
@@ -127,6 +127,14 @@ const A={
   endEin:d=>{ui.stand=null;ui.ber="z:"+d.z;ui.zeig="noten";ui.filter="alle";ui.menue=null;zeichne(1);$('.note[data-note$="|e"]')?.scrollIntoView({block:"nearest",inline:"end"})},
   endAendern:d=>{ui.ber="z:"+d.z;A.fixAuf();A.endEin(d)},
   endFrei:d=>{const b=ui.ber;ui.ber="z:"+d.z;A.fix();ui.ber=b;zeichne()},
+  /* länger abwesend: Zeitraum im Kalender wählen, Ted trägt die Stunden in allen Fächern ein */
+  fernNeu:d=>{const s=schueler(d.sid);ui.pop=null;zeichne();kalZeitraum(d.d||heute(),"",(von,bis)=>{aendern(()=>{const f={i:S.nr++,s:s.id,von,bis,ok:true,grund:"",ohne:[]};S.fern.push(f);fernOk(f)},s.vor+" ist vom "+kurzDatum(von)+" bis "+kurzDatum(bis)+" als entschuldigt abwesend eingetragen.");zeichne()},s.vor+" "+s.nach+" abwesend")},
+  fernDatum:d=>{const f=S.fern.find(f=>f.i==d.i),s=schueler(f.s);kalZeitraum(f.von,f.bis,(von,bis)=>{aendern(()=>{const f=S.fern.find(f=>f.i==d.i);f.von=von;f.bis=bis;if(f.ok)fernOk(f)},"Zeitraum geändert.");zeichne()},s.vor+" "+s.nach+" abwesend")},
+  fernOk:d=>{aendern(()=>{const f=S.fern.find(f=>f.i==d.i);f.ok=!f.ok;fernOk(f)});zeichne()},
+  fernWeg:d=>{aendern(()=>{S.fern=S.fern.filter(f=>f.i!=d.i)},"Abwesenheit gelöscht.");zeichne()},
+  kalZu:()=>{kal=null;kalZeichne()}, kalTag:d=>kalTag(d.d), kalTeil:d=>{kal.teil=d.t;if(kal[d.t])kal.m=kal[d.t].slice(0,7);kalZeichne(1)},
+  kalMonat:d=>{const [j,m]=kal.m.split("-").map(Number),x=new Date(j,m-1+ +d.n,1,12);kal.m=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");kalZeichne();$(`#kal [data-a=kalMonat][data-n="${d.n}"]`).focus({preventScroll:true})},
+  kalFertig:()=>{const {von,bis,fertig}=kal;kal=null;kalZeichne();fertig(von,bis)},
   archivZeig:d=>{ui.arch=ui.arch===d.i?null:d.i;zeichne()},
   archivWeg:d=>{T.archiv=T.archiv.filter(q=>q.i!==d.i);speichern();melde("Aus dem Archiv gelöscht.",1);zeichne()},
   archivExcel:()=>datei("Ted Archiv Endnoten.xlsx",excel([archivBlatt()]))||melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1),
@@ -174,7 +182,7 @@ const A={
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
   schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
-  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
+  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);S.fern=S.fern.filter(f=>f.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
   zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
   zrNeu:()=>{aendern(()=>S.zeitraeume.push({id:"x"+S.nr++,name:"Neuer Zeitraum",von:S.jahr.von,bis:S.jahr.bis}));zeichne()},
   freiWeg:d=>{aendern(()=>S.frei.splice(+d.i,1),"Freier Tag gelöscht.");zeichne()},
@@ -197,17 +205,16 @@ const C={
   mahnDatum:el=>{if(el.value)aendern(()=>{S.mahn[el.dataset.g+"|"+el.dataset.sid]=el.value})},
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
-  ber:el=>{ui.stand=null;if(el.value==="4w")return A.vierWochen();if(el.value==="f:"){const B=bereich();ui.von=B.von;ui.bis=B.bis;ui.menue=true}ui.ber=el.value},
+  ber:el=>{ui.stand=null;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
   kind:el=>{ui.kind=el.value||null}, nf:el=>{ui.nf=el.value},
   aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
   lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
-  von:el=>{if(!el.value)return;const B=bereich();ui.von=el.value;ui.bis=B.bis<el.value?el.value:B.bis;ui.ber="f:"},
-  bis:el=>{if(!el.value)return;const B=bereich();ui.bis=el.value;ui.von=B.von>el.value?el.value:B.von;ui.ber="f:"},
   neu:el=>{if(el.value){A.neueLst({art:el.value});return 1}},
   grThema:el=>{const l=aktLst();aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});return 1},
   lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
+  fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
   reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
@@ -233,7 +240,7 @@ const C={
 
 /* ---------- Ereignisse ---------- */
 /* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
-const FRAGT=["fix","fixAuf","endAendern","endFrei","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
+const FRAGT=["fernWeg","fix","fixAuf","endAendern","endFrei","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
 /* was beim ersten Antippen dazu gemeldet wird; gibt die Funktion false zurück, entfällt die Rückfrage */
 const HINWEIS={
   fix:()=>{const B=bereich(),n=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;if(n===sch(ui.g).length)return false;melde((n?n+" Schüler ohne Endnote. ":"")+"Nach dem Freigeben sind die Endnoten gesperrt.",1)},
