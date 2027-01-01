@@ -10,7 +10,7 @@ function zeichne(oben){
   $("#kopf").innerHTML=kopf();
   $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"");
   $("#leiste").innerHTML="";
-  $("#kopf [data-a=zurueck]").disabled=!rueck.length;
+  $(".rueck").disabled=!rueck.length;
   if(ui.pop) platziere();
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
@@ -29,7 +29,7 @@ function auffrischen(){
   const t=document.createElement("div"); t.innerHTML=ANSICHT[ui.v]();
   for(const e of $$("#inhalt [data-live]")){const n=$(`[data-live="${e.dataset.live}"]`,t);if(n&&n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML}
   const alt=$(".listeL"), neu=$(".listeL",t); if(alt&&neu) alt.innerHTML=neu.innerHTML;
-  $("#kopf [data-a=zurueck]").disabled=!rueck.length;
+  $(".rueck").disabled=!rueck.length;
 }
 let mz; function melde(text,ohne){ohne||=!T;const m=$("#meldung");m.innerHTML=`<span>${esc(text)}</span>${rueck.length&&!ohne?kn("zurueck","Rückgängig"):""}`;m.style.display="flex";clearTimeout(mz);mz=setTimeout(()=>m.style.display="none",6000)}
 function datei(name,inhalt){const a=document.createElement("a");a.href=URL.createObjectURL(inhalt);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -75,7 +75,8 @@ const A={
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
   zeig:d=>{ui.zeig=d.z;zeichne()},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
-  lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l);aendern(()=>{l[d.f][d.sid]=1},"Erledigt.");zeichne()},
+  lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
+  zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
   zaehlt:d=>{aendern(()=>{S.zaehlt[d.art]=S.zaehlt[d.art]?0:1});zeichne()},
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
   vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
@@ -96,17 +97,24 @@ const A={
     ui.menue=null;aendern(()=>fixiere(B,ui.g),"Endnoten sind gespeichert."+(ohne?" "+ohne+" Schüler ohne Note.":""));zeichne()},
   fixAuf:()=>{ui.menue=null;const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Die Endnoten sind wieder änderbar. Der bisherige Stand bleibt unter „Endnoten“.");zeichne()},
   fixStand:d=>{ui.stand=d.s;zeichne()}, fixZu:()=>{ui.stand=null;zeichne()},
-  oTeil:d=>{ui.ot=d.t;zeichne()},
   erledigt:d=>{const e=S.e.find(e=>e.i==d.i);aendern(()=>{if(e.erl)delete e.erl;else e.erl=heute()},e.erl?"Wieder offen.":"Erledigt.");zeichne()},
   alleErl:d=>{const ids=d.ids.split(",");aendern(()=>{for(const e of S.e)if(ids.includes(String(e.i)))e.erl=heute()},ids.length===1?"Erledigt.":ids.length+" Einträge erledigt.");zeichne()},
   mahnen:d=>{const k=d.g+"|"+d.sid,s=schueler(d.sid),war=S.mahn[k];aendern(()=>{if(war)delete S.mahn[k];else S.mahn[k]=heute()},s.vor+" "+s.nach+(war?": Mahnung zurückgenommen.":" ist gemahnt."));zeichne()},
   abschnitt:d=>{geheZu("noten");ui.ber="z:"+d.z;zeichne(1)},
-  passend:d=>{const r=reihe(d.id),n=spanne(r).termine.filter(t=>t.d<=d.bis).reduce((a,t)=>a+t.len,0);aendern(()=>{r.std=n},r.titel+" hat jetzt "+n+" Stunden. Die folgenden Reihen rücken nach.");zeichne()},
+  laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
-  neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,gew:1,u:d.art!=="Abgabe",b:d.art==="Arbeit",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
+  neueLst:d=>{ui.lz="";const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l)},l.titel+" gelöscht.");ui.lst=null;zeichne()},
+  lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
+  grWahl:d=>{ui.gr=+d.n;zeichne()},
+  grNeu:()=>{const l=aktLst();aendern(()=>{l.gn=(l.gn||0)+1});ui.gr=l.gn;zeichne()},
+  grZu:d=>{const l=aktLst();aendern(()=>{l.gr??={};if(l.gr[d.sid]===ui.gr)delete l.gr[d.sid];else l.gr[d.sid]=ui.gr});zeichne()},
+  grWeg:()=>{const l=aktLst(),n=ui.gr;aendern(()=>{for(const s in l.gr||{}){if(l.gr[s]===n)delete l.gr[s];else if(l.gr[s]>n)l.gr[s]--}const t={};for(const i in l.gt||{})if(+i!==n)t[i>n?i-1:i]=l.gt[i];l.gt=t;l.gn--},"Gruppe entfernt, die Noten bleiben.");zeichne()},
+  grPlan:()=>{const l=aktLst(),T=termine(l.g),t=T.filter(t=>t.d<=l.d).at(-1)||T[0];if(!t)return melde("Für diese Gruppe gibt es noch keinen Stundenplan.",1);
+    const ids=new Set(sch(l.g).map(s=>s.id)),G=tischGruppen(planFuer(t)).map(m=>m.filter(s=>ids.has(s))).filter(m=>m.length);
+    aendern(()=>{l.gr={};G.forEach((m,i)=>m.forEach(s=>l.gr[s]=i+1));l.gn=G.length;l.gt={}},G.length+" Tischgruppen vom "+kurzDatum(t.d)+" übernommen.");ui.gr=1;zeichne()},
   lstSchalter:d=>{const l=aktLst();aendern(()=>{l[d.f]=!l[d.f]});zeichne()},
-  haken:(d,el)=>{const l=aktLst();aendern(()=>{if(l[d.f][d.sid])delete l[d.f][d.sid];else l[d.f][d.sid]=1});el.setAttribute("aria-pressed",!!l[d.f][d.sid]);auffrischen()},
+  haken:(d,el)=>{const l=aktLst(),w=l[d.f][d.sid];aendern(()=>{if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
   alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
   tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
   zumThema:d=>{geheZu("noten");ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
@@ -115,12 +123,17 @@ const A={
   impPruefen:()=>{ui.impOk=1;zeichne()},
   impFertig:()=>{const R=impLesen(ui.imp).filter(r=>!r.fehler);aendern(()=>{for(const r of R)for(const g of r.ziel)S.reihen.push({id:"r"+S.nr++,g:g.id,titel:r.titel,std:r.std,ab:r.ab})},"Reihen sind eingetragen und im Stundenplan verteilt.");ui.imp="";ui.impOk=0;zeichne()},
   kap:d=>{ui.kap=d.k;zeichne()}, pinsel:d=>{ui.pinsel=d.g;zeichne()},
-  planFeld:d=>{aendern(()=>{const p=S.plan.find(p=>p.tag==d.tag&&p.std==d.std);if(p)S.plan.splice(S.plan.indexOf(p),1);if(ui.pinsel&&p?.g!==ui.pinsel)S.plan.push({tag:+d.tag,std:+d.std,g:ui.pinsel})});zeichne()},
+  planFeld:d=>{aendern(()=>{const da=x=>x.tag==d.tag&&x.std==d.std,alt=S.plan.find(da)?.g||(m=>m&&"#"+m.name)(S.sonst.find(da));S.plan=S.plan.filter(x=>!da(x));S.sonst=S.sonst.filter(x=>!da(x));
+    const q=ui.pinsel;if(!q||q===alt)return;const n={tag:+d.tag,std:+d.std};if(q[0]==="#")S.sonst.push({...n,name:q.slice(1)});else S.plan.push({...n,g:q})});zeichne()},
+  markeNeu:()=>{const n=$("#eig").value.trim();if(!n)return melde("Trage zuerst einen Namen ein.",1);ui.pinsel="#"+(marken2().find(m=>m.toLowerCase()===n.toLowerCase())||n);zeichne();melde("Tippe jetzt im Plan auf die Stunden für „"+ui.pinsel.slice(1)+"“.",1)},
   klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
-  klasseNeu:()=>{const n=$("#nk-name").value.trim(),f=[$("#nk-m").checked&&"Mathematik",$("#nk-p").checked&&"Politik",$("#nk-i").checked&&"Informatik",$("#nk-x").value.trim()].filter(Boolean);
+  fachNeu:()=>{const n=$("#nf-name").value.trim(),s=$("#nf-s").value;if(!n)return melde("Trage zuerst den Namen des Fachs ein.",1);if(faecher().includes(gleichesFach(n)))return melde("Dieses Fach gibt es schon.",1);if(s===""||+s<0||+s>100)return melde("Schriftlich muss zwischen 0 und 100 % liegen.",1);aendern(()=>{S.gewicht[n]=Math.round(+s)},n+" hinzugefügt.");zeichne()},
+  fachWeg:d=>{aendern(()=>{delete S.gewicht[d.fach];delete S.teil[d.fach]},d.fach+" entfernt.");zeichne()},
+  gruppeWeg:d=>{const n=gName(d.id);if(!gruppeLeer(d.id))return;aendern(()=>{S.gruppen=S.gruppen.filter(g=>g.id!==d.id)},n+" entfernt.");zeichne()},
+  klasseNeu:()=>{const n=$("#nk-name").value.trim(),f=[...new Set([...$$("[data-nf]:checked").map(x=>x.dataset.nf),gleichesFach($("#nk-x").value.trim())].filter(Boolean))];
     if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
-    aendern(()=>{const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
+    aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
   schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
   schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
   zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
@@ -131,7 +144,7 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()}
 };
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
@@ -144,16 +157,20 @@ const C={
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
   ber:el=>{ui.stand=null;if(el.value==="4w")return A.vierWochen();if(el.value==="f:"){const B=bereich();ui.von=B.von;ui.bis=B.bis;ui.menue=true}ui.ber=el.value},
-  lz:el=>{ui.lz=el.value;ui.lst=null}, oAlle:el=>{ui.oAlle=el.value}, mf:el=>{ui.mf=el.value},
+  lz:el=>{ui.lz=el.value;ui.lst=null}, oAlle:el=>{ui.oAlle=el.value}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
   von:el=>{if(!el.value)return;const B=bereich();ui.von=el.value;ui.bis=B.bis<el.value?el.value:B.bis;ui.ber="f:"},
   bis:el=>{if(!el.value)return;const B=bereich();ui.bis=el.value;ui.von=B.von>el.value?el.value:B.von;ui.ber="f:"},
-  lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{l[f]=f==="gew"?+el.value:el.value});if(f==="titel"){auffrischen();return 1}},
+  neu:el=>{if(el.value){A.neueLst({art:el.value});return 1}},
+  grThema:el=>{const l=aktLst();aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});return 1},
+  lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
   reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
   impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
   gr:el=>{const g=gruppe(el.dataset.id),f=el.dataset.f;aendern(()=>{g[f]=el.value})},
+  nStd:el=>{const n=+el.value,voll=Math.max(0,...S.plan.map(p=>p.std),...S.sonst.map(p=>p.std));if(n<voll)return melde("In der "+voll+". Stunde steht noch etwas. Leere sie zuerst.",1);
+    aendern(()=>{S.nStd=n;while(S.zeiten.length<n){const e=S.zeiten.at(-1)[1]||"08:00",m=Math.min(1439,+e.slice(0,2)*60+ +e.slice(3)+45);S.zeiten.push([e,String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")])}})},
   zeit:el=>{aendern(()=>{S.zeiten[el.dataset.i][el.dataset.j]=el.value});return 1},
   jahr:el=>{if(el.value)aendern(()=>{S.jahr[el.dataset.f]=el.value;abschnitte(S)})},
   eck:el=>{const f=el.dataset.f;if(!el.value&&f==="hz")return;aendern(()=>{S.eck[f]=el.value;abschnitte(S)},"Abschnitte sind neu berechnet.")},
@@ -162,13 +179,26 @@ const C={
   frei:el=>{aendern(()=>{const f=S.frei[el.dataset.i];f[el.dataset.f]=el.value;if(f.bis<f.von)f.bis=f.von})},
   wieder:async el=>{try{ui.box=await liesDatei(el.files[0]);zeichne();$("#wpw").focus()}catch(e){melde("Das ist keine Sicherung von Ted.",1)}},
   skala:el=>{const v=+el.value,f=el.dataset.f;if(f==="null"?v>=2&&v<=5:v>=10&&v<=100)aendern(()=>{S.skala[f]=v})},
+  teil:el=>{aendern(()=>{(S.teil[el.dataset.fach]??={})[el.dataset.f]=+el.value})},
+  fachDazu:el=>{if(el.value)aendern(()=>{S.gruppen.push({id:"g"+S.nr++,kl:el.dataset.kl,fach:el.value,raum:""})},el.value+" hinzugefügt. Trage jetzt den Stundenplan ein.")},
   gewicht:el=>{aendern(()=>{S.gewicht[el.dataset.fach]=Math.max(0,Math.min(100,+el.value||0))})},
   sperre:el=>{T.sperre=Math.max(0,Math.min(600,+el.value||0));speichern();return 1},
   tag:el=>{if(el.value)aendern(()=>{S.tage[el.dataset.i][el.dataset.f]=el.value})}
 };
 
 /* ---------- Ereignisse ---------- */
-document.addEventListener("click",ev=>{const el=ev.target.closest("[data-a]");if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
+/* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
+const FRAGT=["loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","leeren","beispiel"];
+let frage=null;
+function frageZu(){if(!frage)return;clearTimeout(frage.zeit);frage.el.innerHTML=frage.text;frage.el.classList.remove("frage");frage=null}
+document.addEventListener("click",ev=>{
+  const el=ev.target.closest("[data-a]"), a=el?.dataset.a;
+  if(frage&&frage.el!==el) frageZu();
+  if(!el||el.disabled||!A[a]) return;
+  if(FRAGT.includes(a)&&!frage){frage={el,text:el.innerHTML,zeit:setTimeout(frageZu,5000)};el.style.minWidth=el.offsetWidth+"px";el.textContent="Nochmal tippen";el.classList.add("frage");return}
+  if(frage){clearTimeout(frage.zeit);frage=null}
+  A[a](el.dataset,el,ev);
+});
 document.addEventListener("change",ev=>{
   const el=ev.target; if(el.classList.contains("note")) return notenEingabe(el);
   const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),el.tagName==="SELECT"?0:150);
@@ -177,10 +207,33 @@ function notenEingabe(el){
   const n=notenText(el.value); if(n===null){el.classList.add("falsch");melde("Erlaubt sind 1+ bis 6 und n für „nicht vorhanden“.",1);return false}
   el.classList.remove("falsch"); el.value=zeigNote(n);
   if(el.dataset.note){const k=el.dataset.note;if((S.noten[k]||"")===n)return true;aendern(()=>{if(n)S.noten[k]=n;else delete S.noten[k]})}
-  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]})}
+  else if(el.dataset.gnote){const [id,i]=el.dataset.gnote.split("|"),l=S.lst.find(l=>l.id===id),M=grMit(l,+i);if(grNote(l,+i)===n)return true;
+    if(!M.length){el.value="";melde("In dieser Gruppe ist noch niemand.",1);return false}
+    aendern(()=>{for(const s of M)if(n)l.noten[s.id]=n;else delete l.noten[s.id]});for(const s of M){const x=$(`[data-lnote="${CSS.escape(id+"|"+s.id)}"]`);if(x)x.value=zeigNote(n)}}
+  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]});const i=l.gr?.[sid],x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i))}
   auffrischen(); return true;
 }
-function weiter(el,n){if(!notenEingabe(el))return;const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`),z=a[a.indexOf(el)+n];if(z){z.focus();z.select()}else el.blur()}
+/* stehen: am Ende der Liste im Feld bleiben, damit noch ein + oder − folgen kann */
+function weiter(el,n,stehen){
+  if(!notenEingabe(el)) return; letzte=null;
+  const a=$$(`input.note[data-spalte="${CSS.escape(el.dataset.spalte)}"]`).filter(x=>x===el||!x.closest("tr")?.hidden), z=a[a.indexOf(el)+n];
+  if(z){z.focus();z.select()}else if(!stehen) el.blur();
+  if(ui.v==="schrift"&&ui.sf==="ohne"&&el.value&&el.dataset.lnote){if(z)el.closest("tr").hidden=true;else if(!stehen)setTimeout(()=>zeichne(),0)}
+  return z;
+}
+/* Schriftliches: sofort zum nächsten Schüler; ein danach getipptes + oder − gehört noch zur vorigen Note */
+let letzte=null; document.addEventListener("pointerdown",()=>{letzte=null});
+document.addEventListener("input",ev=>{
+  const el=ev.target; if(!(el.dataset?.lnote||el.dataset?.gnote)||!el.classList.contains("note")||/^delete/.test(ev.inputType||"")) return;
+  const w=el.value.trim().replace("−","-");
+  if(/^[+-]$/.test(w)&&letzte?.n&&letzte.z===el){
+    const v=letzte.el, n=notenText(letzte.n+w); letzte={el:v,z:el,n:""};
+    const [id,x]=(el.dataset.lnote||el.dataset.gnote).split("|"), l=S.lst.find(l=>l.id===id); el.value=zeigNote(el.dataset.lnote?l.noten[x]:grNote(l,+x)); el.select();
+    if(n){v.value=n;notenEingabe(v)} else melde("Diese Note gibt es nicht.",1);
+    return;
+  }
+  if(/^([1-6]|[1-6][+-]|n)$/i.test(w)&&notenText(w)!==null){const z=weiter(el,1,w.length===1&&w!=="n");if(z)letzte={el,z,n:/^[1-6]$/.test(w)?w:""}}
+});
 document.addEventListener("focusin",ev=>{
   if(!ev.target.classList?.contains("note")) return; ev.target.select();
   if(!$("#leiste").innerHTML) $("#leiste").innerHTML=NOTEN.map(([n])=>kn("tipp",zeigNote(n),{n})).join("")+kn("tipp","n. v.",{n:"n.v."},"w")+kn("tipp","Leeren",{n:""},"w");
@@ -190,7 +243,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(!document.activeElem
 $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste").addEventListener("mousedown",ev=>ev.preventDefault());
 document.addEventListener("keydown",ev=>{
   const el=ev.target;
-  if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
+  if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
   if(ev.key==="Escape"){if(S&&(ui.pop||ui.detail)){ui.pop=ui.detail=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
 });
@@ -208,7 +261,7 @@ document.addEventListener("pointerup",ev=>{
 document.addEventListener("pointercancel",()=>{if(zug){zug=null;zeichne()}});
 document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer");if(l&&ui.wahl){tausche(ui.wahl,+l.dataset.z,+l.dataset.s);ui.wahl=null;zeichne()}});
 addEventListener("resize",()=>{if(ui.pop)platziere()});
-setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf(),$("#kopf [data-a=zurueck]").disabled=!rueck.length},60000);
+setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
 function neuesJahr(){rueck=[];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */

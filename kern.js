@@ -132,7 +132,7 @@ function setze(t,sid,a,w,mehr={}){
 }
 /* Werkzeug im Sitzplan: m+ / m- zählen hoch und runter, Abwesend wechselt fehlt → entschuldigt → weg */
 function stempeln(t,sid,w){
-  if(w.startsWith("l:")){const [,id,f]=w.split(":"),l=S.lst.find(l=>l.id===id);if(l[f][sid])delete l[f][sid];else l[f][sid]=1;return}
+  if(w.startsWith("l:")){const [,id,f]=w.split(":"),l=S.lst.find(l=>l.id===id);if(l[f][sid])delete l[f][sid];else l[f][sid]=abgabeWert(l);return}
   const a=w.replace(/[+-]$/,""), alt=eintrag(t,sid,a);
   if(/[+-]$/.test(w)){const n=Math.max(-2*t.len,Math.min(2*t.len,(alt?alt.w:0)+(w.endsWith("+")?1:-1)));setze(t,sid,a,n===0?null:n)}
   else if(a==="ab"){if(!alt)setze(t,sid,a,1,{ok:false});else if(!alt.ok)alt.ok=true;else setze(t,sid,a,null)}
@@ -175,6 +175,28 @@ function notenText(t){
 }
 function schnitt(paare){let s=0,g=0;for(const [n,w] of paare)if(WERT[n]!=null&&w>0){s+=WERT[n]*w;g+=w}return g?s/g:null}
 function leistungen(g,von,bis){return S.lst.filter(l=>l.g===g&&l.d>=von&&l.d<=bis).sort((a,b)=>a.d<b.d?-1:1)}
+/* gleicher Name in anderer Schreibweise ist dasselbe Fach */
+const gleichesFach=n=>faecher().find(f=>f.toLowerCase()===n.toLowerCase())||n;
+/* ohne Einträge, Noten, Stunden und Reihen darf ein Fach einer Klasse wieder weg */
+const gruppeLeer=g=>!S.e.some(e=>e.g===g)&&![S.lst,S.reihen,S.plan,S.plaene].some(L=>L.some(x=>x.g===g))&&!Object.keys(S.noten).some(k=>k.includes("@"+g+"|"))&&!Object.keys(S.fest).some(k=>k.endsWith("@"+g));
+const stdZahl=()=>Math.max(S.nStd,...S.plan.map(p=>p.std),...S.sonst.map(p=>p.std));
+const MARKEN=["Mittagspause","Aufsicht","Bereitschaft"], marken2=()=>[...new Set([...MARKEN,...S.sonst.map(p=>p.name)])];
+const faecher=()=>[...new Set([...Object.keys(S.gewicht),...S.gruppen.map(g=>g.fach)])];
+/* wie stark zählt eine Art im Fach? S.teil[fach]={Test,Referat}; Referate und Gruppenarbeiten gehören zusammen */
+const artGew=(fach,art)=>{const k=art==="Gruppenarbeit"?"Referat":art;return S.teil[fach]?.[k]??(k==="Referat"?.5:1)};
+const gewL=l=>l.gew??artGew(gruppe(l.g).fach,l.art);
+const mitGruppen=l=>l.art==="Referat"||l.art==="Gruppenarbeit", zuMuendlich=l=>l.zu==="m";
+/* Gruppen einer Leistung: l.gr={Schüler:Nummer}, l.gt={Nummer:Thema}, l.gn=Anzahl */
+const grMit=(l,n)=>sch(l.g).filter(s=>l.gr?.[s.id]===n);
+const grNote=(l,n)=>{const x=new Set(grMit(l,n).map(s=>l.noten[s.id]||""));return x.size===1?[...x][0]:""};
+/* Tischgruppen: Plätze, die sich berühren, gehören zusammen */
+function tischGruppen(p){
+  const rest=new Map(Object.entries(p.sitze).map(([s,[z,c]])=>[z+"|"+c,s])), G=[];
+  while(rest.size){const q=[rest.keys().next().value],m=[];
+    while(q.length){const x=q.pop();if(!rest.has(x))continue;m.push(rest.get(x));rest.delete(x);const [z,c]=x.split("|").map(Number);q.push((z+1)+"|"+c,(z-1)+"|"+c,z+"|"+(c+1),z+"|"+(c-1))}
+    G.push(m)}
+  return G;
+}
 const gewicht=g=>{const s=S.gewicht[gruppe(g).fach]??50;return {gm:100-s,gs:s}};
 /* ab S.wert.marke Einträgen derselben Art im Thema oder Zeitraum wird markiert */
 const markiert=es=>["ve","st","un","ma"].map(a=>[a,es.filter(e=>e.a===a&&!e.erl).length]).filter(x=>x[1]>=S.wert.marke);
@@ -189,6 +211,10 @@ function messlatte(g,von,bis,sam){
 /* gerade Linie: 0 Punkte = eingestellte Note, volle Punktzahl = 1, darunter im selben Maß bis 6 */
 function vorschlag(es,latte){const b=bilanz(es),n=S.skala.null;return b.n?noteAus(Math.min(6,Math.max(1,n-(n-1)*b.sum/latte.eins))):""}
 function note(art,id,sid,teil){return S.noten[[art,id,sid,teil].join("|")]||""}
+/* l.uok und l.bok je Schüler: 1 = abgegeben, 2 = nachgereicht (nach der Frist) */
+const abgabeWert=l=>plus(l.d,S.wert.frist)<=heute()?2:1;
+/* wer hat was noch nicht abgegeben? note: keine Note eingetragen, obwohl es eine Abgabe ist oder andere schon eine haben */
+const fehltNoch=(g,von="0000",bis="9999")=>leistungen(g,von,bis).filter(l=>l.d<=heute()).flatMap(l=>[...(l.u?offen(l,"uok").map(s=>({l,s:s.id,f:"uok"})):[]),...(l.b?offen(l,"bok").map(s=>({l,s:s.id,f:"bok"})):[]),...(l.art==="Abgabe"||!mitGruppen(l)&&Object.keys(l.noten).length?sch(g).filter(s=>!l.noten[s.id]).map(s=>({l,s:s.id,f:"note"})):[])]);
 function offen(l,f){return sch(l.g).filter(s=>l.noten[s.id]&&l.noten[s.id]!=="n.v."&&!l[f][s.id])}
 
 /* ---------- Abhaken und Mahnen ---------- */
@@ -216,10 +242,10 @@ const FIXNAME={z1:()=>"Beratungstag "+kurzDatum(S.eck.b1),z2:()=>"Halbjahresnote
 const staende=(z,g)=>S.fest[z+"@"+g]||[];
 const fixiert=(z,g)=>{const f=staende(z,g).at(-1);return f&&!f.auf?f:null};
 function fixiere(B,g){
-  const Th=themenIm(B,g), L=leistungen(g,B.von,B.bis), G=gruppe(g), w=gewicht(g), z={};
+  const Th=themenIm(B,g), L=leistungen(g,B.von,B.bis), LM=L.filter(zuMuendlich), LS=L.filter(l=>!zuMuendlich(l)), G=gruppe(g), w=gewicht(g), z={};
   for(const s of sch(g)){const o=zeitNoten(B,s.id,Th,L,G),n=t=>note("z",B.id+"@"+g,s.id,t);
-    z[s.id]={m:n("m"),s:n("s"),e:n("e"),om:o.m,os:o.s,oe:o.e,t:Th.map(x=>note("r",x.r.id,s.id,"m")),l:L.map(l=>l.noten[s.id]||"")}}
-  (S.fest[B.id+"@"+g]??=[]).push({d:heute(),name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:Th.map(x=>[x.r.titel,x.n]),l:L.map(l=>l.titel),z});
+    z[s.id]={m:n("m"),s:n("s"),e:n("e"),om:o.m,os:o.s,oe:o.e,t:[...Th.map(x=>note("r",x.r.id,s.id,"m")),...LM.map(l=>l.noten[s.id]||"")],l:LS.map(l=>l.noten[s.id]||"")}}
+  (S.fest[B.id+"@"+g]??=[]).push({d:heute(),name:FIXNAME[B.id](),von:B.von,bis:B.bis,gm:w.gm,gs:w.gs,th:[...Th.map(x=>[x.r.titel,x.n]),...LM.map(l=>[l.titel,0])],l:LS.map(l=>l.titel),z});
 }
 /* die letzten n Endnoten eines Fachs in zeitlicher Folge, über alle Schuljahre, in denen Schüler dieser Gruppe vorkommen */
 function endnoten(g,n,ohne){
@@ -235,4 +261,51 @@ function endnoten(g,n,ohne){
     }
   }
   return L.slice(-n);
+}
+
+/* ---------- Länge der Reihen ---------- */
+/* Abschnitte, nach denen geplant wird: bis zum Beratungstag, dann bis zum Ende des Halbjahrs */
+const planAbschnitte=()=>{const hat=id=>S.zeitraeume.some(z=>z.id===id);return S.zeitraeume.filter(z=>["z1","za","z3","zb"].includes(z.id)||(z.id==="z2"&&!hat("z1"))||(z.id==="z4"&&!hat("z3")))};
+const stdSumme=L=>L.reduce((a,t)=>a+t.len,0);
+/* welche Reihe läuft über das Ende des Abschnitts hinaus, und um wie viele Stunden? */
+function ueberhang(g,z){
+  for(const r of S.reihen.filter(r=>r.g===g)){const sp=spanne(r);if(sp&&sp.von<=z.bis&&sp.bis>z.bis){const drin=stdSumme(sp.termine.filter(t=>t.d<=z.bis));return {r,sp,drin,zuviel:r.std-drin}}}
+  return null;
+}
+/* Änderungen nur ausprobieren: [{id,std,ab}] anwenden, prüfen, zurücknehmen */
+function probe(aend,fn){
+  const alt=aend.map(x=>{const r=reihe(x.id);return [r,r.std,r.ab]});
+  for(const x of aend)Object.assign(reihe(x.id),x);neuRechnen();
+  try{return fn()}finally{for(const [r,std,ab] of alt){r.std=std;r.ab=ab}neuRechnen()}
+}
+/* Vorschläge je Abschnitt: {z,r,text,wege:[{name,aend}]}, der erste Weg ist der empfohlene */
+function laengenTipps(g){
+  const h=heute(), T=termine(g).filter(t=>!t.aus), L=[];
+  for(const z of planAbschnitte().filter(z=>z.bis>=h)){
+    const R=S.reihen.filter(r=>r.g===g).map(r=>({r,sp:spanne(r)})).filter(x=>x.sp), weg=r=>stdSumme(r.sp.termine.filter(t=>t.d<h)), u=ueberhang(g,z), wege=[];
+    if(u){
+      const schon=weg(u), i=R.findIndex(x=>x.r===u.r), vor=R[i-1];
+      const kurz={name:`Auf ${u.drin} Stunden kürzen`,aend:[{id:u.r.id,std:u.drin}]};
+      if(u.drin>=u.r.std/2||schon) wege.push(kurz);
+      /* erst kurz vorher angefangen: lieber danach beginnen und die vorige Reihe verlängern */
+      if(!schon&&u.drin<u.r.std/2){const gut=vor&&vor.sp.bis>=z.von&&vor.sp.bis>=h;
+        wege.push({name:"Erst danach beginnen"+(gut?`, ${vor.r.titel} auf ${vor.r.std+u.drin} Stunden verlängern`:""),aend:[{id:u.r.id,ab:plus(z.bis,1)},...(gut?[{id:vor.r.id,std:vor.r.std+u.drin}]:[])]})}
+      /* die Kürzung auf alle Reihen verteilen, die im Abschnitt noch laufen */
+      const K=R.filter(x=>x.sp.von<=z.bis&&x.sp.bis>=h&&x.sp.bis>=z.von);
+      if(K.length>1){
+        const min=K.map(x=>Math.max(1,weg(x),Math.ceil(x.r.std/2))), neu=K.map(x=>x.r.std), auf=()=>K.map((x,j)=>({id:x.r.id,std:neu[j]}));
+        const passt=()=>probe(auf(),()=>spanne(u.r)?.bis<=z.bis);
+        let ok=passt();
+        while(!ok){let b=-1,best=0;neu.forEach((n,j)=>{const q=n/K[j].r.std;if(n>min[j]&&q>best){best=q;b=j}});if(b<0)break;neu[b]--;ok=passt()}
+        if(ok){const j=K.findIndex(x=>x.r===u.r);neu[j]=probe(auf(),()=>{const von=spanne(u.r).von;return stdSumme(termine(g).filter(t=>!t.aus&&t.d>=von&&t.d<=z.bis))});ok=neu[j]<=u.r.std&&probe(auf(),()=>!ueberhang(g,z))}
+        if(ok) wege.push({name:"Gleichmäßig kürzen: "+K.map((x,j)=>neu[j]<x.r.std?`${x.r.titel} ${x.r.std} → ${neu[j]}`:"").filter(Boolean).join(", "),aend:auf().filter((x,j)=>neu[j]<K[j].r.std)});
+      }
+      L.push({z,r:u.r,zuviel:u.zuviel,text:`läuft ${u.zuviel} ${u.zuviel===1?"Stunde":"Stunden"} zu lange`,wege});
+    } else {
+      const letzte=R.filter(x=>x.sp.bis<=z.bis&&x.sp.bis>=z.von).at(-1); if(!letzte||letzte.sp.bis<h) continue;
+      const frei=stdSumme(T.filter(t=>!t.r&&t.d>letzte.sp.bis&&t.d<=z.bis));
+      if(frei) L.push({z,r:letzte.r,zuviel:0,text:`ist die letzte Reihe, danach ${frei===1?"ist 1 Stunde":"sind "+frei+" Stunden"} noch frei`,wege:frei>letzte.r.std/2?[]:[{name:`Auf ${letzte.r.std+frei} Stunden verlängern`,aend:[{id:letzte.r.id,std:letzte.r.std+frei}]}]});
+    }
+  }
+  return L;
 }

@@ -50,13 +50,13 @@ const DEMO_REIHEN = {
 function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function leererStand(){
-  return abschnitte({version:5, thema:"hell", drehen:false,
+  return abschnitte({version:6, thema:"hell", drehen:false,
     jahr:{von:"2026-09-02",bis:"2027-07-16"},
     zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"",zk2:""}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
-    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
+    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, nr:1});
 }
 
 /* Abschnitte aus den Eckdaten: Beginn – Beratungstag – Halbjahreszeugnis – Beratungstag – Ende.
@@ -103,6 +103,10 @@ function erneuern(s){
     s.frei.sort((a,b)=>a.von<b.von?-1:1); s.version=4;
   }
   if(s.version===4){s.zaehlt={m:1,s:1,st:1,un:1,ma:1,ab:0,...s.zaehlt,ve:1,fu:1,fb:1};s.wert={...WERTE};s.version=5}
+  /* gew fehlt = wie für die Art im Fach eingestellt */
+  if(s.version===5){for(const l of s.lst)if(l.gew===1)delete l.gew;s.teil={};s.version=6}
+  /* sonst = Mittagspause, Aufsicht usw. im Wochenplan, nStd = Stunden je Tag */
+  s.sonst??=[]; s.nStd??=Math.max(6,...s.plan.map(p=>p.std));
   s.mahn??={}; s.fest??={}; s.endn??=3;
   return s;
 }
@@ -110,7 +114,7 @@ function erneuern(s){
 function naechstesJahr(alt,mitKlassen){
   const d=jahrDaten(+alt.jahr.von.slice(0,4)+1); if(!d) return null;
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:""}; n.frei=[]; abschnitte(n);
-  for(const f of ["thema","drehen","zeiten","zaehlt","wert","gewicht","skala"]) n[f]=structuredClone(alt[f]);
+  for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
   if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1)}
   return {name:d.name,s:n};
@@ -152,7 +156,7 @@ function beispielStand(){
     for(const r of S.reihen.filter(r=>r.g===g.id)){
       const sp=spanne(r); if(!sp||sp.bis>HEUTE) continue;
       const mathe=g.fach==="Mathematik", t=sp.termine[sp.termine.length-2];
-      const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,gew:1,u:true,b:mathe,noten:{},uok:{},bok:{}};
+      const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,u:true,b:mathe,noten:{},uok:{},bok:{}};
       const frisch=sp.bis>"2026-11-20";
       for(const s of sch){
         const x=Math.min(5.6,Math.max(.7,3.1-koennen[s.id]*1.5+z()*1.4-.7));
