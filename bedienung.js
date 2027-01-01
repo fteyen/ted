@@ -87,7 +87,7 @@ const A={
   jahrWahl:d=>{if(d.j===T.aktiv)return;T.aktiv=d.j;S=T.jahre[d.j];neuesJahr();melde("Schuljahr "+d.j,1)},
   jahrNeu:d=>{const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],!!d.k);T.jahre[n.name]=n.s;T.aktiv=n.name;S=n.s;neuesJahr();melde(n.name+" angelegt. Trage jetzt Beratungstage und freie Tage ein.",1)},
   wiederAb:()=>{ui.box=null;zeichne()},
-  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
+  wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});T=t;S=T.jahre[T.aktiv];auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
   pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));await neuesPasswort(a);await speichern();if(!tresor.offen){melde("Passwort geändert. Speichere am besten gleich eine neue Sicherung.",1);zeichne()}},
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
@@ -127,9 +127,11 @@ const A={
   zrNeu:()=>{aendern(()=>S.zeitraeume.push({id:"x"+S.nr++,name:"Neuer Zeitraum",von:S.jahr.von,bis:S.jahr.bis}));zeichne()},
   freiWeg:d=>{aendern(()=>S.frei.splice(+d.i,1),"Freier Tag gelöscht.");zeichne()},
   freiNeu:()=>{aendern(()=>S.frei.push({name:"Beweglicher Ferientag",von:"2027-02-08",bis:"2027-02-08"}));zeichne()},
+  auto:d=>autoWahl(d.art),
+  autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   beispiel:()=>{const alt=S;rueck.push(JSON.stringify(alt));beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push(JSON.stringify(S));const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()}
 };
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
@@ -210,5 +212,5 @@ setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,text
 
 function neuesJahr(){rueck=[];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
-function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1)}
+function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();

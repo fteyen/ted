@@ -27,13 +27,13 @@ async function aufschliessen(box,pw){
 
 /* ---------- Ablage im Gerät (IndexedDB) ---------- */
 const datenbank=()=>new Promise((ja,nein)=>{const r=indexedDB.open("ted",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ja(r.result);r.onerror=()=>nein(r.error)});
-async function ablage(art,wert){
+async function ablage(art,wert,fach="tresor"){
   const db=await datenbank();
-  return new Promise((ja,nein)=>{const t=db.transaction("s",art==="lies"?"readonly":"readwrite"),s=t.objectStore("s"),r=art==="lies"?s.get("tresor"):art==="weg"?s.delete("tresor"):s.put(wert,"tresor");
+  return new Promise((ja,nein)=>{const t=db.transaction("s",art==="lies"?"readonly":"readwrite"),s=t.objectStore("s"),r=art==="lies"?s.get(fach):art==="weg"?s.delete(fach):s.put(wert,fach);
     t.oncomplete=()=>{db.close();ja(r.result)};t.onerror=t.onabort=()=>{db.close();nein(t.error)}});
 }
 /* Änderungen werden nacheinander geschrieben, der neueste Stand gewinnt */
-function speichern(){neuRechnen();T.jahre[T.aktiv]=S;tresor.offen=true;return schreiben()}
+function speichern(){neuRechnen();T.jahre[T.aktiv]=S;tresor.offen=true;autoNeu=true;return schreiben()}
 async function schreiben(){
   if(tresor.laeuft) return; tresor.laeuft=true;
   try{while(tresor.offen){tresor.offen=false;await ablage("schreib",await verschluesseln(T))}}
@@ -44,10 +44,61 @@ addEventListener("beforeunload",ev=>{if(tresor.offen||tresor.laeuft)ev.preventDe
 async function sperren(){
   while(tresor.laeuft) await new Promise(r=>setTimeout(r,30));
   if(tresor.offen) return melde("Sperren geht erst, wenn alles gespeichert ist.",1);
+  await Promise.race([autoSichern(),new Promise(r=>setTimeout(r,4000))]);
   location.reload();
 }
 let regung=Date.now(); for(const e of ["pointerdown","keydown"]) addEventListener(e,()=>regung=Date.now(),true);
 setInterval(()=>{if(T&&T.sperre&&Date.now()-regung>T.sperre*60000)sperren()},5000);
+
+/* ---------- Tägliche Sicherung ----------
+   art "ordner": je Tag eine Datei im gewählten Ordner, Änderungen des Tages werden nachgetragen.
+   art "dl": einmal am Tag in den Ordner Downloads. Gilt nur für dieses Gerät, deshalb nicht in T. */
+const AUTO0={art:"",ordner:null,datei:"",tag:"",zeit:0,fehler:""}, ordnerGeht="showDirectoryPicker" in window;
+let auto={...AUTO0}, autoNeu=false, autoLauf=null;
+const autoSichern=()=>autoLauf??=autoSchreiben().finally(()=>autoLauf=null);
+async function autoSchreiben(){
+  if(!T||!auto.art) return;
+  const tag=heute(), a=auto;
+  if(a.tag===tag&&(!autoNeu||a.art==="dl")) return;
+  const vorher=autoNeu, fehler=a.fehler; autoNeu=false;
+  try{
+    const blob=new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"});
+    let name=`Ted Sicherung ${tag}.ted`;
+    if(a.art==="dl") datei(name,blob);
+    else{
+      if(await a.ordner.queryPermission({mode:"readwrite"})!=="granted") throw new DOMException("","NotAllowedError");
+      /* nur die eigene Datei von heute überschreiben, eine fremde oder ältere bleibt stehen */
+      if(a.tag===tag&&a.datei) name=a.datei;
+      else if(await a.ordner.getFileHandle(name).then(()=>true,e=>{if(e.name==="NotFoundError")return false;throw e})) name=`Ted Sicherung ${tag} ${new Date().toTimeString().slice(0,8).replaceAll(":","-")}.ted`;
+      const h=await a.ordner.getFileHandle(name,{create:true}), w=await h.createWritable();
+      await w.write(blob); await w.close();
+      if((await h.getFile()).size!==blob.size) throw new Error("Die Datei ist unvollständig.");
+    }
+    Object.assign(a,{datei:name,tag,zeit:Date.now(),fehler:""});
+  }catch(e){
+    autoNeu=vorher||autoNeu;
+    a.fehler={NotAllowedError:"Ted darf nicht mehr in den Ordner schreiben.",NotFoundError:"Der Ordner ist nicht mehr da.",QuotaExceededError:"Der Speicher ist voll."}[e.name]||"Die Datei wurde nicht geschrieben.";
+    if(a.fehler!==fehler) melde("Keine tägliche Sicherung: "+a.fehler+" Siehe Einrichten, Sicherung.",1);
+  }
+  if(auto===a) await ablage("schreib",a,"auto").catch(()=>{});
+}
+async function autoStart(){
+  try{auto={...AUTO0,...await ablage("lies",null,"auto"),fehler:""}}catch(e){}
+  if(auto.art==="ordner") await autoErlauben();
+  await autoSichern(); if(ui.v==="einst"&&ui.kap==="sicher") zeichne();
+}
+/* fragt nur nach, wenn Android oder der Browser die Erlaubnis vergessen hat; braucht ein Antippen kurz vorher */
+const autoErlauben=async()=>{try{if(await auto.ordner.queryPermission({mode:"readwrite"})!=="granted")await auto.ordner.requestPermission({mode:"readwrite"})}catch(e){}};
+async function autoWahl(art){
+  let ordner=null;
+  if(art==="ordner") try{ordner=await showDirectoryPicker({id:"ted",mode:"readwrite",startIn:"documents"})}catch(e){if(e.name!=="AbortError")melde("Dieser Ordner geht nicht. Lege einen eigenen Ordner an, z. B. Dokumente/Ted.",1);return}
+  if(autoLauf) await autoLauf;
+  auto={...AUTO0,art,ordner}; await ablage("schreib",auto,"auto");
+  await autoSichern(); zeichne();
+  if(art&&!auto.fehler) melde("Gesichert. Ab jetzt täglich.",1);
+}
+setInterval(()=>{if(auto.tag!==heute()||autoNeu&&Date.now()-auto.zeit>300000)autoSichern()},30000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&auto.art==="ordner")autoSichern()});
 
 /* ---------- Anmeldung ---------- */
 let altbestand=null, neuDatei=null;
@@ -87,7 +138,7 @@ document.addEventListener("submit",async ev=>{
 document.addEventListener("click",async ev=>{
   const t=ev.target.closest("[data-t]")?.dataset.t;
   if(t==="zurueck"){neuDatei=null;anmeldung()}
-  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");location.reload()}
+  if(t==="leer"&&confirm("Wirklich alle Daten von Ted auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")){await ablage("weg");await ablage("weg",null,"auto");location.reload()}
 });
 document.addEventListener("change",async ev=>{if(ev.target.id==="tdatei")try{neuDatei=await liesDatei(ev.target.files[0]);anmeldung()}catch(e){neuDatei=null;anmeldung("Das ist keine Sicherung von Ted.")}});
 async function liesDatei(f){const x=JSON.parse(await f.text());if(x.ted!==2||!x.salt||!x.iv||!x.daten)throw new Error("Datei");return x}
