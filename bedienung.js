@@ -224,6 +224,7 @@ const C={
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
   einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();einVorwahl()},
   einKl:el=>{ui.ein.wahl[el.dataset.kl]=el.checked}, einFach:el=>{ui.ein.fach[el.dataset.f]=el.checked},
+  sGeb:el=>{const v=el.value.trim(),d=einGeb(v);if(v&&!d){melde("Bitte als TT.MM.JJJJ eingeben, z. B. 24.05.2011.",1);return 1}aendern(()=>{const s=schueler(el.dataset.sid);if(d)s.geb=d;else delete s.geb})},
   sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;
     aendern(()=>{const s=schueler(el.dataset.sid);Object.assign(s,n);S.klassen.find(k=>k.schueler.includes(s)).schueler.sort(nachName)},"Name geändert: "+n.nach+", "+n.vor+".")},
   reihe:el=>{const r=reihe(el.dataset.id),f=el.dataset.f;if(f==="std"&&!(+el.value>0))return;aendern(()=>{r[f]=f==="std"?+el.value:el.value})},

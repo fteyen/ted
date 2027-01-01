@@ -329,6 +329,19 @@ function endnoten(g,n,ohne){
 
 /* wer ist dran? Schüler ohne Eintrag zur Mitarbeit (mündlich oder schriftlich) in den letzten OHNE besuchten Stunden vor t,
    Ergebnis {Schüler: Anzahl Stunden, 0 = noch nie}. Wer in t fehlt oder schon einen Eintrag hat, steht nicht darin. */
+/* Geburtstage. Wer am 29.02. geboren ist, feiert in anderen Jahren am 01.03. */
+function gebTag(s,jahr){const x=jahr+s.geb.slice(4);return x.endsWith("02-29")&&new Date(+jahr,1,29).getMonth()!==1?jahr+"-03-01":x}
+const gebAm=d=>S.klassen.flatMap(k=>k.schueler.filter(s=>s.geb&&gebTag(s,d.slice(0,4))===d).map(s=>({s,k,alt:d.slice(0,4)-s.geb.slice(0,4)})));
+/* Sitzplan: Geburtstage am Tag der Stunde, sonst die seit der vorigen und bis zur nächsten Stunde, höchstens drei Wochen entfernt */
+function gebNah(t){
+  const T=termine(t.g).filter(x=>!x.aus), vor=T.findLast(x=>x.d<t.d)?.d||"", nach=T.find(x=>x.d>t.d)?.d||"9999", o={};
+  for(const s of sch(t.g)) if(s.geb) for(const j of [-1,0,1]){
+    const d=gebTag(s,String(+t.d.slice(0,4)+j)), n=abstand(t.d,d), alt=d.slice(0,4)-s.geb.slice(0,4), am=Math.abs(n)<7?TAGE[tagNr(d)]:kurzDatum(d);
+    if(d<=vor||d>=nach||Math.abs(n)>21) continue;
+    o[s.id]=n?{w:(n>0?"wird ":"wurde ")+alt+" am "+am}:{w:t.d===heute()?"wird heute "+alt:(t.d<heute()?"wurde ":"wird ")+alt,heut:1};
+  }
+  return o;
+}
 const OHNE=3;
 function ohneEintrag(t){
   const vor=termine(t.g).filter(x=>!x.aus&&(x.d<t.d||x.d===t.d&&x.std<t.std)).reverse(), mit={}, weg={}, o={};

@@ -40,7 +40,8 @@ const DEMO_NAMEN = {
 
 /* Geschlecht der ausgedachten Schüler in derselben Reihenfolge */
 const DEMO_GS={"9b":"wmmwmwmwmwmwmwmmwmwmwmwmw","10a":"mwwmwmmwmwmwmwmwmwmwmwmww","10c":"wmwmwmwmwmwmwmwmwmwmwmwmw"};
-/* s.gs beim Schüler: m, w, d oder leer. Kommt aus der Datei oder wird von Hand gesetzt, nie aus dem Vornamen geraten */
+/* s.nr = ID aus der Schulverwaltung, s.geb = Geburtsdatum JJJJ-MM-TT, beides freiwillig.
+   s.gs beim Schüler: m, w, d oder leer. Kommt aus der Datei oder wird von Hand gesetzt, nie aus dem Vornamen geraten */
 const GS={m:["Junge","Jungen"],w:["Mädchen","Mädchen"],d:["divers","divers"]};
 
 const DEMO_REIHEN = {
@@ -133,7 +134,8 @@ function naechstesJahr(alt,mitKlassen){
 function beispielStand(){
   S=leererStand(); neuRechnen();
   const z=wuerfel(2027), HEUTE="2026-12-22";
-  for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1],gs:DEMO_GS[k][i]}})});
+  const zg=wuerfel(77), geb=k=>plus((k==="9b"?"2011":"2010")+"-10-01",Math.floor(zg()*365)); let nr=4100;
+  for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1],gs:DEMO_GS[k][i],nr:String(nr+=1+Math.floor(zg()*6)),geb:geb(k)}})});
   for(const k of ["9b","10a","10c"]){
     S.gruppen.push({id:k+"-M",kl:k,fach:"Mathematik",raum:"B 204"});
     S.gruppen.push({id:k+"-P",kl:k,fach:"Politik",raum:"A 112"});

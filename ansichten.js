@@ -9,7 +9,7 @@ const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stund
 const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:"ohne Reihe"};
 
 /* Zeichen der Leiste, 24 × 24, nur Linien */
-const ZEICHEN={plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
+const ZEICHEN={torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
 const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
 function kopf(){
   const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["kind","Schüler"],["reihen","Reihen"],["einst","Einrichten"]];
@@ -28,13 +28,18 @@ const zeitWahl=()=>`<select data-c="lz" aria-label="Zeitraum">${opt("","Ganzes J
 const klein=t=>`<br><span class="leise" data-weg>${t}</span>`;
 
 /* ---------- Stundenplan ---------- */
+/* Geburtstage eines Tages im Wochenplan, Samstag und Sonntag stehen beim Freitag */
+function gebPlan(d,freitag){
+  const h=heute(), L=(freitag?[d,plus(d,1),plus(d,2)]:[d]).flatMap(q=>gebAm(q).map(g=>({...g,q})));
+  return L.map(({s,k,alt,q})=>`<button class="gb${q===h?" j":""}" data-a="kind" data-sid="${s.id}" title="${esc(s.vor+" "+s.nach+", "+k.name+", "+langDatum(q))}">${bild("torte")}<span>${q===h?"Heute: ":q!==d?TAGE[tagNr(q)]+": ":""}${esc(s.vor+" "+s.nach[0]+". ("+k.name+")")} ${q<h?"wurde":"wird"} ${alt}</span></button>`).join("");
+}
 function vPlan(){
   const n=stdZahl(), naechste=jetzt().t?.key, h=heute(); let x="";
   /* nach diesen Stunden ist eine Pause; sie bekommt eine eigene schmale Zeile */
   const P=Array.from({length:n-1},(_,i)=>i+1).filter(s=>{const e=S.zeiten[s-1]?.[1],b=S.zeiten[s]?.[0];return e&&b&&e<b});
   const zeile=s=>s+1+P.filter(p=>p<s).length, platz=(s,len)=>`grid-row:${zeile(s)}/${zeile(s+len-1)+1}`;
   for(const p of P) x+=`<div class="pause" style="grid-row:${zeile(p)+1}">Pause ${S.zeiten[p-1][1]}–${S.zeiten[p][0]}</div>`;
-  for(let i=0;i<5;i++){const d=plus(ui.w,i);x+=`<div class="tag${d===h?" heut":""}" style="grid-column:${i+2};grid-row:1">${TAGE[i+1]} ${kurzDatum(d)}${anlaesse(d).map(t=>`<span class="hinweis">${esc(t)}</span>`).join("")}</div>`}
+  for(let i=0;i<5;i++){const d=plus(ui.w,i);x+=`<div class="tag${d===h?" heut":""}" style="grid-column:${i+2};grid-row:1">${TAGE[i+1]} ${kurzDatum(d)}${anlaesse(d).map(t=>`<span class="hinweis">${esc(t)}</span>`).join("")}${gebPlan(d,i===4)}</div>`}
   for(let s=1;s<=n;s++){const z=S.zeiten[s-1]||["",""];x+=`<div class="zeit" style="grid-column:1;${platz(s,1)}"><b>${s}.</b>${z[0]}<br>${z[1]}</div>`}
   for(let i=0;i<5;i++){
     const d=plus(ui.w,i), f=d<S.jahr.von||d>S.jahr.bis?(frei(d)||"Kein Unterricht"):frei(d);
@@ -86,14 +91,14 @@ function sitzRaster(t,plan,umbau){
   const r=t.r&&reihe(t.r), sp=r&&spanne(r), sam=sp&&!umbau?sammeln(t.g,sp.von,t.d):null, lw=ui.werk.startsWith("l:")&&!umbau?ui.werk.split(":"):null, l=lw&&S.lst.find(l=>l.id===lw[1]);
   const voll={}; for(const s in plan.sitze) voll[plan.sitze[s].join()]=s;
   const spalten=[...Array(plan.sp).keys()], zeilen=[...Array(plan.z).keys()]; if(S.drehen){spalten.reverse();zeilen.reverse()}
-  const dran=umbau?{}:ohneEintrag(t);
+  const dran=umbau?{}:ohneEintrag(t), geb=umbau?{}:gebNah(t);
   const P=Object.values(plan.sitze), cVoll=new Set(P.map(p=>p[1])), rVoll=new Set(P.map(p=>p[0]));
   let x="";
   for(const z of zeilen) for(const c of spalten){
     const sid=voll[z+","+c], ort=`data-z="${z}" data-s="${c}"`, s=sid&&schueler(sid);
     if(!s){x+=rVoll.has(z)&&cVoll.has(c)||umbau?`<div class="leer${rVoll.has(z)&&cVoll.has(c)?"":" gang"}" ${ort} ${umbau?"":`style="box-shadow:none"`}></div>`:"<div></div>";continue}
     const e=es[sid]||[], of=l&&l.noten[sid]&&l.noten[sid]!=="n.v."&&!l[lw[2]][sid];
-    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}${sid in dran?" dran":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[],!umbau&&notizAn("t",t.key,sid))}${sid in dran?`<span class="ohne">${dran[sid]?dran[sid]+"× ohne":"noch nichts"}</span>`:""}</button>`;
+    x+=`<button class="sitz${e.some(e=>e.a==="ab")?" fehlt":""}${ui.pop===sid||ui.wahl===sid?" wahl":""}${of?" offen":""}${sid in dran||sid in geb?" dran":""}" ${umbau?"":`data-a="sitz"`} data-sid="${sid}" ${ort}>${sitzInhalt(s,umbau?[]:e,sam?bilanz(sam[sid]):null,sam?markiert(sam[sid]):[],!umbau&&notizAn("t",t.key,sid))}${sid in geb?`<span class="ohne geb${geb[sid].heut?" j":""}">${bild("torte")}${geb[sid].w}</span>`:sid in dran?`<span class="ohne">${dran[sid]?dran[sid]+"× ohne":"noch nichts"}</span>`:""}</button>`;
   }
   const pult=`<div class="pult">Pult</div>`;
   return `${S.drehen?pult:""}<div class="raum${umbau?" umbau":""}" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":umbau?"34px":"16px").join(" ")};${umbau?"grid-auto-rows:84px":""}">${x}</div>${S.drehen?"":pult}`;
@@ -152,6 +157,7 @@ function vKind(){
   ${Z.length?`<table><thead><tr><th>Datum</th><th class="l">Zu</th><th class="l">Notiz</th><th></th></tr></thead><tbody>${Z.map(n=>`<tr><td>${langDatum(n.d)}</td><td class="l">${esc(n.zu)}${n.fach?`<br><span class="leise">${esc(n.fach)}${n.alt?" · "+n.jahr:""}</span>`:n.alt?`<br><span class="leise">${n.jahr}</span>`:""}</td><td class="l text">${esc(n.n.x)}</td><td style="white-space:nowrap">${n.alt?"":kn("notizI","Ändern",{i:n.n.i},"vs")+" "+kn("nzWeg","Löschen",{i:n.n.i},"vs")}</td></tr>`).join("")}</tbody></table>`:`<p>${N.length?"Keine Notiz dieser Art.":"Noch keine Notizen."}</p>`}`);
 }
 const fernListe=sid=>{const L=fernVon(sid);return L.length?`<table class="fern"><thead><tr><th>Länger abwesend</th><th>Stunden</th><th class="l">Grund</th><th></th></tr></thead><tbody>${L.map(f=>`<tr><td>${kn("fernDatum",kurzDatum(f.von)+"–"+kurzDatum(f.bis),{i:f.i})}</td><td>${S.e.filter(e=>e.f===f.i).reduce((n,e)=>n+(terminAus(e.g+"|"+e.d+"|"+e.t)?.len||1),0)}</td><td class="l"><input data-c="fern" data-i="${f.i}" data-k="fg${f.i}" value="${esc(f.grund)}" placeholder="freiwillig" aria-label="Grund" style="width:100%"></td><td style="white-space:nowrap">${kn("fernOk",f.ok?"Entschuldigt":"Unentschuldigt",{i:f.i},"",f.ok)} ${kn("fernWeg","Löschen",{i:f.i})}</td></tr>`).join("")}</tbody></table>`:""};
+const datumText=d=>d?d.split("-").reverse().join("."):"";
 const nameKnopf=s=>kn("sWahl",esc(s.nach+", "+s.vor),{sid:s.id},"n").replace("<button",`<button aria-expanded="${ui.sAn===s.id}"`);
 const notizNeu=(sid,wort,kl="vs")=>kn("notiz",wort,{t:"s",r:"",s:sid,g:"",neu:1},kl);
 
@@ -410,7 +416,7 @@ function vEinst(){
   const oben=`<div class="gruppen">${K.map(([k,n])=>kn("kap",n,{k},"",ui.kap===k)).join("")}</div>`; let x="";
   if(ui.kap==="klassen") x+=einKarte()+S.klassen.map(k=>`<div class="karte"><div class="zeile"><h2>Klasse ${esc(k.name)}</h2><span class="leise">${k.schueler.length} Schüler</span><span class="lueck"></span>${kn("klasseWeg","Klasse löschen",{id:k.id})}</div>
     ${S.gruppen.filter(g=>g.kl===k.id).map(g=>`<div class="zeile"><span class="lab">${esc(g.fach)}</span><label>Raum <input data-c="gr" data-f="raum" data-id="${g.id}" value="${esc(g.raum)}" style="width:110px"></label>${gruppeLeer(g.id)?kn("gruppeWeg","Entfernen",{id:g.id},"vs"):""}</div>`).join("")}${(q=>q.length?`<div class="zeile"><select data-c="fachDazu" data-kl="${k.id}" aria-label="Fach für ${esc(k.name)} hinzufügen">${opt("","+ Fach …","")}${q.map(f=>opt(f,f,"")).join("")}</select></div>`:"")(faecher().filter(f=>!S.gruppen.some(g=>g.kl===k.id&&g.fach===f)))}
-    <div class="zeile">${kn("klOffen",ui.klOffen===k.id?"Schüler ausblenden":"Schüler anzeigen",{id:k.id},"",ui.klOffen===k.id)}${ui.klOffen!==k.id?"":(w=>w?`<b>${esc(w.vor+" "+w.nach)}</b><span class="seg">${Object.keys(GS).map(g=>kn("sGs",GS[g][0],{sid:w.id,g},"",w.gs===g)).join("")}</span>`:`<span class="leise">${Object.keys(GS).map(g=>[g,k.schueler.filter(s=>s.gs===g).length]).filter(x=>x[1]).map(([g,n])=>`<i class="gsf gs-${g}"></i>${n===1?"1 "+GS[g][0]:n+" "+GS[g][1]}`).join(" &nbsp; ")} &nbsp; Zum Ändern oder Löschen auf den Namen tippen.</span>`)(k.schueler.find(s=>s.id===ui.sAn))}</div>
+    <div class="zeile">${kn("klOffen",ui.klOffen===k.id?"Schüler ausblenden":"Schüler anzeigen",{id:k.id},"",ui.klOffen===k.id)}${ui.klOffen!==k.id?"":(w=>w?`<b>${esc(w.vor+" "+w.nach)}</b><span class="seg">${Object.keys(GS).map(g=>kn("sGs",GS[g][0],{sid:w.id,g},"",w.gs===g)).join("")}</span><label>Geboren <input data-c="sGeb" data-sid="${w.id}" data-k="sg${w.id}" value="${datumText(w.geb)}" placeholder="TT.MM.JJJJ" inputmode="numeric" style="width:128px"></label>${w.nr?`<span class="leise">ID ${esc(w.nr)}</span>`:""}`:`<span class="leise">${Object.keys(GS).map(g=>[g,k.schueler.filter(s=>s.gs===g).length]).filter(x=>x[1]).map(([g,n])=>`<i class="gsf gs-${g}"></i>${n===1?"1 "+GS[g][0]:n+" "+GS[g][1]}`).join(" &nbsp; ")} &nbsp; Zum Ändern oder Löschen auf den Namen tippen.</span>`)(k.schueler.find(s=>s.id===ui.sAn))}</div>
     ${ui.klOffen===k.id?`<div class="sl">${k.schueler.map((s,i)=>`<div class="${s.gs?"gs-"+s.gs:""}${ui.sAn===s.id?" an":""}"><span class="nr">${i+1}</span>${ui.sName===s.id?`<input data-c="sName" data-sid="${s.id}" data-k="sn${s.id}" value="${esc(s.nach+", "+s.vor)}" aria-label="Nachname, Vorname">`:nameKnopf(s)+(ui.sAn===s.id?kn("sName","Ändern",{sid:s.id},"kl")+kn("schuelerWeg","Löschen",{kl:k.id,sid:s.id},"kl"):"")}</div>`).join("")}</div>`:""}
     <div class="zeile" style="margin:10px 0 0"><input data-k="ns${k.id}" id="ns-${k.id}" placeholder="Nachname, Vorname" aria-label="Neuer Schüler">${kn("schuelerNeu","Schüler hinzufügen",{kl:k.id})}</div></div>`).join("")+
     `<div class="karte"><h2>Neue Klasse</h2><div class="zeile"><input id="nk-name" placeholder="Klasse, z. B. 8a" aria-label="Klasse">${faecher().map((f,i)=>`<label><input type="checkbox" data-nf="${esc(f)}"${i?"":" checked"} style="height:20px;width:20px;vertical-align:middle"> ${esc(f)}</label>`).join("")}<input id="nk-x" placeholder="Weiteres Fach" aria-label="Weiteres Fach"></div><textarea id="nk-liste" rows="5" placeholder="Ein Schüler je Zeile: Nachname, Vorname" aria-label="Schülerliste"></textarea><div class="zeile" style="margin:10px 0 0">${kn("klasseNeu","Klasse anlegen",{},"haupt")}</div></div>`;
