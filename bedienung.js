@@ -287,7 +287,7 @@ const A={
   beispiel:()=>{const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
   leeren:()=>{auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()},
-  gross:d=>{vergroessern(+d.n);zeichne()}, bewegt:d=>{bewegung(d.w==="1");zeichne()}
+  gross:d=>{vergroessern(+d.n);zeichne()}, bewegt:d=>{bewegung(d.w==="1");zeichne()}, zeilen:d=>{zeilenfarbe(d.w==="1");zeichne()}
 };
 function notizAuf(){zeichne();const t=$("#nzx");t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};
@@ -312,7 +312,7 @@ const C={
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
   einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();if(ui.ein.art==="kurs")ui.ein.kursFach=kursFach(ui.ein.ohneKl)||ui.ein.kursFach;einVorwahl()}, einKursFach:el=>{ui.ein.kursFach=el.value},
   einKl:el=>{ui.ein.wahl[el.dataset.kl]=el.checked}, einFach:el=>{ui.ein.fach[el.dataset.f]=el.checked},
-  sGeb:el=>{const v=el.value.trim(),d=einGeb(v);if(v&&!d){melde("Bitte als TT.MM.JJJJ eingeben, z. B. 24.05.2011.",1);return 1}aendern(()=>{const s=schueler(el.dataset.sid);if(d)s.geb=d;else delete s.geb})},
+  sGeb:el=>{const v=el.value.trim(),d=einGeb(v);if((d||"")===(schueler(el.dataset.sid).geb||"")&&(d||!v))return;if(v&&!d){melde("Bitte als TT.MM.JJJJ eingeben, z. B. 24.05.2011.",1);return 1}aendern(()=>{const s=schueler(el.dataset.sid);if(d)s.geb=d;else delete s.geb},d?"Geburtstag gespeichert.":"Geburtstag entfernt.")},
   sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;
     aendern(()=>{const s=schueler(el.dataset.sid);Object.assign(s,n);S.klassen.find(k=>k.schueler.includes(s)).schueler.sort(nachName)},"Name geändert: "+n.nach+", "+n.vor+".")},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
