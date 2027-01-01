@@ -2,6 +2,9 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.emmy
+- Gruppen gemeinsam benoten: Im Sitzplan ist jeder Tisch eine Gruppe mit Thema und Note. In Schriftliches steht jede Gruppe als Block mit ihrer Gruppennote.
+
 ## 27.dorothy
 - Reihen übernehmen: aus einer anderen Klasse oder aus einem früheren Schuljahr, mit Vorschau im Kalender.
 - Parallelklassen verknüpfen: Jede Änderung an einer Reihe gilt dann in allen verknüpften Klassen. Noten bleiben getrennt.

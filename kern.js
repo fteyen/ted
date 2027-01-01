@@ -260,9 +260,10 @@ const faecher=()=>[...new Set([...Object.keys(S.gewicht),...S.gruppen.map(g=>g.f
 const artGew=(fach,art)=>{const k=art==="Gruppenarbeit"?"Referat":art;return S.teil[fach]?.[k]??(k==="Referat"?.5:1)};
 const gewL=l=>l.gew??artGew(gruppe(l.g).fach,l.art);
 const mitGruppen=l=>l.art==="Referat"||l.art==="Gruppenarbeit", zuMuendlich=l=>l.zu==="m";
-/* Gruppen einer Leistung: l.gr={Schüler:Nummer}, l.gt={Nummer:Thema}, l.gn=Anzahl */
+/* Gruppen einer Leistung: l.gr={Schüler:Nummer}, l.gt={Nummer:Thema}, l.gn=Anzahl, l.gm={Nummer:Gruppennote}.
+   Die Noten selbst stehen immer je Schüler in l.noten, l.gm merkt sich nur, was für die Gruppe galt. */
 const grMit=(l,n)=>sch(l.g).filter(s=>l.gr?.[s.id]===n);
-const grNote=(l,n)=>{const x=new Set(grMit(l,n).map(s=>l.noten[s.id]||""));return x.size===1?[...x][0]:""};
+const grNote=(l,n)=>{if(l.gm?.[n])return l.gm[n];const x=new Set(grMit(l,n).map(s=>l.noten[s.id]||""));return x.size===1?[...x][0]:""};
 /* Tischgruppen: Plätze, die sich berühren, gehören zusammen */
 function tischGruppen(p){
   const rest=new Map(Object.entries(p.sitze).map(([s,[z,c]])=>[z+"|"+c,s])), G=[];
@@ -270,6 +271,45 @@ function tischGruppen(p){
     while(q.length){const x=q.pop();if(!rest.has(x))continue;m.push(rest.get(x));rest.delete(x);const [z,c]=x.split("|").map(Number);q.push((z+1)+"|"+c,(z-1)+"|"+c,z+"|"+(c+1),z+"|"+(c-1))}
     G.push(m)}
   return G;
+}
+/* Gruppe eines Schülers wechseln: hatte er die Gruppennote, bekommt er die der neuen Gruppe. Eine eigene Note bleibt. */
+function grSetz(l,sid,n){
+  const alt=l.gr?.[sid], ga=alt?grNote(l,alt):"", gn=n?grNote(l,n):""; l.gr??={};
+  if(n) l.gr[sid]=n; else delete l.gr[sid];
+  if(n&&(l.noten[sid]||"")===ga){if(gn)l.noten[sid]=gn;else delete l.noten[sid]}
+}
+/* Tische den Gruppen zuordnen: {ok, nr:[Nummer je Tisch]}. Es passt, wenn jeder Tisch eine eigene Gruppe hat; einzelne dürfen woanders sitzen. */
+function grTische(l,G){
+  const nr=G.map(m=>{const z={};for(const s of m){const n=l.gr?.[s];if(n)z[n]=(z[n]||0)+1}const b=Object.entries(z).sort((a,b)=>b[1]-a[1])[0];return b&&b[1]*2>=m.length?+b[0]:0});
+  const da=new Set(nr), alle=new Set(Object.values(l.gr||{}));
+  return {ok:!!nr.length&&!da.has(0)&&da.size===nr.length&&[...alle].every(n=>da.has(n)),nr};
+}
+/* Tische als Gruppen übernehmen. Die Nummer mit Thema und Note bleibt bei dem Tisch, an dem die meisten der alten Gruppe sitzen. */
+function grAusTischen(l,G){
+  const alt={...l.gr}, paare=[], nr=[], gm={}; for(let n=1;n<=(l.gn||0);n++){const x=grNote(l,n);if(x)gm[n]=x}
+  G.forEach((m,i)=>{const z={};for(const s of m)if(alt[s])z[alt[s]]=(z[alt[s]]||0)+1;for(const n in z)paare.push([z[n],i,+n])});
+  const weg=new Set(); for(const [,i,n] of paare.sort((a,b)=>b[0]-a[0])) if(!nr[i]&&!weg.has(n)){nr[i]=n;weg.add(n)}
+  let frei=1; G.forEach((m,i)=>{if(!nr[i]){while(weg.has(frei))frei++;nr[i]=frei;weg.add(frei)}});
+  /* ohne Lücken neu zählen */
+  const ord=[...nr].sort((a,b)=>a-b), zu=n=>ord.indexOf(n)+1, gt={}, g2={}, gr={};
+  for(const n of ord){if(l.gt?.[n]&&alt&&Object.values(alt).includes(n))gt[zu(n)]=l.gt[n];if(gm[n])g2[zu(n)]=gm[n]}
+  G.forEach((m,i)=>m.forEach(s=>{gr[s]=zu(nr[i]);const ga=alt[s]?gm[alt[s]]||"":"",x=gm[nr[i]]||"";if((l.noten[s]||"")===ga){if(x)l.noten[s]=x;else delete l.noten[s]}}));
+  Object.assign(l,{gr,gt,gm:g2,gn:G.length});
+}
+/* Sitzplan, in dem jede Gruppe einen Tisch hat */
+function grPlatz(G){
+  const jz=G.length>6?4:3, hoch=[], sitze={}; let z0=0;
+  G.forEach((m,i)=>{const r=Math.floor(i/jz);hoch[r]=Math.max(hoch[r]||0,Math.ceil(m.length/2))});
+  G.forEach((m,i)=>{const r=Math.floor(i/jz);z0=hoch.slice(0,r).reduce((a,h)=>a+h+1,0);m.forEach((s,j)=>{sitze[s]=[z0+(j>>1),(i%jz)*3+j%2]})});
+  return {z:hoch.reduce((a,h)=>a+h+1,-1),sp:jz*3-1,sitze};
+}
+const lstBau=(art,g,t)=>({g,art,titel:art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||heute(),u:art==="Arbeit"||art==="Test",b:art==="Arbeit",zu:mitGruppen({art})?"m":"s",noten:{},uok:{},bok:{}});
+const grTischeVon=t=>{const ids=new Set(sch(t.g).map(s=>s.id));return tischGruppen(planFuer(t)).map(m=>m.filter(s=>ids.has(s))).filter(m=>m.length)};
+/* zu welcher Leistung die Gruppen dieser Stunde gehören. Gibt es noch keine, entsteht sie mit der ersten Eingabe (id "neu"). */
+const grLst=t=>S.lst.filter(l=>l.g===t.g&&mitGruppen(l)).sort((a,b)=>a.d<b.d?1:-1);
+function grAkt(t){
+  const L=grLst(t), l=ui.grl!=="neu"&&(L.find(l=>l.id===ui.grl)||L.find(l=>l.d===t.d)); if(l) return l;
+  const n={id:"neu",...lstBau("Gruppenarbeit",t.g,t)}; grAusTischen(n,grTischeVon(t)); return n;
 }
 const gewicht=g=>{const s=S.gewicht[gruppe(g).fach]??50;return {gm:100-s,gs:s}};
 /* ab S.wert.marke Einträgen derselben Art im Thema oder Zeitraum wird markiert */

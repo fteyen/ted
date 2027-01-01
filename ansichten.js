@@ -103,9 +103,10 @@ function vStunde(){
   const plan=ui.entwurf||planFuer(t), std=standardPlan(t), plaene=S.plaene.filter(p=>p.kl===gruppe(t.g).kl);
   if(ui.entwurf) return vUmbau(t,plan);
   if(ui.modus==="druck") return vBlatt(t);
+  const gm=grModus(t)&&ui.modus==="sitz", gl=gm&&grAkt(t);
   const pfeil=(k,z,n)=>`<button data-a="stunde" data-key="${k?.key||""}" class="pfeil" aria-label="${n}"${k?"":" disabled"}>${z}</button>`;
-  return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span>${t.aus||!t.r?`<span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>`:`<button class="kurz rlk" data-a="zurReihe" data-g="${t.g}" data-id="${t.r}" title="In Reihen öffnen"><span>${reiheText(t)}</span></button>`}<span class="lueck"></span>${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
-  ui.modus==="sitz"?sitzRaster(t,plan):haZeile(t)+vListe(t), ui.modus==="sitz"?werkzeuge(t):"",
+  return bau(`<h1>${esc(gName(t.g))}</h1><span>${kurzDatum(t.d)===kurzDatum(heute())?"Heute":langDatum(t.d).slice(0,9)} · ${stdText(t)}</span>${gm?`<select data-c="grLst" class="breit grl" aria-label="Zu welcher Leistung gehören die Gruppen">${grLst(t).map(l=>opt(l.id,l.titel+" · "+kurzDatum(l.d),gl.id)).join("")}${opt("neu",gl.id==="neu"?gl.titel+" (neu)":"Neue Gruppenarbeit",gl.id)}</select>`:t.aus||!t.r?`<span class="leise kurz">${t.aus?"Ausfall":reiheText(t)}</span>`:`<button class="kurz rlk" data-a="zurReihe" data-g="${t.g}" data-id="${t.r}" title="In Reihen öffnen"><span>${reiheText(t)}</span></button>`}<span class="lueck"></span>${pfeil(T[i-1],"‹","Vorige Stunde")}${pfeil(T[i+1],"›","Nächste Stunde")}${kn("modus","Sitzplan",{m:"sitz"},"",ui.modus==="sitz")}${kn("modus","Liste",{m:"liste"},"",ui.modus==="liste")}`,
+  gm?grRaster(t,plan,gl):ui.modus==="sitz"?sitzRaster(t,plan):haZeile(t)+vListe(t), gm?grWerk():ui.modus==="sitz"?werkzeuge(t):"",
   `${ui.modus==="sitz"?`<label>Sitzplan <select data-c="planWahl" aria-label="Sitzplan auswählen">${plan.id?"":opt("",plan.name,"")}${plaene.map(p=>opt(p.id,p.name+(p.ab?" ab "+kurzDatum(p.ab.split("|")[0]):""),plan.id)).join("")}</select></label>${kn("umbau","Sitze ändern")}${kn("drehen","Plan drehen")}${kn("modus","Drucken oder als Bild",{m:"druck"})}`:""}${kn("einstZu","Punkte und Einträge einstellen",{k:"punkte"})}${kn("ausfall",t.aus?"Stunde findet doch statt":"Stunde fällt aus")}`);
 }
 /* links die letzte Stunde mit Notiz und Hausaufgabe, rechts die neuen Felder; im Sitzplan neben dem Pult */
@@ -195,10 +196,39 @@ function vListe(t){
   return `<table><thead><tr><th>Name</th><th>Mitarbeit</th><th>Schriftliche Mitarbeit</th>${["ha","ab","ve","st","un","ma"].map(a=>`<th>${ARTEN[a].name}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${sch(t.g).map(s=>{const e=es[s.id]||{};
   return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td><td>${feld(s.id,"m",e.m)}</td><td>${feld(s.id,"s",e.s)}</td>${["ha","ab","ve","st","un","ma"].map(a=>`<td>${a==="ab"&&e.ab?kn("art",e.ab.ok?"entschuldigt":"fehlt",{sid:s.id,art:a},"vs f-gelb",true):`<button class="hk f-${farbe(a)}" data-a="art" data-sid="${s.id}" data-art="${a}" aria-pressed="${!!e[a]}" aria-label="${ARTEN[a].name}, ${esc(s.vor)}">✓</button>`}</td>`).join("")}<td>${notizKnopf("t",t.key,s.id,t.g)}</td></tr>`}).join("")}</tbody></table>`;
 }
+/* ---------- Gruppen im Sitzplan: jeder Tisch ist eine Gruppe, die Note steht im Balken darüber ---------- */
+const grModus=t=>ui.grm===t.key;
+const grWerk=()=>kn("grAus","Gruppen",{},"",true)+kn("grUm","Umsetzen")+'<span class="lueck"></span>'+kn("grLos","Neu losen")+kn("grAus","Fertig",{},"haupt");
+const grNotenfeld=(l,n)=>`<input class="note" data-gnote="${l.id}|${n}" data-k="gn${n}" data-spalte="grn" value="${zeigNote(grNote(l,n))}" autocomplete="off"${GROB} aria-label="Note für Gruppe ${n}">`;
+const grThemafeld=(l,n)=>`<input data-c="grThema" data-l="${l.id}" data-n="${n}" data-k="gt${n}" value="${esc(l.gt?.[n]||"")}" placeholder="Thema" aria-label="Thema der Gruppe ${n}">`;
+/* Note, die von der Gruppennote abweicht */
+const grEigen=(l,sid)=>{const n=l.gr?.[sid],x=l.noten[sid]||"";return n&&x&&x!==grNote(l,n)?x:""};
+function grRaster(t,plan,l){
+  const G=grTischeVon(t), {ok,nr}=grTische(l,G), P=Object.values(plan.sitze), cVoll=new Set(P.map(p=>p[1])), rVoll=new Set(P.map(p=>p[0]));
+  const spalten=[...Array(plan.sp).keys()], zeilen=[...Array(plan.z).keys()]; if(S.drehen){spalten.reverse();zeilen.reverse()}
+  /* je Sitzreihe zwei Rasterzeilen: der Balken, wenn hier ein Tisch beginnt, dann die Plätze */
+  const ort=s=>[zeilen.indexOf(plan.sitze[s][0]),spalten.indexOf(plan.sitze[s][1])], F=G.map(m=>{const O=m.map(ort),z=O.map(o=>o[0]),c=O.map(o=>o[1]);return {m,z0:Math.min(...z),z1:Math.max(...z),c0:Math.min(...c),c1:Math.max(...c)}});
+  const beginnt=new Set(ok?F.map(f=>f.z0):[]), fehlt=new Set(stundenEintraege(t).filter(e=>e.a==="ab").map(e=>e.s));
+  const hoehe=zeilen.map((z,i)=>(beginnt.has(i)?(i?"60px":"46px"):rVoll.has(z)&&i?rVoll.has(zeilen[i-1])?"8px":"16px":"0")+" "+(rVoll.has(z)?"84px":"0")).join(" ");
+  const tisch=(f,i)=>{const n=nr[i];return `<div class="tgr" style="grid-area:${2*f.z0+1}/${f.c0+1}/${2*f.z1+3}/${f.c1+2};margin-top:${f.z0?14:0}px"><div class="tgk"><b>${f.c1>f.c0&&cVoll.size<7?"Gruppe ":"Gr. "}${n}</b>${f.c1>f.c0?grThemafeld(l,n):""}${grNotenfeld(l,n)}</div></div>`};
+  const platz=s=>{const q=schueler(s.id),[z,c]=ort(s.id),n=l.gr?.[s.id],i=G.findIndex(m=>m.includes(s.id)),x=grEigen(l,s.id),fremd=!ok||n!==nr[i];
+    return `<button class="sitz${fehlt.has(s.id)?" fehlt":""}${ui.pop===s.id?" wahl":""}" data-a="sitz" data-sid="${s.id}" style="grid-area:${2*z+2}/${c+1}"><span class="vn">${esc(q.vor)}${ks(s.id)}</span><span class="nn"><span>${esc(q.nach)}</span></span><span class="gre">${fremd?`<span class="ks">${n?"Gr. "+n:"ohne Gruppe"}</span>`:""}${x?`<b title="eigene Note">${zeigNote(x)}</b>`:""}</span></button>`};
+  const pult=`<div class="grf"><span class="leise">${ok?"Die Note im Balken gilt für alle am Tisch. Für eine eigene Note den Schüler antippen.":""}</span><div class="pult">Pult</div><span>${l.id==="neu"?"":kn("lstAuf","In Schriftliches öffnen",{id:l.id})}</span></div>`;
+  const hinweis=ok?"":`<div class="rvz"><span><b>${Object.keys(l.gr||{}).length?"Die Gruppen sitzen nicht zusammen.":"Hier gibt es noch keine Gruppen."}</b></span><span class="zeile" style="margin:0">${kn("grTisch","Tische als Gruppen nehmen")}${Object.keys(l.gr||{}).length?kn("grUm","Nach Gruppen setzen",{nach:1},"haupt"):""}</span></div><br>`;
+  return `${hinweis}${S.drehen?pult:""}<div class="raum grr" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":"16px").join(" ")};grid-template-rows:${hoehe}">${ok?F.map((f,i)=>[f,i]).sort(([a],[b])=>a.z0-b.z0||a.c0-b.c0).map(([f,i])=>tisch(f,i)).join(""):""}${sch(t.g).filter(s=>plan.sitze[s.id]).sort((a,b)=>{const p=ort(a.id),q=ort(b.id);return p[0]-q[0]||p[1]-q[1]}).map(platz).join("")}</div>${S.drehen?"":pult}`;
+}
+const grWahlfeld=(l,sid)=>`<select data-c="grWechsel" data-l="${l.id}" data-sid="${sid}" aria-label="Gruppe von ${esc(schueler(sid).vor)}">${opt("","–",String(l.gr?.[sid]||""))}${Array.from({length:l.gn||0},(_,i)=>opt(String(i+1),"Gruppe "+(i+1),String(l.gr?.[sid]||""))).join("")}</select>`;
+const einzelNote=(l,s)=>`<input class="note${l.gr?.[s.id]&&!grEigen(l,s.id)?" wieg":""}" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}">`;
+function grFenster(t){
+  const s=schueler(ui.pop), l=grAkt(t), n=l.gr?.[s.id]; if(!s) return "";
+  return `<div class="decke" data-a="popZu"></div><div class="fenster" role="dialog" aria-label="${esc(s.vor)}"><h2>${nameLink(s)}${ks(s.id)}</h2>
+  <div class="zeile"><span class="lab">Gruppe</span>${grWahlfeld(l,s.id)}</div><div class="zeile"><span class="lab">Note</span>${einzelNote(l,s)}<span class="leise">${n&&grNote(l,n)?"Gruppennote "+zeigNote(grNote(l,n)):"noch keine Gruppennote"}</span></div>
+  <div class="zeile" style="margin:0"><span class="lueck"></span>${kn("popZu","Fertig",{},"haupt")}</div></div>`;
+}
 /* Name in der Kopfzeile eines Fensters führt zur Schülerseite */
 const nameLink=s=>kn("kind",esc(s.vor+" "+s.nach),{sid:s.id},"zurS").replace("<button",'<button title="Schülerseite öffnen"');
 function fenster(){
-  const t=terminAus(ui.key), s=schueler(ui.pop); if(!t||!s) return "";
+  const t=terminAus(ui.key), s=schueler(ui.pop); if(!t||!s) return ""; if(grModus(t)&&ui.modus==="sitz") return grFenster(t);
   const e=a=>eintrag(t,s.id,a), ha=haLetzte(t), ab=e("ab"), r=t.r&&reihe(t.r), mk=r?markiert(sammeln(t.g,spanne(r).von,t.d)[s.id]):[];
   return `<div class="decke" data-a="popZu"></div><div class="fenster" role="dialog" aria-label="${esc(s.vor)}"><h2>${nameLink(s)}${ks(s.id)}</h2>${mk.length?`<p class="rot" style="margin:-4px 0 10px">Im Thema: ${mk.map(([a,n])=>n+"× "+ARTEN[a].name).join(", ")}</p>`:""}${ha?`<p class="hap"><span class="leise">Hausaufgabe vom ${langDatum(ha.d).slice(0,9)}:</span> ${esc(haText(ha))}</p>`:""}
   <div class="zeile"><span class="lab">Mitarbeit</span>${wertWahl(s.id,"m",e("m"),t.len)}</div><div class="zeile"><span class="lab">Schriftlich</span>${wertWahl(s.id,"s",e("s"),t.len)}</div>
@@ -423,15 +453,15 @@ function vSchrift(){
   const sp=[l.u&&["uok","Unterschrift"],l.b&&["bok","Berichtigung"]].filter(Boolean);
   const Z=sch(ui.g).filter(s=>!SF[ui.sf]||SF[ui.sf](l,s));
   return bau(oben,x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600"><input type="date" readonly data-c="lstFeld" data-f="d" value="${l.d}" aria-label="Datum"><label>Zählt <select data-c="lstFeld" data-f="gew" aria-label="Gewicht">${opt("",GEWNAME[artGew(gruppe(l.g).fach,l.art)]+" (Vorgabe)",l.gew??"")}${gewWahl(l.gew,[0,.5,1,2])}</select></label>${l.art==="Arbeit"?"":`<span class="seg">${kn("lstZu","zu Mündlich",{zu:"m"},"",zuMuendlich(l))}${kn("lstZu","zu Schriftlich",{zu:"s"},"",!zuMuendlich(l))}</span>`}${mitGruppen(l)?"":kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)+kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)}${notizKnopf("l",l.id,"",l.g,"Notiz")}${kn("lstLoeschen","Löschen")}</div>
-  <div data-live="spiegel">${spiegel(l)}</div></div>${mitGruppen(l)?gruppenKarte(l):""}
-  ${!Z.length&&ui.sf?leer("sf",ui.sf==="ohne"?"Alle haben eine Note.":"Hier fehlt nichts mehr."):`<table><thead><tr><th>Name</th>${l.gn?"<th>Gruppe</th>":""}<th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${Z.map(s=>`<tr><td>${esc(s.nach+", "+s.vor)}${ks(s.id)}</td>${l.gn?`<td><button class="vs" data-a="grZu" data-sid="${s.id}" style="width:60px" aria-label="Gruppe von ${esc(s.vor)}">${l.gr?.[s.id]||""}</button></td>`:""}<td><input class="note" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}"></td>${sp.map(([f])=>`<td>${hakenKnopf(l,f,s)}</td>`).join("")}<td>${notizKnopf("l",l.id,s.id,l.g)}</td></tr>`).join("")}</tbody></table>`}<p class="leise">Noten kannst du ohne Enter hintereinander tippen, z. B. 3+ 2 4−, n für „nicht vorhanden“.${sp.length?" Haken: einmal tippen = abgegeben, zweimal = nachgereicht.":""}</p>`);
+  <div data-live="spiegel">${spiegel(l)}</div></div>${mitGruppen(l)?gruppenZeile(l):""}
+  ${!Z.length&&ui.sf?leer("sf",ui.sf==="ohne"?"Alle haben eine Note.":"Hier fehlt nichts mehr."):`<table${l.gn?' class="grt"':""}><thead><tr><th>Name</th>${l.gn?"<th>Gruppe</th>":""}<th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${(zeile=>l.gn?gruppenBloecke(l,Z,zeile,4+sp.length):Z.map(zeile).join(""))(s=>`<tr><td>${esc(s.nach+", "+s.vor)}${ks(s.id)}</td>${l.gn?`<td>${grWahlfeld(l,s.id)}</td>`:""}<td>${einzelNote(l,s)}${l.gn?`<span class="leise eig">${grEigen(l,s.id)?"eigene":""}</span>`:""}</td>${sp.map(([f])=>`<td>${hakenKnopf(l,f,s)}</td>`).join("")}<td>${notizKnopf("l",l.id,s.id,l.g)}</td></tr>`)}</tbody></table>`}<p class="leise">Noten kannst du ohne Enter hintereinander tippen, z. B. 3+ 2 4−, n für „nicht vorhanden“.${sp.length?" Haken: einmal tippen = abgegeben, zweimal = nachgereicht.":""}</p>`);
 }
-/* eine Note je Gruppe gilt für alle Mitglieder, einzelne Noten lassen sich unten ändern */
-function gruppenKarte(l){
-  const n=l.gn||0; if(!(ui.gr>=1&&ui.gr<=n)) ui.gr=1;
-  return `<div class="karte"><h2>Gruppen</h2>${Array.from({length:n},(_,i)=>i+1).map(i=>`<div class="zeile">${kn("grWahl","Gruppe "+i,{n:i},"",ui.gr===i)}<input data-c="grThema" data-n="${i}" data-k="gt${i}" value="${esc(l.gt?.[i]||"")}" placeholder="Thema" aria-label="Thema der Gruppe ${i}" style="width:220px"><input class="note" data-gnote="${l.id}|${i}" data-k="gn${i}" data-spalte="grn" value="${zeigNote(grNote(l,i))}" autocomplete="off"${GROB} aria-label="Note für Gruppe ${i}"><span style="flex:1;min-width:200px">${esc(grMit(l,i).map(s=>s.vor).join(", "))||'<span class="leise">noch niemand</span>'}</span></div>`).join("")}
-  <div class="zeile" style="margin:0">${kn("grNeu","+ Gruppe",{},n?"":"haupt")}${kn("grPlan","Aus dem Sitzplan")}${n?kn("grWeg","Gruppe "+ui.gr+" entfernen"):""}</div>
-  <p class="leise" style="margin:8px 0 0">${n?"Gruppe antippen, dann in der Tabelle die Schüler antippen. Die Gruppennote gilt für alle Mitglieder, einzelne Noten kannst du danach ändern.":"Ohne Gruppen trägst du die Noten einzeln ein."}</p></div>`;
+/* eine Note je Gruppe gilt für alle Mitglieder, einzelne Noten lassen sich darunter ändern */
+const gruppenZeile=l=>`<div class="zeile">${kn("grNeu","+ Gruppe",{},l.gn?"":"haupt")}${kn("grPlan","Tische aus dem Sitzplan")}${l.gn?kn("grZeig","Im Sitzplan zeigen",{id:l.id}):'<span class="leise">Ohne Gruppen trägst du die Noten einzeln ein.</span>'}</div>`;
+function gruppenBloecke(l,Z,zeile,breit){
+  const kopf=(n,M)=>`<tr class="gz"><td colspan="${breit}"><div><b>Gruppe ${n}</b>${grThemafeld(l,n)}<span class="leise">${M.length?M.length+" Schüler":"noch niemand"}</span><span class="lueck"></span>${kn("grWeg","Entfernen",{n},"vs")}<label>Gruppennote ${grNotenfeld(l,n)}</label></div></td></tr>`;
+  const ohne=Z.filter(s=>!l.gr?.[s.id]);
+  return Array.from({length:l.gn},(_,i)=>i+1).map(n=>{const M=grMit(l,n),z=Z.filter(s=>l.gr?.[s.id]===n);return ui.sf&&!z.length?"":kopf(n,M)+z.map(zeile).join("")}).join("")+(ohne.length?`<tr class="gz"><td colspan="${breit}"><div><b>Ohne Gruppe</b><span class="leise">In der Spalte „Gruppe“ zuordnen</span></div></td></tr>`+ohne.map(zeile).join(""):"");
 }
 function spiegel(l){
   const n=[0,0,0,0,0,0]; for(const s of sch(l.g)){const x=l.noten[s.id];if(WERT[x]!=null)n[+x[0]-1]++}

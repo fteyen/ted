@@ -104,7 +104,7 @@ const A={
   stunde:d=>{geheZu("stunde");ui.key=d.key;ui.g=d.key.split("|")[0];if(d.m)ui.modus=d.m;zeichne(1)},
   modus:d=>{ui.menue=null;ui.modus=d.m;ui.pop=null;zeichne()},
   werk:d=>{ui.werk=d.w;ui.pop=null;zeichne()},
-  sitz:d=>{if(!ui.werk){ui.pop=d.sid;return zeichne()}const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,ui.werk));zeichne()},
+  sitz:d=>{if(!ui.werk||ui.grm===ui.key){ui.pop=d.sid;return zeichne()}const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,ui.werk));zeichne()},
   stufe:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.w));zeichne()},
   wert:d=>{const t=terminAus(ui.key),w=+d.w,e=eintrag(t,d.sid,d.art);aendern(()=>setze(t,d.sid,d.art,e&&e.w===w?null:w));zeichne()},
   art:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.art));zeichne()},
@@ -120,7 +120,17 @@ const A={
   ausfall:()=>{ui.menue=null;const t=terminAus(ui.key);aendern(()=>{(S.std[t.key]??={}).aus=!t.aus},t.aus?"Stunde findet statt. Die Reihe ist neu verteilt.":"Ausfall eingetragen. Die Reihe verschiebt sich nach hinten.");zeichne()},
   menue:d=>{const m=d?.m||true;ui.menue=ui.menue===m?null:m;ui.pop=null;zeichne()},
   umbau:()=>{ui.menue=null;entwurfAus(terminAus(ui.key));zeichne()},
-  gruppen:()=>{const t=terminAus(ui.key);entwurfAus(t);aufbau("g4",true);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;zeichne()},
+  /* passt die Sitzordnung zu Gruppentischen, zeigt Ted gleich die Gruppen, sonst setzt es erst um */
+  gruppen:()=>{const t=terminAus(ui.key),l=grAkt(t),G=grTischeVon(t),hat=l.id!=="neu"&&Object.keys(l.gr||{}).length;
+    if(hat?grTische(l,G).ok:G.every(m=>m.length<=6)&&G.filter(m=>m.length>1).length>1){ui.grm=t.key;ui.werk="";ui.pop=null;return zeichne()}
+    if(hat) return A.grUm({nach:1}); A.grLos()},
+  grAus:()=>{ui.grm=ui.pop=null;zeichne()},
+  grLos:()=>{const t=terminAus(ui.key);entwurfAus(t);aufbau("g4",true);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;zeichne()},
+  grUm:d=>{const t=terminAus(ui.key),l=grAkt(t);entwurfAus(t);ui.entwurf.name="Gruppenarbeit "+kurzDatum(t.d);ui.entwurf.gruppe=true;
+    if(d?.nach){const G=Array.from({length:l.gn},(_,i)=>grMit(l,i+1).map(s=>s.id)).filter(m=>m.length),o=sch(t.g).map(s=>s.id).filter(s=>!l.gr[s]);if(o.length)G.push(o);Object.assign(ui.entwurf,grPlatz(G))}zeichne()},
+  grTisch:()=>{const t=terminAus(ui.key),l=grAkt(t);aendern(()=>grAusTischen(l,grTischeVon(t)),"Jeder Tisch ist jetzt eine Gruppe.");zeichne()},
+  grZeig:d=>{const l=S.lst.find(l=>l.id===d.id),T=termine(l.g).filter(t=>!t.aus),t=T.find(t=>t.d===l.d)||T.filter(t=>t.d<=l.d).at(-1)||T[0];if(!t)return melde("Für diese Klasse gibt es noch keinen Stundenplan.",1);
+    geheZu("stunde");ui.key=ui.grm=t.key;ui.g=l.g;ui.grl=l.id;ui.modus="sitz";ui.werk="";zeichne(1)},
   umbauZurueck:()=>{ui.entwurf=ui.wahl=null;zeichne()},
   vorlage:d=>{merke();aufbau(d.v,false);ui.wahl=null;zeichne()},
   mischen:()=>{merke();const s=ui.entwurf.sitze,i=Object.keys(s),p=mische(Object.values(s));i.forEach((k,n)=>s[k]=p[n]);ui.wahl=null;zeichne()},
@@ -128,7 +138,9 @@ const A={
   planSpeichern:d=>{const t=terminAus(ui.key),e=ui.entwurf,kl=gruppe(t.g).kl;aendern(()=>{
       const p={id:"p"+S.nr++,kl,name:e.name||"Sitzplan",ab:d.fuer==="ab"?abWert(t.d,t.std):"",z:e.z,sp:e.sp,sitze:e.sitze}, info=S.std[t.key]??={};
       if(p.ab){S.plaene=S.plaene.filter(q=>!(q.kl===kl&&q.ab===p.ab));delete info.plan}else info.plan=p.id;
-      S.plaene.push(p)},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
+      S.plaene.push(p);
+      /* nach dem Umsetzen gilt: wer am Tisch sitzt, gehört zur Gruppe */
+      if(e.gruppe){const l=grAkt(t);if(l.id!=="neu"){const G=grTischeVon(t);if(!grTische(l,G).ok||sch(t.g).some(s=>l.gr[s.id]!==grTische(l,G).nr[G.findIndex(m=>m.includes(s.id))]))grAusTischen(l,G)}ui.grm=t.key;ui.werk=""}},d.fuer==="ab"?"Sitzplan gilt ab dieser Stunde.":"Sitzplan gilt nur für diese Stunde.");ui.entwurf=ui.wahl=null;zeichne()},
   /* von der Marke in Benoten zur Zeile dieses Schülers unter Offenes, Mahnungen */
   mahnAuf:d=>{A.ansicht({v:"offen"});ui.g=d.g;ui.ot="mahn";ui.mf="gef";zeichne(1)},
   zuMahn:d=>{A.ansicht({v:"offen"});ui.g=d.g;ui.ot="mahn";ui.mf="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
@@ -217,16 +229,13 @@ const A={
   abschnitt:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;if(d.g)ui.g=d.g;ui.ber="z:"+d.z;ui.stand=null;zeichne(1)},
   laenge:d=>{const t=laengenTipps(ui.g)[d.i],w=t?.z.id===d.z&&t.wege[d.j];if(!w)return zeichne();aendern(()=>{for(const x of w.aend)Object.assign(reihe(x.id),x)},"Reihen angepasst.");zeichne()},
   lst:d=>{ui.lst=d.id;zeichne()},
-  neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,g:ui.g,art:d.art,titel:d.art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||h,u:d.art==="Arbeit"||d.art==="Test",b:d.art==="Arbeit",zu:mitGruppen(d)?"m":"s",noten:{},uok:{},bok:{}};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
+  neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id))},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
-  grWahl:d=>{ui.gr=+d.n;zeichne()},
-  grNeu:()=>{const l=aktLst();aendern(()=>{l.gn=(l.gn||0)+1});ui.gr=l.gn;zeichne()},
-  grZu:d=>{const l=aktLst();aendern(()=>{l.gr??={};if(l.gr[d.sid]===ui.gr)delete l.gr[d.sid];else l.gr[d.sid]=ui.gr});zeichne()},
-  grWeg:()=>{const l=aktLst(),n=ui.gr;aendern(()=>{for(const s in l.gr||{}){if(l.gr[s]===n)delete l.gr[s];else if(l.gr[s]>n)l.gr[s]--}const t={};for(const i in l.gt||{})if(+i!==n)t[i>n?i-1:i]=l.gt[i];l.gt=t;l.gn--},"Gruppe entfernt, die Noten bleiben.");zeichne()},
+  grNeu:()=>{const l=aktLst();aendern(()=>{l.gn=(l.gn||0)+1});zeichne()},
+  grWeg:d=>{const l=aktLst(),n=+d.n;aendern(()=>{const ohne=o=>{const t={};for(const i in o||{})if(+i!==n)t[i>n?i-1:i]=o[i];return t};for(const s in l.gr||{}){if(l.gr[s]===n)delete l.gr[s];else if(l.gr[s]>n)l.gr[s]--}l.gt=ohne(l.gt);l.gm=ohne(l.gm);l.gn--},"Gruppe entfernt, die Noten bleiben.");zeichne()},
   grPlan:()=>{const l=aktLst(),T=termine(l.g),t=T.filter(t=>t.d<=l.d).at(-1)||T[0];if(!t)return melde("Für diese Gruppe gibt es noch keinen Stundenplan.",1);
-    const ids=new Set(sch(l.g).map(s=>s.id)),G=tischGruppen(planFuer(t)).map(m=>m.filter(s=>ids.has(s))).filter(m=>m.length);
-    aendern(()=>{l.gr={};G.forEach((m,i)=>m.forEach(s=>l.gr[s]=i+1));l.gn=G.length;l.gt={}},G.length+" Tischgruppen vom "+kurzDatum(t.d)+" übernommen.");ui.gr=1;zeichne()},
+    const G=grTischeVon(t);aendern(()=>grAusTischen(l,G),G.length+" Tischgruppen vom "+kurzDatum(t.d)+" übernommen.");zeichne()},
   lstSchalter:d=>{const l=aktLst();aendern(()=>{l[d.f]=!l[d.f]});zeichne()},
   haken:(d,el)=>{const l=aktLst(),w=l[d.f][d.sid];aendern(()=>{if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
   alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
@@ -306,7 +315,9 @@ const C={
   lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
-  grThema:el=>{const l=aktLst();aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});return 1},
+  grThema:el=>{if(el.dataset.l==="neu"&&!el.value.trim())return 1;const neu=el.dataset.l==="neu"&&grAnlegen(),l=S.lst.find(l=>l.id===el.dataset.l);aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});if(neu)rueck.pop();return 1},
+  grLst:el=>{ui.grl=el.value;ui.pop=null},
+  grWechsel:el=>{const neu=el.dataset.l==="neu"&&grAnlegen(),l=S.lst.find(l=>l.id===el.dataset.l);aendern(()=>grSetz(l,el.dataset.sid,+el.value||0),schueler(el.dataset.sid).vor+(el.value?" ist jetzt in Gruppe "+el.value+".":" ist in keiner Gruppe."));if(neu)rueck.pop()},
   lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
   fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
@@ -361,16 +372,28 @@ document.addEventListener("change",ev=>{
   const el=ev.target; if(el.classList.contains("note")) return notenEingabe(el);
   const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),el.tagName==="SELECT"?0:150);
 });
+/* die Gruppenarbeit entsteht mit der ersten Eingabe im Sitzplan; Rückgängig nimmt beides zusammen zurück */
+function grAnlegen(){
+  const t=terminAus(ui.key), l={...grAkt(t),id:"l"+S.nr}; aendern(()=>{S.nr++;S.lst.push(l)}); ui.grl=l.id;
+  for(const e of $$('[data-l="neu"]')) e.dataset.l=l.id;
+  for(const f of ["gnote","lnote"]) for(const e of $$(`[data-${f}^="neu|"]`)) e.dataset[f]=e.dataset[f].replace("neu",l.id);
+  const o=$('.grl option[value="neu"]'); if(o){o.value=l.id;o.textContent=l.titel+" · "+kurzDatum(l.d)} return l;
+}
 function notenEingabe(el){
+  if(/^neu\|/.test(el.dataset.gnote||el.dataset.lnote||"")&&notenText(el.value)){grAnlegen();const ok=notenEingabe(el);rueck.pop();melde("Gruppenarbeit angelegt. Sie steht auch in Schriftliches.");return ok}
   const n=notenText(el.value); if(n===null){el.classList.add("falsch");melde("Erlaubt sind 1+ bis 6 und n für „nicht vorhanden“.",1);return false}
   el.classList.remove("falsch"); el.value=zeigNote(n);
   if(el.dataset.note){const k=el.dataset.note;if((S.noten[k]||"")===n)return true;aendern(()=>{if(n)S.noten[k]=n;else delete S.noten[k]})}
   else if(el.dataset.gnote){const [id,i]=el.dataset.gnote.split("|"),l=S.lst.find(l=>l.id===id),M=grMit(l,+i);if(grNote(l,+i)===n)return true;
     if(!M.length){el.value="";melde("In dieser Gruppe ist noch niemand.",1);return false}
-    aendern(()=>{for(const s of M)if(n)l.noten[s.id]=n;else delete l.noten[s.id]});for(const s of M){const x=$(`[data-lnote="${CSS.escape(id+"|"+s.id)}"]`);if(x)x.value=zeigNote(n)}}
-  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]});const i=l.gr?.[sid],x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i))}
+    const alt=grNote(l,+i),mit=M.filter(s=>(l.noten[s.id]||"")===alt||!l.noten[s.id]);
+    /* wer eine eigene Note hat, behält sie */
+    aendern(()=>{l.gm??={};if(n)l.gm[i]=n;else delete l.gm[i];for(const s of mit)if(n)l.noten[s.id]=n;else delete l.noten[s.id]});for(const s of M){const x=$(`[data-lnote="${CSS.escape(id+"|"+s.id)}"]`);if(x)x.value=zeigNote(l.noten[s.id]);grStand(l,s.id)}}
+  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]});const i=l.gr?.[sid],x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i));grStand(l,sid)}
   auffrischen(); return true;
 }
+/* Hinweis „eigene“ und Schriftstärke nachziehen, ohne die Liste neu zu zeichnen */
+function grStand(l,sid){const x=$(`[data-lnote="${CSS.escape(l.id+"|"+sid)}"]`),e=grEigen(l,sid);if(!x||!l.gr?.[sid])return;x.classList.toggle("wieg",!e);const h=x.parentNode.querySelector(".eig");if(h)h.textContent=e?"eigene":""}
 /* Endnoten aus Excel einfügen: Zeilen gehen nach unten, Spalten nach rechts */
 document.addEventListener("paste",ev=>{
   const el=ev.target, t=ev.clipboardData?.getData("text/plain").replace(/[\r\n]+$/,"")||""; if(!el.dataset?.note||!el.classList.contains("note")||!/[\t\n]/.test(t)) return;
@@ -481,14 +504,14 @@ start();
 
 /* Gewählte Zeile: Antippen oder Hineinspringen markiert sie, bis eine andere gewählt wird. Nochmal auf eine freie Stelle hebt es auf.
    Der Schlüssel hängt am Namen und nicht an der Stelle, damit er nach dem Filtern stimmt. Nur im Speicher, nichts davon wird abgelegt. */
-const wahlZ={ort:"",k:""}, listenZeilen=()=>$$(".feld table:not(.raster) tbody tr").filter(r=>!r.closest(".seite,.fenster"));
+const wahlZ={ort:"",k:""}, listenZeilen=()=>$$(".feld table:not(.raster) tbody tr:not(.gz)").filter(r=>!r.closest(".seite,.fenster"));
 function zeilenNamen(){
   const da={}, T=$$(".feld table"); return listenZeilen().map(r=>{const z=r.cells[0]?.cloneNode(true);z?.querySelectorAll(".ks,.leise,.mk,small").forEach(x=>x.remove());
     const k=T.indexOf(r.closest("table"))+"|"+(z?.textContent.trim()||"");da[k]=(da[k]||0)+1;return {r,k:k+"|"+da[k]}});
 }
 function zeileZeigen(){const an=wahlZ.k&&wahlZ.ort===ortSig();for(const x of zeilenNamen())x.r.classList.toggle("gewaehlt",!!an&&x.k===wahlZ.k)}
 function zeileWaehlen(el,frei){
-  const r=el.closest?.(".feld table:not(.raster) tbody tr"), x=r&&zeilenNamen().find(x=>x.r===r); if(!x) return;
+  const r=el.closest?.(".feld table:not(.raster) tbody tr:not(.gz)"), x=r&&zeilenNamen().find(x=>x.r===r); if(!x) return;
   const weg=frei&&r.classList.contains("gewaehlt"); Object.assign(wahlZ,{ort:ortSig(),k:weg?"":x.k}); zeileZeigen();
 }
 document.addEventListener("click",ev=>{if(S)zeileWaehlen(ev.target,!ev.target.closest?.("button,input,select,textarea,label,a"))},true);
