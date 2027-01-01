@@ -246,7 +246,7 @@ function fernSetzen(){
 function fernOk(f){for(const e of S.e)if(e.a==="ab"&&(e.f===f.i||f.ok&&e.s===f.s&&e.d>=f.von&&e.d<=f.bis))e.ok=f.ok}
 /* Werkzeug im Sitzplan: m+ / m- zählen hoch und runter, Abwesend wechselt fehlt → entschuldigt → weg */
 function stempeln(t,sid,w){
-  if(w.startsWith("l:")){const [,id,f]=w.split(":"),l=S.lst.find(l=>l.id===id);if(l[f][sid])delete l[f][sid];else l[f][sid]=abgabeWert(l);return}
+  if(w.startsWith("l:")){const [,id,f]=w.split(":"),l=S.lst.find(l=>l.id===id);l[f]??={};if(l[f][sid])delete l[f][sid];else l[f][sid]=abgabeWert(l);return}
   const a=w.replace(/[+-]$/,""), alt=eintrag(t,sid,a);
   if(/[+-]$/.test(w)){const n=Math.max(-2*t.len,Math.min(2*t.len,(alt?alt.w:0)+(w.endsWith("+")?1:-1)));setze(t,sid,a,n===0?null:n)}
   else if(a==="ab"){if(!alt)setze(t,sid,a,1,{ok:false});else if(!alt.ok)alt.ok=true;else setze(t,sid,a,null)}
@@ -261,7 +261,7 @@ function sammeln(g,von,bis){
 /* fehlende Unterschriften und Berichtigungen als berechnete Einträge, sobald die Frist vorbei ist */
 function fehlend(g,von,bis){
   const h=heute();
-  return leistungen(g,von,bis).filter(l=>plus(l.d,S.wert.frist)<=h).flatMap(l=>[["fu",l.u,"uok"],["fb",l.b,"bok"]].flatMap(([a,an,f])=>an?offen(l,f).map(s=>({s:s.id,g,d:l.d,a,l:l.id,titel:l.titel})):[]));
+  return leistungen(g,von,bis).filter(l=>lstFrist(l)&&lstFrist(l)<=h).flatMap(l=>[["fu",l.u,"uok"],["fb",l.b,"bok"]].flatMap(([a,an,f])=>an?offen(l,f).map(s=>({s:s.id,g,d:l.d,a,l:l.id,titel:l.titel})):[]));
 }
 /* fehlende Hausaufgabe zählt wie schriftliche Mitarbeit -1 */
 function bilanz(es){
@@ -344,7 +344,7 @@ function grPlatz(G){
   G.forEach((m,i)=>{const r=Math.floor(i/jz);z0=hoch.slice(0,r).reduce((a,h)=>a+h+1,0);m.forEach((s,j)=>{sitze[s]=[z0+(j>>1),(i%jz)*3+j%2]})});
   return {z:hoch.reduce((a,h)=>a+h+1,-1),sp:jz*3-1,sitze};
 }
-const lstBau=(art,g,t)=>({g,art,titel:art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||heute(),u:art==="Arbeit"||art==="Test",b:art==="Arbeit",zu:mitGruppen({art})?"m":"s",noten:{},uok:{},bok:{}});
+const lstBau=(art,g,t)=>({g,art,titel:art+(t?.r?" "+reihe(t.r).titel:""),d:t?.d||heute(),u:art==="Arbeit"||art==="Test",b:art==="Arbeit",h:art==="Hefter",...(mitGruppen({art})||art==="Hefter"?{}:{rg:""}),zu:mitGruppen({art})?"m":"s",noten:{},uok:{},bok:{},hok:{}});
 const grTischeVon=t=>{const ids=new Set(sch(t.g).map(s=>s.id));return tischGruppen(planFuer(t)).map(m=>m.filter(s=>ids.has(s))).filter(m=>m.length)};
 /* zu welcher Leistung die Gruppen dieser Stunde gehören. Gibt es noch keine, entsteht sie mit der ersten Eingabe (id "neu"). */
 const grLst=t=>S.lst.filter(l=>l.g===t.g&&mitGruppen(l)).sort((a,b)=>a.d<b.d?1:-1);
@@ -373,11 +373,15 @@ function anwesend(es,std){
   return Math.max(.5,1-weg/std);
 }
 function note(art,id,sid,teil){return S.noten[[art,id,sid,teil].join("|")]||""}
-/* l.uok und l.bok je Schüler: 1 = abgegeben, 2 = nachgereicht (nach der Frist) */
-const abgabeWert=l=>plus(l.d,S.wert.frist)<=heute()?2:1;
+/* l.uok, l.bok und l.hok (Hefter) je Schüler: 1 = abgegeben, 2 = nachgereicht (nach der Frist) */
+/* l.rg = Tag der Rückgabe, ab dann läuft die Frist; "" = noch nicht zurückgegeben. Ältere Arbeiten ohne das Feld zählen ab dem Tag der Arbeit.
+   Ergebnis: erster Tag, an dem es zu spät ist. Ein Hefter ist am eingetragenen Tag fällig. */
+const lstFrist=l=>l.art==="Hefter"?plus(l.d,1):(r=>r&&plus(r,S.wert.frist))(l.rg??l.d);
+const abgabeWert=l=>lstFrist(l)&&lstFrist(l)<=heute()?2:1;
 /* wer hat was noch nicht abgegeben? note: keine Note eingetragen, obwohl es eine Abgabe ist oder andere schon eine haben */
-const fehltNoch=(g,von="0000",bis="9999")=>leistungen(g,von,bis).filter(l=>l.d<=heute()).flatMap(l=>[...(l.u?offen(l,"uok").map(s=>({l,s:s.id,f:"uok"})):[]),...(l.b?offen(l,"bok").map(s=>({l,s:s.id,f:"bok"})):[]),...(l.art==="Abgabe"||!mitGruppen(l)&&Object.keys(l.noten).length?sch(g).filter(s=>!l.noten[s.id]).map(s=>({l,s:s.id,f:"note"})):[])]);
-function offen(l,f){return sch(l.g).filter(s=>l.noten[s.id]&&l.noten[s.id]!=="n.v."&&!l[f][s.id])}
+const fehltNoch=(g,von="0000",bis="9999")=>leistungen(g,von,bis).filter(l=>l.d<=heute()).flatMap(l=>[...(l.u?offen(l,"uok").map(s=>({l,s:s.id,f:"uok"})):[]),...(l.b?offen(l,"bok").map(s=>({l,s:s.id,f:"bok"})):[]),...(l.h?offen(l,"hok").map(s=>({l,s:s.id,f:"hok"})):[]),...(l.art==="Abgabe"||l.art!=="Hefter"&&!mitGruppen(l)&&Object.keys(l.noten).length?sch(g).filter(s=>!l.noten[s.id]).map(s=>({l,s:s.id,f:"note"})):[])]);
+/* Unterschrift und Berichtigung fehlen nur, wer eine Note hat; den Hefter geben alle ab */
+function offen(l,f){if(f==="hok")return sch(l.g).filter(s=>!l.hok?.[s.id]);return sch(l.g).filter(s=>l.noten[s.id]&&l.noten[s.id]!=="n.v."&&!l[f][s.id])}
 
 /* ---------- Abhaken und Mahnen ---------- */
 /* Verspätungen und fehlendes Material lassen sich beim Schüler erledigen (e.erl = Datum), sie zählen weiter zur Bilanz */

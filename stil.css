@@ -320,3 +320,5 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .spur:has(.ka) .ba{justify-content:flex-start;padding-left:9px}.an .ka{display:none}
 .ka.ka{position:absolute;top:50%;transform:translate(-50%,-50%);width:24px;min-width:0;height:28px;padding:0;z-index:5;font-size:14px;font-weight:700;background:var(--tx);color:var(--fl);box-shadow:none}.ka.ka:hover{background:var(--blau);color:var(--fl)}
 .ral{margin-bottom:8px}.ral>button{flex:1;min-width:200px;justify-content:flex-start;text-align:left;font-weight:600}.plh{margin:0 0 10px;color:var(--tx2)}
+/* viele Werkzeuge: die Knöpfe geben etwas Höhe ab, statt aus dem Bild zu laufen */
+@media(min-width:901px){.rechts>button{flex:0 1 auto;min-height:30px}}

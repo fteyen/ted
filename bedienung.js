@@ -157,7 +157,7 @@ const A={
   ber:d=>{ui.stand=null;ui.ber=d.b;zeichne()},
   vierWochen:()=>{const h=heute();ui.bis=h<S.jahr.bis?h:S.jahr.bis;ui.von=plus(ui.bis,-28);ui.ber="f:";zeichne()},
   punkte:()=>{geheZu("einst");ui.kap="punkte";zeichne(1)},
-  lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{l[d.f][d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
+  lstHaken:d=>{const l=S.lst.find(l=>l.id===d.l),w=abgabeWert(l);aendern(()=>{(l[d.f]??={})[d.sid]=w},w===2?"Nachgereicht.":"Abgegeben.");zeichne()},
   zurReihe:d=>{geheZu("reihen");ui.g=d.g;ui.rneu=ui.rkop=null;ui.rw=d.id;zeichne(1)},
   zuNote:d=>{A.abschnitt(d);ui.filter="alle";ui.ziel=d.sid;zeichne(1);$("tr.ziel")?.scrollIntoView({block:"center"});ui.ziel=null},
   zuAnlass:d=>{const n=S.notiz.find(n=>n.i==d.i);if(!n)return;if(n.a==="l")return A.lstAuf({id:n.r});if(n.a==="z"){const [z,g]=n.r.split("@");return A.zuNote({z,g,sid:n.s})}A.stunde({key:n.r,m:"sitz"});ui.pop=n.s;zeichne()},
@@ -239,7 +239,7 @@ const A={
   /* die Klasse schreibt während einer anderen Stunde bei mir: diese fällt aus */
   lstAus:d=>{aendern(()=>{(S.std[d.key]??={}).aus=true},gName(d.key.split("|")[0])+" fällt dort aus. Die Reihe verschiebt sich nach hinten.");zeichne()},
   /* zentrale Arbeit: gleicher Termin für die Parallelklassen */
-  lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,noten:{},uok:{},bok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
+  lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,...(l.rg!==undefined?{rg:""}:{}),noten:{},uok:{},bok:{},hok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
   neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id));for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
@@ -247,9 +247,10 @@ const A={
   grWeg:d=>{const l=aktLst(),n=+d.n;aendern(()=>{const ohne=o=>{const t={};for(const i in o||{})if(+i!==n)t[i>n?i-1:i]=o[i];return t};for(const s in l.gr||{}){if(l.gr[s]===n)delete l.gr[s];else if(l.gr[s]>n)l.gr[s]--}l.gt=ohne(l.gt);l.gm=ohne(l.gm);l.gn--},"Gruppe entfernt, die Noten bleiben.");zeichne()},
   grPlan:()=>{const l=aktLst(),T=termine(l.g),t=T.filter(t=>t.d<=l.d).at(-1)||T[0];if(!t)return melde("Für diese Gruppe gibt es noch keinen Stundenplan.",1);
     const G=grTischeVon(t);aendern(()=>grAusTischen(l,G),G.length+" Tischgruppen vom "+kurzDatum(t.d)+" übernommen.");zeichne()},
+  lstRueck:()=>{const l=aktLst();aendern(()=>{l.rg=heute()},"Zurückgegeben. Abgabe bis "+langDatum(plus(heute(),S.wert.frist-1)).slice(0,9));zeichne()},
   lstSchalter:d=>{const l=aktLst();aendern(()=>{l[d.f]=!l[d.f]});zeichne()},
-  haken:(d,el)=>{const l=aktLst(),w=l[d.f][d.sid];aendern(()=>{if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
-  alleHaken:d=>{const l=aktLst();aendern(()=>{for(const s of offen(l,d.f))l[d.f][s.id]=1},"Alle mit Note abgehakt.");zeichne()},
+  haken:(d,el)=>{const l=aktLst(),w=l[d.f]?.[d.sid];aendern(()=>{l[d.f]??={};if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
+  alleHaken:d=>{const l=aktLst();aendern(()=>{l[d.f]??={};for(const s of offen(l,d.f))l[d.f][s.id]=1},d.f==="hok"?"Alle Hefter abgehakt.":"Alle mit Note abgehakt.");zeichne()},
   tipp:d=>{const e=document.activeElement;if(!e?.classList.contains("note"))return;e.value=d.n;weiter(e,1)},
   zumThema:d=>{geheZu("noten");ui.zeig="noten";ui.berU=false;ui.g=d.g;ui.ber="r:"+d.id;zeichne(1)},
   reiheWeg:d=>{const r=reihe(d.id);aendern(()=>{S.reihen=S.reihen.filter(x=>x!==r)},r.titel+" gelöscht."+rvAuch(r.g));zeichne()},
@@ -396,7 +397,7 @@ function lstTermin(l,f,w){
     /* Thema, Notiz und Einträge der zusätzlichen Stunde ziehen mit um */
     const n=termine(l.g).find(t=>t.zus&&lstPasst(l,t)), a=vor[0];
     if(a&&n&&a!==n.key&&!terminAus(a)){if(S.std[a]&&!S.std[n.key]){S.std[n.key]=S.std[a];delete S.std[a]}const [,d,t]=a.split("|");for(const e of S.e)if(e.g===l.g&&e.d===d&&String(e.t)===t){e.d=n.d;e.t=n.std}}
-  },l.titel+": "+(f==="d"?langDatum(w):langDatum(l.d)).slice(0,9)+(f==="std"&&w?", "+w+". Stunde":l.std&&f!=="std"?", "+lstStd({...l,len:f==="len"?+w:l.len}).slice(0,-5)+". Stunde":"")+".");
+  },(l.titel+": "+(f==="d"?langDatum(w):langDatum(l.d)).slice(0,9)+(f==="std"&&w?", "+w+". Stunde":l.std&&f!=="std"?", "+lstStd({...l,len:f==="len"?+w:l.len}).slice(0,-5)+". Stunde":"")).replace(/\.$/,"")+".");
 }
 function grAnlegen(){
   const t=terminAus(ui.key), l={...grAkt(t),id:"l"+S.nr}; aendern(()=>{S.nr++;S.lst.push(l);(S.std[t.key]??={}).lst=l.id}); ui.grl=l.id;

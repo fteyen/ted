@@ -40,7 +40,7 @@ const gruppenWahl=(zusatz=()=>"")=>`<div class="gruppen">${S.gruppen.map(g=>kn("
 const FILTER={
   filter:()=>[["alle","Alle Schüler"],["offen","Ohne Note"],["ohne","Ohne Mitarbeitseintrag"],["minus","Negative Bilanz"],["marke","Ab "+S.wert.marke+" markiert"],["fehlt","Unentschuldigt gefehlt"],["mahn","Gemahnt"]],
   mf:()=>[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]],
-  sf:()=>[["","Alle Schüler"],["ohne","Benotete ausblenden"],["uok","Unterschrift fehlt"],["bok","Berichtigung fehlt"]],
+  sf:()=>[["","Alle Schüler"],["ohne","Benotete ausblenden"],["uok","Unterschrift fehlt"],["bok","Berichtigung fehlt"],["hok","Hefter fehlt"]],
   nf:()=>[["","Alle Notizen"],["s","Allgemein"],["t","Aus Stunden"],["l","Schriftliches"],["z","Endnoten"]],
   lz:()=>[["","Ganzes Jahr"],...S.zeitraeume.map(z=>[z.id,z.name])]
 };
@@ -91,7 +91,9 @@ function vPlan(){
 /* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
 function werkzeuge(t){
   const w=[["","Wählen","Auswählen"],["m+","M +","Mitarbeit plus"],["m-","M −","Mitarbeit minus"],["s+","S +","Schriftliche Mitarbeit plus"],["s-","S −","Schriftliche Mitarbeit minus"],["ha","HA fehlt","Hausaufgabe fehlt"],["ab","Fehlt","Abwesend"],["ve","Spät","Verspätet"],["st","Stört","Stört den Unterricht"],["un","Unaufm.","Unaufmerksam"],["ma","Material","Material fehlt"]];
-  for(const l of leistungen(t.g,"0000",t.d).filter(l=>l.u||l.b).slice(-2)) for(const [f,an,k,n] of [["uok",l.u,"Unt.","Unterschrift"],["bok",l.b,"Ber.","Berichtigung"]]) if(an){const o=offen(l,f).length;if(o||ui.werk===`l:${l.id}:${f}`)w.push([`l:${l.id}:${f}`,`✓ ${k} ${o}`,`${n} ${l.titel}, ${o} offen`])}
+  for(const l of leistungen(t.g,"0000",t.d).filter(l=>l.u||l.b||l.h).slice(-2)) for(const [f,an,k,n] of [["uok",l.u,"Unt.","Unterschrift"],["bok",l.b,"Ber.","Berichtigung"],["hok",l.h,"Heft.","Hefter"]]) if(an){const o=offen(l,f).length;if(o||ui.werk===`l:${l.id}:${f}`)w.push([`l:${l.id}:${f}`,`✓ ${k} ${o}`,`${n} ${l.titel}, ${o} offen`])}
+  /* höchstens vier zum Abhaken, die neuesten, sonst passt die Leiste nicht */
+  for(let i=11;w.length>15;) if(w[i][0]===ui.werk) i++; else w.splice(i,1);
   return w.map(([k,n,lang])=>`<button data-a="werk" data-w="${k}" aria-pressed="${ui.werk===k}" title="${esc(lang)}" aria-label="${esc(lang)}">${n}</button>`).join("")+`<span class="lueck"></span>${kn("zufall","Zufall")}${kn("gruppen","Gruppen")}`;
 }
 /* Verspätet und Abwesend gelb, alle anderen Mängel rot; stark = kräftiger, ab S.wert.marke Einträgen */
@@ -431,10 +433,10 @@ function vEndStand(){
 }
 /* je Schüler alles, was noch fehlt; rot = Frist vorbei */
 function vAbgaben(g){
-  const z=S.zeitraeume.find(z=>z.id===ui.lz), E=fehltNoch(g,z?.von,z?.bis), Z=sch(g).filter(s=>E.some(e=>e.s===s.id));
+  const z=S.zeitraeume.find(z=>z.id===ui.lz), E=fehltNoch(g,z?.von,z?.bis), Z=sch(g).filter(s=>E.some(e=>e.s===s.id)), hf=E.some(e=>e.f==="hok"), nf=!hf||E.some(e=>e.f==="note");
   const feld=(s,f)=>`<td class="l"><div class="haken">${E.filter(e=>e.s===s.id&&e.f===f).map(e=>kn(f==="note"?"zurLst":"lstHaken",esc(e.l.titel)+" "+kurzDatum(e.l.d),{l:e.l.id,f,sid:s.id},"vs "+(abgabeWert(e.l)===2?"neg":""))).join("")}</div></td>`;
-  return `${Z.length?`<table><thead><tr><th>Name${klein(Z.length+" Schüler")}</th><th class="l">Unterschrift fehlt</th><th class="l">Berichtigung fehlt</th><th class="l">Abgabe oder Note fehlt</th></tr></thead><tbody>${Z.map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${feld(s,"uok")}${feld(s,"bok")}${feld(s,"note")}</tr>`).join("")}</tbody></table>`:z?leer("lz","In diesem Zeitraum haben alle alles abgegeben."):"<p>Alle haben alles abgegeben.</p>"}
-  <p class="leise">Rot: mehr als ${S.wert.frist} Tage her. Tippe eine Arbeit an, sobald die Unterschrift oder Berichtigung da ist. Nach der Frist gilt sie als nachgereicht.</p>`;
+  return `${Z.length?`<table><thead><tr><th>Name${klein(Z.length+" Schüler")}</th><th class="l">Unterschrift fehlt</th><th class="l">Berichtigung fehlt</th>${hf?'<th class="l">Hefter fehlt</th>':""}${nf?'<th class="l">Abgabe oder Note fehlt</th>':""}</tr></thead><tbody>${Z.map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${feld(s,"uok")}${feld(s,"bok")}${hf?feld(s,"hok"):""}${nf?feld(s,"note"):""}</tr>`).join("")}</tbody></table>`:z?leer("lz","In diesem Zeitraum haben alle alles abgegeben."):"<p>Alle haben alles abgegeben.</p>"}
+  <p class="leise">Rot: Frist vorbei, ${S.wert.frist} Tage nach der Rückgabe. Tippe eine Arbeit an, sobald Unterschrift, Berichtigung oder Hefter da ist. Nach der Frist gilt sie als nachgereicht.</p>`;
 }
 function vMahn(g){
   const R=sch(g).map(s=>({s,h:note("z","z2@"+g,s.id,"e"),n:stand2(g,s.id),m:mahnung(g,s.id)})), fehlt=R.filter(x=>!x.h).length;
@@ -450,10 +452,11 @@ const aktLst=()=>{const L=lstListe();return L.find(l=>l.id===ui.lst)||L[0]};
 /* leer, abgegeben, nachgereicht: jedes Antippen schaltet weiter */
 const GEWNAME={0:"zählt nicht",.5:"halb",1:"einfach",2:"doppelt"};
 const gewWahl=(w,liste=[.5,1,2])=>[...new Set([...liste,...(w===undefined?[]:[w])])].sort((a,b)=>a-b).map(x=>opt(x,GEWNAME[x]||x+"-fach",w)).join("");
-const hakenKnopf=(l,f,s)=>{const w=l[f][s.id];return `<button class="hk breit${w===2?" f-gelb":""}" data-a="haken" data-f="${f}" data-sid="${s.id}" aria-pressed="${!!w}" aria-label="${f==="uok"?"Unterschrift":"Berichtigung"} ${esc(s.vor)}: ${w===2?"nachgereicht":w?"abgegeben":"fehlt"}">${w===2?"nachgereicht":"✓"}</button>`};
-const SF={ohne:(l,s)=>!l.noten[s.id],uok:(l,s)=>offen(l,"uok").includes(s),bok:(l,s)=>offen(l,"bok").includes(s)};
+const HAKEN={uok:"Unterschrift",bok:"Berichtigung",hok:"Hefter"};
+const hakenKnopf=(l,f,s)=>{const w=l[f]?.[s.id];return `<button class="hk breit${w===2?" f-gelb":""}" data-a="haken" data-f="${f}" data-sid="${s.id}" aria-pressed="${!!w}" aria-label="${HAKEN[f]} ${esc(s.vor)}: ${w===2?"nachgereicht":w?"abgegeben":"fehlt"}">${w===2?"nachgereicht":"✓"}</button>`};
+const SF={ohne:(l,s)=>!l.noten[s.id],uok:(l,s)=>offen(l,"uok").includes(s),bok:(l,s)=>offen(l,"bok").includes(s),hok:(l,s)=>l.h&&offen(l,"hok").includes(s)};
 /* „+“ steht neben der letzten Arbeit und klappt die Arten auf */
-const LARTEN=["Arbeit","Test","Abgabe","Referat","Gruppenarbeit"];
+const LARTEN=["Arbeit","Test","Abgabe","Hefter","Referat","Gruppenarbeit"];
 const plusFeld=()=>{const auf=ui.menue==="neu";return `<div class="plus"><button data-a="menue" data-m="neu" aria-expanded="${auf}" aria-pressed="${auf}" aria-label="Neue Leistung anlegen" title="Neue Leistung anlegen">+</button>${auf?`<div class="decke unter" data-a="menue" data-m="neu"></div><div class="arten2">${LARTEN.map(a=>kn("neueLst",a,{art:a})).join("")}</div>`:""}</div>`};
 /* Schulstunde einer geplanten Arbeit; die eigenen Stunden des Tages sind markiert */
 const lstStd=l=>l.std+(l.len>1?".–"+(l.std+l.len-1):"")+". Std.";
@@ -461,9 +464,15 @@ function stdFelder(l,id=""){
   const da=new Set(termine(l.g).filter(t=>t.d===l.d&&!t.zus&&!t.aus).flatMap(t=>Array.from({length:t.len},(_,i)=>t.std+i)));
   return `<select data-c="lstFeld" data-f="std" data-id="${id}" aria-label="Schulstunde">${opt("","Stunde …",String(l.std||""))}${Array.from({length:stdZahl()},(_,i)=>opt(String(i+1),(i+1)+". Stunde"+(da.has(i+1)?" (Unterricht)":""),String(l.std||""))).join("")}</select>${l.std?`<select data-c="lstFeld" data-f="len" data-id="${id}" aria-label="Länge">${[1,2,3,4].map(n=>opt(String(n),n===1?"1 lang":n+" lang",String(l.len||1))).join("").replaceAll(" lang"," Std.")}</select>`:""}`;
 }
+/* Rückgabe der Arbeit und letzter Tag für Unterschrift, Berichtigung und Hefter */
+function rueckZeile(l){
+  if(l.art==="Hefter") return `<div class="zeile"><span class="leise">Der Hefter ist am ${langDatum(l.d).slice(0,9)} fällig. Eine Note ist freiwillig.</span></div>`;
+  if(mitGruppen(l)||!(l.u||l.b||l.h)) return ""; const f=lstFrist(l), bis=f&&plus(f,-1);
+  return `<div class="zeile"><label>Rückgabe <input type="date" readonly data-leer data-c="lstFeld" data-f="rg" value="${l.rg||""}" aria-label="Rückgabe"></label>${l.rg===""&&l.d<=heute()?kn("lstRueck","Heute zurückgegeben"):""}<span${f&&f<=heute()?"":' class="leise"'}>${!f?"Die Frist von "+S.wert.frist+" Tagen beginnt mit der Rückgabe.":"Abgabe bis "+langDatum(bis).slice(0,9)+(l.rg?"":", gerechnet ab dem Tag der Arbeit")+(f<=heute()?", Frist vorbei":"")}</span></div>`;
+}
 /* sagt, wo die Arbeit im Stundenplan landet */
 function planHinweis(l){
-  if(mitGruppen(l)||l.d<heute()&&!l.std) return "";
+  if(mitGruppen(l)||l.art==="Hefter"||l.d<heute()&&!l.std) return "";
   const f=frei(l.d), T=termine(l.g).filter(t=>t.d===l.d), z=T.some(t=>t.zus&&lstPasst(l,t)), a=l.std?alleTermine().filter(t=>t.g!==l.g&&t.d===l.d&&!t.aus&&t.std<l.std+(l.len||1)&&l.std<t.std+t.len):[], auch=l.std?rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d)):[];
   const x=f?`<span class="rot">${esc(f)}: An diesem Tag ist kein Unterricht.</span>`:z?"Außerhalb deines Stundenplans. Die Arbeit steht dort als zusätzliche Stunde.":l.std?"":T.length?"":"An diesem Tag hast du die Klasse nicht. Wähle die Schulstunde, dann steht die Arbeit im Stundenplan.";
   const y=a.length?"Gleichzeitig: "+a.map(t=>esc(gName(t.g))).join(", ")+".":"";
@@ -473,12 +482,12 @@ function vSchrift(){
   if(!S.gruppen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
   const L=lstListe(), l=aktLst();
   const oben=gruppenWahl()+zeitWahl()+`<select data-c="sf" class="filterw" aria-label="Schüler filtern">${filterOpt("sf")}</select>`;
-  const x=`  <div class="listeL">${L.map(q=>{const d=offen(q,"uok").length,b=offen(q,"bok").length,n=Object.keys(q.noten).length;return `<button data-a="lst" data-id="${q.id}" aria-pressed="${q===l}"><b>${esc(q.titel)}</b><span>${q.titel.includes(q.art)?"":q.art+" · "}${lstDatum(q)}${q.std?`, ${lstStd(q)}`:""} · ${n}/${sch(ui.g).length} Noten${q.u&&d?` · ${d} Unterschriften offen`:""}${q.b&&b?` · ${b} Berichtigungen offen`:""}</span></button>`}).join("")}${plusFeld()}</div>`;
+  const x=`  <div class="listeL">${L.map(q=>{const d=offen(q,"uok").length,b=offen(q,"bok").length,n=Object.keys(q.noten).length;return `<button data-a="lst" data-id="${q.id}" aria-pressed="${q===l}"><b>${esc(q.titel)}</b><span>${q.titel.includes(q.art)?"":q.art+" · "}${lstDatum(q)}${q.std?`, ${lstStd(q)}`:""} · ${q.art==="Hefter"?`${sch(ui.g).length-offen(q,"hok").length}/${sch(ui.g).length} abgegeben`:`${n}/${sch(ui.g).length} Noten`}${q.u&&d?` · ${d} Unterschriften offen`:""}${q.b&&b?` · ${b} Berichtigungen offen`:""}${q.h&&q.art!=="Hefter"&&q.d<=heute()?` · ${offen(q,"hok").length} Hefter offen`:""}</span></button>`}).join("")}${plusFeld()}</div>`;
   if(!l) return bau(oben,x+(ui.lz?leer("lz"):"<p>Noch keine Leistung. Lege mit „+“ etwas an, z. B. eine Arbeit, einen Test oder ein Referat.</p>"));
-  const sp=[l.u&&["uok","Unterschrift"],l.b&&["bok","Berichtigung"]].filter(Boolean);
+  const sp=[l.u&&["uok","Unterschrift"],l.b&&["bok","Berichtigung"],l.h&&["hok","Hefter"]].filter(Boolean);
   const Z=sch(ui.g).filter(s=>!SF[ui.sf]||SF[ui.sf](l,s));
-  return bau(oben,x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600">${l.auf?'<span class="leise">läuft seit</span>':l.art==="Gruppenarbeit"?`<input type="date" readonly data-c="lstFeld" data-f="von" value="${l.von||l.d}" aria-label="Beginn"><span class="leise">bis</span>`:""}<input type="date" readonly data-c="lstFeld" data-f="d" value="${l.d}" aria-label="${l.auf?"Beginn":"Datum"}">${mitGruppen(l)?"":stdFelder(l)}<label>Zählt <select data-c="lstFeld" data-f="gew" aria-label="Gewicht">${opt("",GEWNAME[artGew(gruppe(l.g).fach,l.art)]+" (Vorgabe)",l.gew??"")}${gewWahl(l.gew,[0,.5,1,2])}</select></label>${l.art==="Arbeit"?"":`<span class="seg">${kn("lstZu","zu Mündlich",{zu:"m"},"",zuMuendlich(l))}${kn("lstZu","zu Schriftlich",{zu:"s"},"",!zuMuendlich(l))}</span>`}${mitGruppen(l)?"":kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)+kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)}${notizKnopf("l",l.id,"",l.g,"Notiz")}${kn("lstLoeschen","Löschen")}</div>
-  ${planHinweis(l)}<div data-live="spiegel">${spiegel(l)}</div>${(T=>T.length?`<div class="zeile lst2"><span class="lab">Stunden</span>${T.map(t=>kn("stunde",langDatum(t.d).slice(0,9)+(stdThema(t)?" · "+esc(stdThema(t)):""),{key:t.key})).join("")}</div>`:"")(lstStunden(l))}</div>${mitGruppen(l)?gruppenZeile(l):""}
+  return bau(oben,x+`<div class="karte"><div class="zeile"><input data-c="lstFeld" data-f="titel" data-k="lt" value="${esc(l.titel)}" aria-label="Titel" style="flex:1;min-width:220px;font-weight:600">${l.auf?'<span class="leise">läuft seit</span>':l.art==="Gruppenarbeit"?`<input type="date" readonly data-c="lstFeld" data-f="von" value="${l.von||l.d}" aria-label="Beginn"><span class="leise">bis</span>`:""}<input type="date" readonly data-c="lstFeld" data-f="d" value="${l.d}" aria-label="${l.auf?"Beginn":"Datum"}">${mitGruppen(l)||l.art==="Hefter"?"":stdFelder(l)}<label>Zählt <select data-c="lstFeld" data-f="gew" aria-label="Gewicht">${opt("",GEWNAME[artGew(gruppe(l.g).fach,l.art)]+" (Vorgabe)",l.gew??"")}${gewWahl(l.gew,[0,.5,1,2])}</select></label>${l.art==="Arbeit"?"":`<span class="seg">${kn("lstZu","zu Mündlich",{zu:"m"},"",zuMuendlich(l))}${kn("lstZu","zu Schriftlich",{zu:"s"},"",!zuMuendlich(l))}</span>`}${mitGruppen(l)?"":kn("lstSchalter","Unterschrift",{f:"u"},"",l.u)+kn("lstSchalter","Berichtigung",{f:"b"},"",l.b)+kn("lstSchalter","Hefter",{f:"h"},"",!!l.h)}${notizKnopf("l",l.id,"",l.g,"Notiz")}${kn("lstLoeschen","Löschen")}</div>
+  ${rueckZeile(l)}${planHinweis(l)}<div data-live="spiegel">${spiegel(l)}</div>${(T=>T.length?`<div class="zeile lst2"><span class="lab">Stunden</span>${T.map(t=>kn("stunde",langDatum(t.d).slice(0,9)+(stdThema(t)?" · "+esc(stdThema(t)):""),{key:t.key})).join("")}</div>`:"")(lstStunden(l))}</div>${mitGruppen(l)?gruppenZeile(l):""}
   ${!Z.length&&ui.sf?leer("sf",ui.sf==="ohne"?"Alle haben eine Note.":"Hier fehlt nichts mehr."):`<table${l.gn?' class="grt"':""}><thead><tr><th>Name</th>${l.gn?"<th>Gruppe</th>":""}<th>Note</th>${sp.map(([f,n])=>`<th>${n} ${kn("alleHaken","Alle",{f},"vs")}</th>`).join("")}<th>Notiz</th></tr></thead><tbody>${(zeile=>l.gn?gruppenBloecke(l,Z,zeile,4+sp.length):Z.map(zeile).join(""))(s=>`<tr><td>${esc(s.nach+", "+s.vor)}${ks(s.id)}</td>${l.gn?`<td>${grWahlfeld(l,s.id)}</td>`:""}<td>${einzelNote(l,s)}${l.gn?`<span class="leise eig">${grEigen(l,s.id)?"eigene":""}</span>`:""}</td>${sp.map(([f])=>`<td>${hakenKnopf(l,f,s)}</td>`).join("")}<td>${notizKnopf("l",l.id,s.id,l.g)}</td></tr>`)}</tbody></table>`}<p class="leise">Noten kannst du ohne Enter hintereinander tippen, z. B. 3+ 2 4−, n für „nicht vorhanden“.${sp.length?" Haken: einmal tippen = abgegeben, zweimal = nachgereicht.":""}</p>`);
 }
 /* eine Note je Gruppe gilt für alle Mitglieder, einzelne Noten lassen sich darunter ändern */
@@ -619,7 +628,7 @@ function vEinst(){
     const z=(k,zusatz="")=>`<tr><td>${ARTEN[k].name}</td><td>− ${f(k,0,10)}</td><td class="l">${zusatz}</td><td>${k==="ha"?`<span class="leise">wie schriftliche Mitarbeit</span>`:kn("zaehlt",S.zaehlt[k]?"zählt mit":"zählt nicht",{art:k},"vs",!!S.zaehlt[k])}</td></tr>`;
     x+=`<div class="karte"><h2>Abzüge in der Mitarbeitsnote ${T.aktiv}</h2><table class="plan"><thead><tr><th>Eintrag</th><th>Punkte</th><th></th><th>Benotung</th></tr></thead><tbody>
     ${z("ha")}${z("ve",`je ${f("veJe",1,20)} Verspätungen`)}${z("fu")}${z("fb")}${z("st")}${z("un")}${z("ma")}${z("ab","nur unentschuldigt")}</tbody></table>
-    <div class="zeile" style="margin-top:14px"><label>Unterschrift und Berichtigung fehlen ab ${f("frist",0,90)} Tagen nach der Arbeit</label></div>
+    <div class="zeile" style="margin-top:14px"><label>Unterschrift und Berichtigung fehlen ab ${f("frist",0,90)} Tagen nach der Rückgabe</label></div>
     <div class="zeile"><label>Markieren ab ${f("marke",1,20)} Einträgen</label><span class="leise">gilt für Verspätet, Stört, Unaufmerksam und Material, im Thema oder Zeitraum</span></div>
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }

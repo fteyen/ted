@@ -8,6 +8,8 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Gruppen im Sitzplan speichern legt die Gruppenarbeit gleich in Schriftliches an, mit Thema und Datum von bis. Das Ende trägt Ted beim Zurückkehren ein, es zählt für die Note.
 - Klasse und Fach stehen oben in der Farbe des Stundenplans, abschaltbar unter „Aussehen“.
 - Arbeiten planen: Datum und Schulstunde in Reihen oder Schriftliches eintragen. Der Termin steht im Stundenplan, in der Reihe und im Sitzplan, auch wenn er außerhalb deines Plans liegt (zentrale Arbeiten). Parallelklassen übernehmen ihn mit einem Tipp.
+- Rückgabe der Arbeit eintragen: Unterschrift und Berichtigung haben ab dann 14 Tage Zeit. Solange die Arbeit nicht zurück ist, gibt es keinen Abzug.
+- Hefter abhaken: als eigene Abgabe über „+“ oder bei einer Arbeit dazu, auch in Offenes und im Sitzplan.
 - Jede Stunde kann ein Thema haben und mit einer schriftlichen Leistung verknüpft sein, hin und zurück mit einem Tipp.
 
 ## 27.dorothy
