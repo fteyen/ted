@@ -123,6 +123,10 @@ const A={
     if(ohne===sch(ui.g).length) return melde("Es ist noch keine Note eingetragen. „Leere mit Ø füllen“ übernimmt die Durchschnitte.",1);
     ui.menue=null;aendern(()=>{fixiere(B,ui.g);(T.archiv??=[]).push(archivAus(fixiert(B.id,ui.g),B.id,ui.g,S,T.aktiv))},"Endnoten sind freigegeben, gesperrt und im Archiv.");zeichne()},
   fixAuf:()=>{ui.menue=null;const B=bereich();aendern(()=>{fixiert(B.id,ui.g).auf=heute()},"Sperre aufgehoben. Der bisherige Stand bleibt unter „Endnoten“. Gib die Noten danach neu frei.");zeichne()},
+  /* aus der Übersicht „Endnoten“ direkt zu den Notenfeldern */
+  endEin:d=>{ui.stand=null;ui.ber="z:"+d.z;ui.zeig="noten";ui.filter="alle";ui.menue=null;zeichne(1);$('.note[data-note$="|e"]')?.scrollIntoView({block:"nearest",inline:"end"})},
+  endAendern:d=>{ui.ber="z:"+d.z;A.fixAuf();A.endEin(d)},
+  endFrei:d=>{const b=ui.ber;ui.ber="z:"+d.z;A.fix();ui.ber=b;zeichne()},
   archivZeig:d=>{ui.arch=ui.arch===d.i?null:d.i;zeichne()},
   archivWeg:d=>{T.archiv=T.archiv.filter(q=>q.i!==d.i);speichern();melde("Aus dem Archiv gelöscht.",1);zeichne()},
   archivExcel:()=>datei("Ted Archiv Endnoten.xlsx",excel([archivBlatt()]))||melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1),
@@ -229,11 +233,13 @@ const C={
 
 /* ---------- Ereignisse ---------- */
 /* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
-const FRAGT=["fix","fixAuf","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
+const FRAGT=["fix","fixAuf","endAendern","endFrei","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
 /* was beim ersten Antippen dazu gemeldet wird; gibt die Funktion false zurück, entfällt die Rückfrage */
 const HINWEIS={
   fix:()=>{const B=bereich(),n=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;if(n===sch(ui.g).length)return false;melde((n?n+" Schüler ohne Endnote. ":"")+"Nach dem Freigeben sind die Endnoten gesperrt.",1)},
-  fixAuf:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1)
+  fixAuf:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1),
+  endAendern:()=>melde("Diese Endnoten sind freigegeben. Wirklich wieder ändern?",1),
+  endFrei:()=>melde("Nach dem Freigeben sind die Endnoten gesperrt.",1)
 };
 let frage=null;
 function frageZu(){if(!frage)return;clearTimeout(frage.zeit);frage.el.innerHTML=frage.text;frage.el.classList.remove("frage");frage=null}

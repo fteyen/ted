@@ -240,14 +240,15 @@ function tabFix(f,Z,B,g,alt){
   <table><thead><tr><th>Name${klein("freigegeben "+kurzDatum(f.d)+", gesperrt")}</th>${en.kopf}${f.th.map(([t,k])=>`<th>${esc(t)}<br><span class="leise">${k?k+" Std.":"Referat"}</span></th>`).join("")}<th>Ø</th><th>Mündlich ${f.gm} %</th>${f.l.map(t=>`<th>${esc(t)}</th>`).join("")}<th>Ø</th><th>Schriftlich ${f.gs} %</th><th>Ø gesamt</th><th>${esc(f.name)}</th>${alt?"":"<th>Notiz</th>"}</tr></thead><tbody>
   ${Z.map(s=>{const z=f.z[s.id]||{t:f.th.map(()=>""),l:f.l.map(()=>"")};return `<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}${f.von>S.eck.hz?mahnMarke(g.id,s.id):""}</td>${en.zelle(s.id)}${z.t.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.om)}</td><td><b>${n(z.m)}</b></td>${z.l.map(x=>`<td>${n(x)}</td>`).join("")}<td>${o(z.os)}</td><td><b>${n(z.s)}</b></td><td>${o(z.oe)}</td><td class="endnote"><b>${n(z.e)}</b></td>${alt?"":`<td>${notizKnopf("z",B.id+"@"+g.id,s.id,g.id)}</td>`}</tr>`}).join("")}</tbody></table>`;
 }
-/* alle Endnoten einer Gruppe nebeneinander, darunter frühere Stände */
+/* alle Endnoten einer Gruppe nebeneinander, darunter frühere Stände. Noch nicht freigegebene Noten stehen grau dabei. */
 function vFixiert(g){
   const P=FIXBAR.filter(z=>S.zeitraeume.some(q=>q.id===z)).map(z=>[z,fixiert(z,g.id)]);
   const alle=FIXBAR.flatMap(z=>staende(z,g.id).map((f,i)=>({z,i,f}))), alt=alle.filter(x=>x.f!==fixiert(x.z,g.id));
   const w=alle.find(x=>x.z+":"+x.i===ui.stand);
   if(w) return tabFix(w.f,sch(g.id),null,g,true);
-  return `  <table class="zwei"><thead><tr><th rowspan="2">Name</th>${P.map(([z,f])=>`<th colspan="3" class="gr">${kn("ber",esc(f?f.name:FIXNAME[z]()),{b:"z:"+z})}<br><span class="leise">${f?"freigegeben am "+langDatum(f.d).slice(3):"noch nicht freigegeben"}</span></th>`).join("")}</tr><tr>${P.map(()=>'<th class="gr">Mündlich</th><th>Schriftlich</th><th>Note</th>').join("")}</tr></thead><tbody>
-  ${sch(g.id).map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${P.map(([,f])=>{const z=f?.z[s.id]||{};return `<td class="gr">${zeigNote(z.m)||"–"}</td><td>${zeigNote(z.s)||"–"}</td><td><b class="${mangel(z.e)?"rot":""}">${zeigNote(z.e)||"–"}</b></td>`}).join("")}</tr>`).join("")}</tbody></table>
+  const ein=Object.fromEntries(P.map(([z])=>[z,endStand(z,g.id).n])), offen=(z,s)=>Object.fromEntries(["m","s","e"].map(t=>[t,note("z",z+"@"+g.id,s,t)]));
+  return `  <table class="zwei end"><thead><tr><th rowspan="2">Name</th>${P.map(([z,f])=>`<th colspan="3" class="gr">${kn("ber",esc(f?f.name:FIXNAME[z]()),{b:"z:"+z})}<br><span class="leise">${f?"freigegeben am "+langDatum(f.d).slice(3):"noch nicht freigegeben"+(ein[z]?`, ${ein[z]} von ${sch(g.id).length}`:"")}</span><div class="knz">${f?kn("endAendern","Ändern",{z},"vs"):kn("endEin","Eintragen",{z},"vs")+(ein[z]&&ein[z]===sch(g.id).length?kn("endFrei","Freigeben",{z},"vs haupt"):"")}</div></th>`).join("")}</tr><tr>${P.map(()=>'<th class="gr">Mündlich</th><th>Schriftlich</th><th>Note</th>').join("")}</tr></thead><tbody>
+  ${sch(g.id).map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${P.map(([q,f])=>{const z=f?f.z[s.id]||{}:offen(q,s.id),l=f?"":" leise";return `<td class="gr${l}">${zeigNote(z.m)||"–"}</td><td class="${l}">${zeigNote(z.s)||"–"}</td><td class="${l}"><b class="${f&&mangel(z.e)?"rot":""}">${zeigNote(z.e)||"–"}</b></td>`}).join("")}</tr>`).join("")}</tbody></table>
   ${alt.length?`<br><div class="zeile"><span class="lab">Frühere Stände</span>${alt.map(x=>kn("fixStand",esc(x.f.name)+", "+langDatum(x.f.d).slice(3),{s:x.z+":"+x.i})).join("")}</div>`:""}`;
 }
 
