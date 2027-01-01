@@ -32,9 +32,13 @@ function frei(d){
 /* erster Unterrichtstag nach den Halbjahreszeugnissen */
 function halbjahrStart(){let d=plus(S.eck.hz,1);while(tagNr(d)%6===0||frei(d))d=plus(d,1);return d}
 /* Noteneingabe und Konferenz, die zu einem Abschnitt gehören */
-const fristen=(z,e=S.eck)=>["za","z2"].includes(z)?[e.ne,e.zk]:["zb","z4"].includes(z)?[e.ne2,e.zk2]:[];
+/* Klasse 10 bekommt im 2. Halbjahr früher Zeugnisse (eck.ne10, zk10, zg10), danach ist kein Unterricht mehr */
+const istZehn=g=>/^10/.test(klasse(gruppe(g)?.kl)?.name||"");
+const endeFuer=(g,bis=S.jahr.bis)=>istZehn(g)&&S.eck.zg10&&S.eck.zg10<bis?S.eck.zg10:bis;
+const fristen=(z,g)=>{const e=S.eck,x=istZehn(g);return ["za","z2"].includes(z)?[e.ne,e.zk]:["zb","z4"].includes(z)?[x&&e.ne10||e.ne2,x&&(e.zk10||e.zg10)?e.zk10:e.zk2]:[]};
+const TERMINE=()=>{const e=S.eck,f=e.ne10||e.zk10||e.zg10?" Klasse 5–9":"";return [[e.b1,"Beratungstag"],[e.ne,"Ende der Noteneingabe"],[e.zk,"Zeugniskonferenz"],[e.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[e.b2,"Beratungstag"],[e.ne10,"Ende der Noteneingabe Klasse 10"],[e.zk10,"Zeugniskonferenz Klasse 10"],[e.zg10,"Zeugnisse Klasse 10"],[e.ne2,"Ende der Noteneingabe"+f],[e.zk2,"Zeugniskonferenz"+f],[S.jahr.bis,"Letzter Schultag, Zeugnisse"]].filter(x=>x[0])};
 function anlaesse(d){
-  const e=S.eck,a=[]; if(d===e.b1||d===e.b2)a.push("Beratungstag"); if(d===e.ne||d===e.ne2)a.push("Ende der Noteneingabe"); if(d===e.zk||d===e.zk2)a.push("Zeugniskonferenz"); if(d===e.hz)a.push("Halbjahreszeugnisse"); if(d===S.jahr.bis)a.push("Letzter Schultag, Zeugnisse"); if(d===halbjahrStart())a.push("2. Halbjahr beginnt");
+  const a=TERMINE().filter(x=>x[0]===d).map(x=>x[1]);
   return a.concat(S.tage.filter(t=>t.d===d).map(t=>t.name));
 }
 
@@ -56,7 +60,7 @@ function termine(g){
   const slots={}; for(const p of S.plan) if(p.g===g) (slots[p.tag]??=[]).push(p.std);
   const bloecke={}; for(const t in slots){bloecke[t]=[];for(const s of slots[t].sort((a,b)=>a-b)){const l=bloecke[t].at(-1);if(l&&l.std+l.len===s)l.len++;else bloecke[t].push({std:s,len:1})}}
   const liste=[];
-  for(let d=S.jahr.von;d<=S.jahr.bis;d=plus(d,1)){
+  for(let d=S.jahr.von,ende=endeFuer(g);d<=ende;d=plus(d,1)){
     const b=bloecke[tagNr(d)]; if(!b||frei(d)) continue;
     for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
   }
@@ -154,6 +158,7 @@ function bilanz(es){
   let sum=0,n=0,ve=0;
   for(const e of es){
     if(!S.zaehlt[e.a==="ha"?"s":e.a]) continue;
+    if(e.a==="ab"&&e.ok) continue; /* entschuldigt gibt nie Abzug */
     if(e.a==="ve"){ve++;continue}
     if(e.a==="m"||e.a==="s"){n++;sum+=e.w} else if(S.wert[e.a]){n++;sum-=S.wert[e.a]}
   }
@@ -205,11 +210,18 @@ function messlatte(g,von,bis,sam){
   const h=heute(), std=termine(g).filter(t=>!t.aus&&t.d>=von&&t.d<=bis&&t.d<=h).reduce((a,t)=>a+t.len,0), moeglich=std*2;
   const best=sch(g).map(s=>[bilanz(sam[s.id]).sum,s]).sort((a,b)=>b[0]-a[0]), top=best[0]?.[0]||0;
   const anteil=Math.max(1,Math.round(moeglich*S.skala.proz/100));
-  if(S.skala.art==="best"&&top>0){const n=best.filter(x=>x[0]===top);return {eins:top,moeglich,wer:n.length>2?n.length+" Schüler":n.map(x=>x[1].vor+" "+x[1].nach).join(", ")}}
-  return {eins:anteil,moeglich,wer:""};
+  if(S.skala.art==="best"&&top>0){const n=best.filter(x=>x[0]===top);return {eins:top,moeglich,std,wer:n.length>2?n.length+" Schüler":n.map(x=>x[1].vor+" "+x[1].nach).join(", ")}}
+  return {eins:anteil,moeglich,std,wer:""};
 }
 /* gerade Linie: 0 Punkte = eingestellte Note, volle Punktzahl = 1, darunter im selben Maß bis 6 */
-function vorschlag(es,latte){const b=bilanz(es),n=S.skala.null;return b.n?noteAus(Math.min(6,Math.max(1,n-(n-1)*b.sum/latte.eins))):""}
+function vorschlag(es,latte){const b=bilanz(es),n=S.skala.null;return b.n?noteAus(Math.min(6,Math.max(1,n-(n-1)*b.sum/(latte.eins*(b.sum>0?anwesend(es,latte.std):1))))):""}
+/* Wer entschuldigt fehlt, kann weniger Punkte sammeln und braucht deshalb entsprechend weniger für dieselbe Note.
+   Höchstens die Hälfte weniger, sonst würde aus wenigen Stunden eine zu gute Note. Minuspunkte werden nie größer. */
+function anwesend(es,std){
+  if(!std) return 1;
+  const weg=es.filter(e=>e.a==="ab"&&e.ok).reduce((a,e)=>a+(terminAus(e.g+"|"+e.d+"|"+e.t)?.len||1),0);
+  return Math.max(.5,1-weg/std);
+}
 function note(art,id,sid,teil){return S.noten[[art,id,sid,teil].join("|")]||""}
 /* l.uok und l.bok je Schüler: 1 = abgegeben, 2 = nachgereicht (nach der Frist) */
 const abgabeWert=l=>plus(l.d,S.wert.frist)<=heute()?2:1;
@@ -265,7 +277,7 @@ function endnoten(g,n,ohne){
 
 /* ---------- Länge der Reihen ---------- */
 /* Abschnitte, nach denen geplant wird: bis zum Beratungstag, dann bis zum Ende des Halbjahrs */
-const planAbschnitte=()=>{const hat=id=>S.zeitraeume.some(z=>z.id===id);return S.zeitraeume.filter(z=>["z1","za","z3","zb"].includes(z.id)||(z.id==="z2"&&!hat("z1"))||(z.id==="z4"&&!hat("z3")))};
+const planAbschnitte=g=>{const hat=id=>S.zeitraeume.some(z=>z.id===id);return S.zeitraeume.filter(z=>["z1","za","z3","zb"].includes(z.id)||(z.id==="z2"&&!hat("z1"))||(z.id==="z4"&&!hat("z3"))).map(z=>({...z,bis:endeFuer(g,z.bis)}))};
 const stdSumme=L=>L.reduce((a,t)=>a+t.len,0);
 /* welche Reihe läuft über das Ende des Abschnitts hinaus, und um wie viele Stunden? */
 function ueberhang(g,z){
@@ -281,7 +293,7 @@ function probe(aend,fn){
 /* Vorschläge je Abschnitt: {z,r,text,wege:[{name,aend}]}, der erste Weg ist der empfohlene */
 function laengenTipps(g){
   const h=heute(), T=termine(g).filter(t=>!t.aus), L=[];
-  for(const z of planAbschnitte().filter(z=>z.bis>=h)){
+  for(const z of planAbschnitte(g).filter(z=>z.bis>=h)){
     const R=S.reihen.filter(r=>r.g===g).map(r=>({r,sp:spanne(r)})).filter(x=>x.sp), weg=r=>stdSumme(r.sp.termine.filter(t=>t.d<h)), u=ueberhang(g,z), wege=[];
     if(u){
       const schon=weg(u), i=R.findIndex(x=>x.r===u.r), vor=R[i-1];
