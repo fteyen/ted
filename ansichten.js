@@ -13,7 +13,7 @@ const ZEICHEN={plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 
 const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
 function kopf(){
   const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["kind","Schüler"],["reihen","Reihen"],["einst","Einrichten"]];
-  return `<b>Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
+  return `<b><img src="bild.svg" alt="" width="24" height="24">Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
   <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n,{v},"",ui.v===v)).join("")}</nav><span class="lueck"></span>
   ${kn("sperren",bild("sperren")+"Sperren")}`;
 }

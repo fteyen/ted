@@ -29,7 +29,7 @@ input,select,textarea{height:var(--h);padding:0 10px;border:0;background:var(--f
 textarea{height:auto;padding:10px;width:100%;resize:vertical}select{cursor:pointer}option{background:var(--fl);color:var(--tx)}
 /* Leiste links, im Hochformat unten */
 #kopf{position:fixed;z-index:20;left:0;top:0;bottom:0;width:var(--links);background:var(--schiene);color:var(--schieneT);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
-#kopf b{font-size:22px;line-height:44px;text-align:center}#kopf nav{display:flex;flex-direction:column}
+#kopf b{font-size:20px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;gap:7px}#kopf nav{display:flex;flex-direction:column}
 #kopf button{width:100%;height:62px;flex:none;flex-direction:column;gap:3px;padding:0 2px;background:transparent;color:inherit;box-shadow:none;font-size:13px;line-height:1.15;font-weight:600}
 #kopf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 #kopf button[aria-pressed=true]{background:var(--fl);color:var(--blau)}
