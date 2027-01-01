@@ -28,22 +28,29 @@ const klein=t=>`<br><span class="leise" data-weg>${t}</span>`;
 /* ---------- Stundenplan ---------- */
 function vPlan(){
   const n=stdZahl(), naechste=jetzt().t?.key, h=heute(); let x="";
+  /* nach diesen Stunden ist eine Pause; sie bekommt eine eigene schmale Zeile */
+  const P=Array.from({length:n-1},(_,i)=>i+1).filter(s=>{const e=S.zeiten[s-1]?.[1],b=S.zeiten[s]?.[0];return e&&b&&e<b});
+  const zeile=s=>s+1+P.filter(p=>p<s).length, platz=(s,len)=>`grid-row:${zeile(s)}/${zeile(s+len-1)+1}`;
+  for(const p of P) x+=`<div class="pause" style="grid-row:${zeile(p)+1}">Pause ${S.zeiten[p-1][1]}–${S.zeiten[p][0]}</div>`;
   for(let i=0;i<5;i++){const d=plus(ui.w,i);x+=`<div class="tag${d===h?" heut":""}" style="grid-column:${i+2};grid-row:1">${TAGE[i+1]} ${kurzDatum(d)}${anlaesse(d).map(t=>`<span class="hinweis">${esc(t)}</span>`).join("")}</div>`}
-  for(let s=1;s<=n;s++){const z=S.zeiten[s-1]||["",""];x+=`<div class="zeit" style="grid-column:1;grid-row:${s+1}"><b>${s}.</b>${z[0]}<br>${z[1]}</div>`}
+  for(let s=1;s<=n;s++){const z=S.zeiten[s-1]||["",""];x+=`<div class="zeit" style="grid-column:1;${platz(s,1)}"><b>${s}.</b>${z[0]}<br>${z[1]}</div>`}
   for(let i=0;i<5;i++){
     const d=plus(ui.w,i), f=d<S.jahr.von||d>S.jahr.bis?(frei(d)||"Kein Unterricht"):frei(d);
-    if(f){x+=`<div class="ferien" style="grid-column:${i+2};grid-row:2/span ${n}">${esc(f)}</div>`;continue}
+    if(f){x+=`<div class="ferien" style="grid-column:${i+2};${platz(1,n)}">${esc(f)}</div>`;continue}
     /* gleiche Marken hintereinander werden ein Feld */
-    for(const p of S.sonst.filter(p=>p.tag===i+1).sort((a,b)=>a.std-b.std).reduce((L,p)=>{const l=L.at(-1);if(l&&l.name===p.name&&l.std+l.len===p.std)l.len++;else L.push({...p,len:1});return L},[])) x+=`<div class="marke" style="grid-column:${i+2};grid-row:${p.std+1}/span ${p.len}">${esc(p.name)}</div>`;
+    for(const p of S.sonst.filter(p=>p.tag===i+1).sort((a,b)=>a.std-b.std).reduce((L,p)=>{const l=L.at(-1);if(l&&l.name===p.name&&l.std+l.len===p.std)l.len++;else L.push({...p,len:1});return L},[])) x+=`<div class="marke" style="grid-column:${i+2};${platz(p.std,p.len)}">${esc(p.name)}</div>`;
+    /* leere Stunden zwischen zwei belegten */
+    const voll=new Set([...alleTermine().filter(t=>t.d===d),...S.sonst.filter(p=>p.tag===i+1).map(p=>({std:p.std,len:1}))].flatMap(t=>Array.from({length:t.len},(_,j)=>t.std+j))), ende=Math.max(...voll);
+    for(let s=Math.min(...voll);s<ende;s++) if(!voll.has(s)){let len=1;while(!voll.has(s+len)&&!P.includes(s+len-1))len++;x+=`<div class="freistd" style="grid-column:${i+2};${platz(s,len)}">${len>1?len+" Freistunden":"Freistunde"}</div>`;s+=len-1}
     for(const t of alleTermine().filter(t=>t.d===d)){
       const g=gruppe(t.g), e=stundenEintraege(t).length, l=S.lst.filter(l=>l.g===t.g&&l.d===d);
-      x+=`<div class="block ${fachKlasse(g.fach)}${t.key===naechste?" naechste":""}${t.aus?" aus":""}${t.len>1?" lang":""}" style="grid-column:${i+2};grid-row:${t.std+1}/span ${t.len}">
+      x+=`<div class="block ${fachKlasse(g.fach)}${t.key===naechste?" naechste":""}${t.aus?" aus":""}${t.len>1?" lang":""}" style="grid-column:${i+2};${platz(t.std,t.len)}">
       <button class="auf" data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"><b>${esc(gName(t.g))}</b>${l.map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}<span>${t.aus?"Ausfall":t.r?(t.n1===t.n2?t.n1:t.n1+"–"+t.n2)+"/"+reihe(t.r).std+" · "+esc(reihe(t.r).titel):"ohne Reihe"}</span></button>
       <div class="fuss">${kn("stunde",e?(e===1?"1 Eintrag":e+" Einträge"):"Einträge",{key:t.key,m:"liste"})}</div></div>`;
     }
   }
   return bau(`<h1>KW ${kw(ui.w)}</h1><span class="leise">${kurzDatum(ui.w)}–${kurzDatum(plus(ui.w,4))}${plus(ui.w,4).slice(0,4)}</span><span class="lueck"></span>
-  <select data-c="springe" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${[[S.eck.b1,"Beratungstag"],[S.eck.ne,"Ende der Noteneingabe"],[S.eck.zk,"Zeugniskonferenz"],[S.eck.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[S.eck.b2,"Beratungstag"],[S.eck.ne2,"Ende der Noteneingabe"],[S.eck.zk2,"Zeugniskonferenz"],[S.jahr.bis,"Letzter Schultag"]].filter(x=>x[0]).map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button>${kn("woche","Aktuelle Woche",{n:0})}<button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`<div class="woche" style="--n:${n}">${x}</div>`);
+  <select data-c="springe" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${[[S.eck.b1,"Beratungstag"],[S.eck.ne,"Ende der Noteneingabe"],[S.eck.zk,"Zeugniskonferenz"],[S.eck.hz,"Halbjahreszeugnisse"],[halbjahrStart(),"2. Halbjahr beginnt"],[S.eck.b2,"Beratungstag"],[S.eck.ne2,"Ende der Noteneingabe"],[S.eck.zk2,"Zeugniskonferenz"],[S.jahr.bis,"Letzter Schultag"]].filter(x=>x[0]).map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button>${kn("woche","Aktuelle Woche",{n:0})}<button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`<div class="woche${n>6?" eng":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}</div>`);
 }
 
 /* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
