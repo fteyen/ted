@@ -322,3 +322,9 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .ral{margin-bottom:8px}.ral>button{flex:1;min-width:200px;justify-content:flex-start;text-align:left;font-weight:600}.plh{margin:0 0 10px;color:var(--tx2)}
 /* viele Werkzeuge: die Knöpfe geben etwas Höhe ab, statt aus dem Bild zu laufen */
 @media(min-width:901px){.rechts>button{flex:0 1 auto;min-height:30px}}
+/* Notizen einer Stunde oder Reihe direkt ändern */
+.nzl{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:8px;margin-top:4px}.nzl>span{color:var(--tx2)}
+[data-c=nzStd]{field-sizing:content;resize:none;width:100%;min-height:44px;padding:10px;overflow:hidden}
+.nzs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.nzs button{height:auto;min-height:36px;padding:6px 10px;white-space:normal;text-align:left}.nzl+.nzs{margin-left:112px}
+.nzt{margin-top:12px;table-layout:fixed;width:100%}.nzt th:first-child{width:104px}.nzt td{vertical-align:top}.nzt tr.jetzt{background:var(--frei)}
+.nsm{margin-left:8px}.block .auf .thp{font-weight:600}

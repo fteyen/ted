@@ -110,7 +110,7 @@ const A={
   stufe:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.w));zeichne()},
   wert:d=>{const t=terminAus(ui.key),w=+d.w,e=eintrag(t,d.sid,d.art);aendern(()=>setze(t,d.sid,d.art,e&&e.w===w?null:w));zeichne()},
   art:d=>{const t=terminAus(ui.key);aendern(()=>stempeln(t,d.sid,d.art));zeichne()},
-  hist:()=>{ui.pop=null;ui.hs="";ui.hist=1;zeichne()}, histZu:()=>{ui.hist=null;zeichne()}, histReihe:()=>{ui.hr=ui.hr?0:1;zeichne();histFiltern()},
+  hist:()=>{ui.pop=null;ui.hs="";ui.hist=1;zeichne()}, histZu:()=>{ui.hist=null;zeichne()}, histReihe:()=>{ui.hr=ui.hr?0:1;zeichne();histFiltern();if(ui.hr)$(".stk.jetzt")?.scrollIntoView({block:"center"})},
   popZu:()=>{ui.pop=null;zeichne()},
   zufall:()=>{const t=terminAus(ui.key),r=t.r&&reihe(t.r),sp=r&&spanne(r),sam=sammeln(t.g,sp?sp.von:t.d,t.d),da=sch(t.g).filter(s=>!eintrag(t,s.id,"ab")&&s.id!==ui.pop);
     /* bevorzugt Schüler mit den wenigsten Einträgen im Thema */
@@ -181,7 +181,7 @@ const A={
   wiederAb:()=>{ui.box=null;zeichne()},
   wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});t.stand=vereint(T.stand||{},t.stand);T=t;S=T.jahre[T.aktiv];await schnellWeg();auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
   pwNeu:async()=>{const a=$("#pwn").value;if(a.length<8)return melde("Das Passwort braucht mindestens 8 Zeichen.",1);if(a!==$("#pwn2").value)return melde("Die Passwörter sind verschieden.",1);while(tresor.laeuft)await new Promise(r=>setTimeout(r,30));const hat=schnell.finger||schnell.code;await neuesPasswort(a);await schnellWeg();await speichern();if(!tresor.offen){melde("Passwort geändert. "+(hat?"Schalte das schnelle Entsperren neu ein und speichere":"Speichere")+" am besten gleich eine neue Sicherung.",1);zeichne()}},
-  schnellAuf:async d=>{if(d.w==="finger"&&!await fingerGeht())return melde(location.protocol==="file:"?"Der Fingerabdruck geht nur in der Ted-App aus dem Internet.":"Auf diesem Gerät ist kein Fingerabdruck und keine Bildschirmsperre eingerichtet.",1);ui.schnell=d.w;zeichne();$("#spw")?.focus()},
+  schnellAuf:async d=>{if(d.w==="finger"&&!await fingerGeht())return melde(location.protocol==="file:"?"Die Gerätesperre geht nur in der Ted-App aus dem Internet.":"Auf diesem Gerät ist keine Bildschirmsperre eingerichtet.",1);ui.schnell=d.w;zeichne();$("#spw")?.focus()},
   abglOrdner, abglAus, abglPw:abglPasswort, abglWahl:d=>abglWaehle(d.w),
   abglJetzt:async()=>{await autoErlauben(abgl.ordner);if(abglLauf)await abglLauf;await abgleichen(2);if(!abglFehler&&!abglFrage)melde("Abgeglichen.",1)},
   abglSpaeter:()=>{abglSpaeter=JSON.stringify(abglFrage?.box.abgleich.stand);abglFrage=null;zeichne()},
@@ -200,7 +200,7 @@ const A={
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
   stand:d=>{const t=STAENDIG.find(x=>x[0]===d.k)[1],da=n=>n.a==="f"&&n.s===d.sid&&n.k===d.k&&n.x===t,war=S.notiz.some(da);aendern(()=>{if(war)S.notiz=S.notiz.filter(n=>!da(n));else S.notiz.push({i:S.nr++,a:"f",s:d.sid,g:"",r:"",d:heute(),k:d.k,x:t})},schueler(d.sid).vor+": "+t+(war?" entfernt.":" eingetragen."));zeichne()},
   nzZu:()=>{ui.nz=null;zeichne()},
-  histNeu:()=>{ui.nz={a:"neu",r:ui.key,g:ui.key.split("|")[0]};notizAuf()},
+  histNeu:d=>{const k=d.key||ui.key;ui.nz={a:"neu",r:k,g:k.split("|")[0]};notizAuf();if(d.key&&$("#nzf"))$("#nzf").focus()},
   /* Vorhandenes bleibt stehen, die neue Notiz kommt dahinter */
   histOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),s=$("#nzf").value;ui.nz=null;
     if(x) aendern(()=>{if(s){const n=notizAn("t",q.r,s);if(n)n.x+=" · "+x;else S.notiz.push({i:S.nr++,a:"t",s,g:q.g,r:q.r,d:heute(),x})}else{const i=S.std[q.r]??={};i.notiz=[i.notiz,x.replace(/\s*\n\s*/g," · ")].filter(Boolean).join(" · ")}},"Notiz gespeichert.");
@@ -239,7 +239,7 @@ const A={
   /* die Klasse schreibt während einer anderen Stunde bei mir: diese fällt aus */
   lstAus:d=>{aendern(()=>{(S.std[d.key]??={}).aus=true},gName(d.key.split("|")[0])+" fällt dort aus. Die Reihe verschiebt sich nach hinten.");zeichne()},
   /* zentrale Arbeit: gleicher Termin für die Parallelklassen */
-  lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,...(l.rg!==undefined?{rg:""}:{}),noten:{},uok:{},bok:{},hok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
+  lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,ns:undefined,...(l.rg!==undefined?{rg:""}:{}),noten:{},uok:{},bok:{},hok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
   neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id));for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
@@ -248,6 +248,8 @@ const A={
   grPlan:()=>{const l=aktLst(),T=termine(l.g),t=T.filter(t=>t.d<=l.d).at(-1)||T[0];if(!t)return melde("Für diese Gruppe gibt es noch keinen Stundenplan.",1);
     const G=grTischeVon(t);aendern(()=>grAusTischen(l,G),G.length+" Tischgruppen vom "+kurzDatum(t.d)+" übernommen.");zeichne()},
   lstRueck:()=>{const l=aktLst();aendern(()=>{l.rg=heute()},"Zurückgegeben. Abgabe bis "+langDatum(plus(heute(),S.wert.frist-1)).slice(0,9));zeichne()},
+  nachAn:()=>{const l=aktLst(),N=sch(l.g).filter(s=>!l.noten[s.id]&&!l.ns?.s[s.id]);aendern(()=>{l.ns??={s:{}};for(const s of N)l.ns.s[s.id]=1},N.length+" als Nachschreiber markiert.");zeichne()},
+  nachWeg:d=>{const l=aktLst();aendern(()=>{delete l.ns.s[d.sid];if(!Object.keys(l.ns.s).length)delete l.ns},schueler(d.sid).vor+" schreibt nicht nach.");zeichne()},
   lstSchalter:d=>{const l=aktLst();aendern(()=>{l[d.f]=!l[d.f]});zeichne()},
   haken:(d,el)=>{const l=aktLst(),w=l[d.f]?.[d.sid];aendern(()=>{l[d.f]??={};if(w===2)delete l[d.f][d.sid];else l[d.f][d.sid]=w?2:1});el.outerHTML=hakenKnopf(l,d.f,schueler(d.sid));auffrischen()},
   alleHaken:d=>{const l=aktLst();aendern(()=>{l[d.f]??={};for(const s of offen(l,d.f))l[d.f][s.id]=1},d.f==="hok"?"Alle Hefter abgehakt.":"Alle mit Note abgehakt.");zeichne()},
@@ -315,6 +317,8 @@ const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.s
 const nachName=(a,b)=>(a.nach+a.vor).localeCompare(b.nach+b.vor,"de");
 
 const C={
+  nachFeld:el=>{const l=aktLst(),f=el.dataset.f;aendern(()=>{if(!el.value){delete l.ns[f];if(f==="d")delete l.ns.std}else l.ns[f]=f==="std"?+el.value:el.value})},
+  nzStd:el=>{const k=el.dataset.key,f=el.dataset.f,x=el.value.trim().replace(/\s*\n\s*/g," · ");aendern(()=>{const i=S.std[k]??={};if(x===(f==="th"&&stdLst(terminAus(k))?.th||""))delete i[f];else i[f]=x},"Gespeichert.");el.value=x;return 1},
   stundenHa:el=>{aendern(()=>{const i=S.std[ui.key]??={},x=el.value.trim();if(x)i.ha=x;else delete i.ha});return 1},
   planTh:el=>{ui.entwurf.thema=el.value;return 1},
   stundenThema:el=>{aendern(()=>{const i=S.std[ui.key]??={},x=el.value.trim();if(x===(stdLst(terminAus(ui.key))?.th||""))delete i.th;else i.th=x});return 1},

@@ -3,7 +3,7 @@
 Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als installierte App auf jedem Betriebssystem, auch ohne Internet.
 
 - Alle Daten bleiben verschlüsselt auf dem eigenen Gerät, es gibt keinen Server.
-- Auf Wunsch öffnet Ted auch mit Fingerabdruck (Passkey) oder Zahlencode, nur auf dem jeweiligen Gerät.
+- Auf Wunsch öffnet Ted auch mit der Gerätesperre (Fingerabdruck, Gesicht, PIN; als Passkey) oder Zahlencode, nur auf dem jeweiligen Gerät.
 - Mehrere Geräte: Abgleich über einen Ordner, den z. B. iCloud Drive, Resilio Sync oder FreeFileSync überträgt. Jedes Gerät schreibt nur seine eigene verschlüsselte Datei.
 - Neben Klassen gibt es Kurse mit Schülern aus mehreren Klassen, von Hand angelegt oder aus Excel eingelesen.
 - Sicherungen (`.ted`) sind mit dem Passwort geschützt. Excel-Dateien sind nicht verschlüsselt.

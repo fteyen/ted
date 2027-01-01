@@ -373,6 +373,9 @@ function anwesend(es,std){
   return Math.max(.5,1-weg/std);
 }
 function note(art,id,sid,teil){return S.noten[[art,id,sid,teil].join("|")]||""}
+/* Nachschreiber: l.ns={s:{Schüler:1},d,std}, auf Knopfdruck gesetzt; wer eine Note bekommt, gehört nicht mehr dazu */
+const mitNach=l=>l.art==="Arbeit"||l.art==="Test";
+const nachschreiber=l=>mitNach(l)&&l.ns?sch(l.g).filter(s=>l.ns.s[s.id]&&!l.noten[s.id]):[];
 /* l.uok, l.bok und l.hok (Hefter) je Schüler: 1 = abgegeben, 2 = nachgereicht (nach der Frist) */
 /* l.rg = Tag der Rückgabe, ab dann läuft die Frist; "" = noch nicht zurückgegeben. Ältere Arbeiten ohne das Feld zählen ab dem Tag der Arbeit.
    Ergebnis: erster Tag, an dem es zu spät ist. Ein Hefter ist am eingetragenen Tag fällig. */

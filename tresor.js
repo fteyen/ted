@@ -62,7 +62,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&abgelaufe
    Der Schlüssel der Daten liegt zusätzlich verschlossen bereit: einmal mit dem Zahlencode, einmal mit dem Passkey
    (Fingerabdruck, WebAuthn mit PRF). Gilt nur für dieses Gerät, steht deshalb weder in T noch in einer Sicherung.
    Das Passwort selbst wird nie gespeichert. Nach einer Passwortänderung passt salt nicht mehr und alles wird verworfen. */
-const VERSUCHE=5, CODE_IT=1000000, WEG_N={code:"Zahlencode",finger:"Fingerabdruck"};
+const VERSUCHE=5, CODE_IT=1000000, WEG_N={code:"Zahlencode",finger:"Gerätesperre"};
 let schnell={}, abbruch=null;
 const zufall=n=>crypto.getRandomValues(new Uint8Array(n));
 const schnellSichern=()=>ablage("schreib",schnell,"schnell");
@@ -172,8 +172,8 @@ const torBild=karte=>`<div class="tor${tresor.box?schnell.finger||schnell.code?"
 function schloss(fehler,hinweis){
   const h=s=>`<p class="hinw ${fehler?"rot":"leise"}" role="status">${esc(fehler||hinweis||s)}</p>`, pw=`<button data-t="pw">Passwort</button>`;
   $("#inhalt").innerHTML=torBild(`<div class="karte tuer schloss"><h1>Ted</h1>`+(tuer==="finger"
-    ?h("Gesperrt")+`<button class="haupt finger" data-t="finger">${FINGER}Mit Fingerabdruck öffnen</button><div class="unten">${schnell.code?`<button data-t="code">Zahlencode</button>`:""}${pw}</div>`
-    :`<div class="punkte" role="img" aria-label="${code.length} von 6 Ziffern">${[0,1,2,3,4,5].map(i=>`<i${i<code.length?' class="an"':""}></i>`).join("")}</div>${h("Zahlencode eingeben")}<div class="tasten">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-z="${n}">${n}</button>`).join("")}<button class="klein" data-z="weg">Löschen</button><button data-z="0">0</button>${schnell.finger?`<button data-t="finger" aria-label="Fingerabdruck">${FINGER}</button>`:"<span></span>"}</div><div class="unten">${pw}</div>`)+"</div>");
+    ?h("Gesperrt")+`<button class="haupt finger" data-t="finger">${FINGER}Mit Gerätesperre öffnen</button><div class="unten">${schnell.code?`<button data-t="code">Zahlencode</button>`:""}${pw}</div>`
+    :`<div class="punkte" role="img" aria-label="${code.length} von 6 Ziffern">${[0,1,2,3,4,5].map(i=>`<i${i<code.length?' class="an"':""}></i>`).join("")}</div>${h("Zahlencode eingeben")}<div class="tasten">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-z="${n}">${n}</button>`).join("")}<button class="klein" data-z="weg">Löschen</button><button data-z="0">0</button>${schnell.finger?`<button data-t="finger" aria-label="Gerätesperre">${FINGER}</button>`:"<span></span>"}</div><div class="unten">${pw}</div>`)+"</div>");
 }
 async function oeffnen(key){
   T=pruefeTresor(await mitSchluessel(tresor.box,key));
