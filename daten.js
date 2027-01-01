@@ -56,7 +56,7 @@ const DEMO_REIHEN = {
 function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function leererStand(){
-  return abschnitte({version:8, thema:"hell", farbe:"", drehen:false,
+  return abschnitte({version:8, thema:"hell", drehen:false,
     jahr:{von:"2026-09-02",bis:"2027-07-16"},
     zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
@@ -116,14 +116,14 @@ function erneuern(s){
   if(s.version===6){const j=s.jahr.von.startsWith("2026"),e=s.eck;if(j){e.ne2||="2027-07-05";e.zk2||="2027-07-09"}s.eck={ne10:j?"2027-06-25":"",zk10:"",zg10:j?"2027-07-02":"",...e};s.version=7}
   if(s.version===7){if(s.jahr.von.startsWith("2026"))s.eck.zk10||="2027-06-29";s.version=8}
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
-  s.farbe??=""; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[];
+  delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[];
   return s;
 }
 /* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
 function naechstesJahr(alt,mitKlassen){
   const d=jahrDaten(+alt.jahr.von.slice(0,4)+1); if(!d) return null;
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
-  for(const f of ["thema","farbe","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
+  for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
   if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1);
     /* eigene ständige Notizen gehen mit, Klassensprecher werden neu gewählt */
@@ -199,5 +199,5 @@ function beispielStand(){
   for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
 }
 /* Buildnummer Jahr.Name: Vornamen berühmter Forscherinnen und Forscher von A bis Z, jedes Jahr neu. Hochzählen nur mit hoch.mjs. */
-const BAU="27.ada";
+const BAU="27.blaise";
 const FORSCHER={ada:"Ada Lovelace, Mathematik",blaise:"Blaise Pascal, Mathematik",carl:"Carl Friedrich Gauß, Mathematik",dorothy:"Dorothy Hodgkin, Chemie",emmy:"Emmy Noether, Mathematik",felix:"Felix Klein, Mathematik",grace:"Grace Hopper, Informatik",hypatia:"Hypatia von Alexandria, Mathematik",isaac:"Isaac Newton, Physik",johannes:"Johannes Kepler, Astronomie",konrad:"Konrad Zuse, Informatik",lise:"Lise Meitner, Physik",marie:"Marie Curie, Physik und Chemie",nikolaus:"Nikolaus Kopernikus, Astronomie",otto:"Otto Lilienthal, Luftfahrt",pierre:"Pierre de Fermat, Mathematik",quirino:"Quirino Majorana, Physik",rosalind:"Rosalind Franklin, Chemie",sofja:"Sofja Kowalewskaja, Mathematik",tycho:"Tycho Brahe, Astronomie",ursula:"Ursula Franklin, Physik",vera:"Vera Rubin, Astronomie",wilhelm:"Wilhelm Conrad Röntgen, Physik",xavier:"Xavier Le Pichon, Geologie",yvonne:"Yvonne Choquet-Bruhat, Mathematik",zacharias:"Zacharias Janssen, Optik"};

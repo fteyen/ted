@@ -487,11 +487,11 @@ function vEinst(){
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }
   if(ui.kap==="bild"){
-    const F=[["","Standard"],["blau","Tiefes Blau"],["sand","Warmer Sand"],["flieder","Helles Flieder"],["gruen","Zartes Grün"]];
-    const reihe=t=>`<div class="kacheln">${F.map(([f,n])=>{const an=S.thema===t&&(S.farbe||"")===f;return `<button data-a="thema" data-t="${t}" data-f="${f}" aria-pressed="${an}" class="wahlk"><span class="kach" data-farbe="${f}" data-thema="${t}" aria-hidden="true"><i class="s"></i><i class="k"><i></i></i><span class="f"><span>Tim<em>2+</em></span><span>Lea<em>3−</em></span><span>Can<em>1−</em></span><span>Pia<em>4</em></span></span></span>${an?"✓ ":""}${n}</button>`}).join("")}</div>`;
+    const kachel=([t,n])=>`<button data-a="thema" data-t="${t}" aria-pressed="${S.thema===t}" class="wahlk"><span class="kach" data-thema="${t}" aria-hidden="true"><i class="s"></i><i class="k">${["#0d52bf","#007367","#bc245d","#7239b3"].map(f=>`<i style="background:${f}"></i>`).join("")}</i><span class="f"><span>Tim<em>2+</em></span><span>Lea<em>3−</em></span><span>Can<em>1−</em></span><span>Pia<em>4</em></span></span></span>${S.thema===t?"✓ ":""}${n}</button>`;
     const [jahr,wer]=BAU.split(".");
     x+=`<div class="karte"><h2>Aussehen</h2><div class="zeile"><span class="lab">Vergrößerung</span><span class="seg vg">${[0,1,2,3].map(n=>kn("gross",n,{n},"",stufe===n)).join("")}</span><span class="leise">${stufe?stufe*10+" % größer":"Normale Größe"}, nur auf diesem Gerät</span></div>
-    <h3>Hell</h3>${reihe("hell")}<h3>Dunkel</h3>${reihe("dunkel")}</div>
+    <div class="zeile"><span class="lab">Animationen</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("bewegt",n,{w},"",bewegt===(w==="1"))).join("")}</span><span class="leise">Weiche Übergänge beim Wechsel der Reiter, nur auf diesem Gerät</span></div>
+    <div class="kacheln">${[["hell","Hell"],["dunkel","Dunkel"]].map(kachel).join("")}</div></div>
     <p class="leise">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p>`;
   }
   return bau(oben,x);

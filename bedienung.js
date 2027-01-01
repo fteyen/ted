@@ -26,15 +26,25 @@ addEventListener("popstate",ev=>{
   orte[ortNr].y=$(".feld")?.scrollTop||0; ortNr=n; const y=orte[n].y;
   ortSetz(orte[n]); ortGeht=true; try{zeichne(1)}finally{ortGeht=false} $(".feld").scrollTop=y;
 });
+/* Farbe des Reiters setzen; beim Wechsel gleitet die Markierung, und der neue Inhalt kommt aus derselben Richtung */
+let wechselZeit;
+function reiterWechsel(){
+  const d=document.documentElement, tab=einTab()?"ein":ui.v, alt=d.dataset.tab, m=$("#inhalt"), R=$$("#kopf nav button"), von=R.find(b=>b.dataset.v===alt), zu=R.find(b=>b.dataset.v===tab), neu=!!von&&!!zu&&von!==zu;
+  m.classList.toggle("neu",neu); if(alt!==tab) d.dataset.tab=tab; if(!neu) return;
+  m.style.setProperty("--weg",R.indexOf(zu)>R.indexOf(von)?"22px":"-22px"); if(!bewegt) return;
+  d.toggleAttribute("data-wechsel",true); clearTimeout(wechselZeit); wechselZeit=setTimeout(()=>d.removeAttribute("data-wechsel"),360);
+  const i=document.createElement("i"); i.className="mark"; zu.prepend(i); zu.classList.add("gleit");
+  i.animate([{transform:`translate(${von.offsetLeft-zu.offsetLeft}px,${von.offsetTop-zu.offsetTop}px)`},{transform:"none"}],{duration:320,easing:"cubic-bezier(.3,.7,.2,1)"}).onfinish=()=>{i.remove();zu.classList.remove("gleit")};
+}
 function zeichne(oben){
   const f=document.activeElement?.dataset?.k, y=$(".feld")?.scrollTop||0;
   const d=document.documentElement;
-  if(d.dataset.thema!==S.thema||d.dataset.farbe!==S.farbe){Object.assign(d.dataset,{thema:S.thema,farbe:S.farbe});$("meta[name=theme-color]").content=getComputedStyle(d).getPropertyValue("--schiene").trim()}
-  try{localStorage.setItem("ted-bild",JSON.stringify({t:S.thema,f:S.farbe}))}catch(e){}
+  if(d.dataset.thema!==S.thema){d.dataset.thema=S.thema;$("meta[name=theme-color]").content=getComputedStyle(d).getPropertyValue("--schiene").trim()}
+  try{localStorage.setItem("ted-bild",JSON.stringify({t:S.thema}))}catch(e){}
   if(S.gruppen.length&&!gruppe(ui.g)) ui.g=S.gruppen[0].id;
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
-  $("#kopf").innerHTML=kopf();
+  $("#kopf").innerHTML=kopf(); reiterWechsel();
   $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $("#leiste").innerHTML="";
   ortMerken(y);
@@ -239,9 +249,9 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   beispiel:()=>{const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","farbe","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
-  thema:d=>{S.thema=d.t;if("f" in d)S.farbe=d.f;speichern();zeichne()},
-  gross:d=>{vergroessern(+d.n);zeichne()}
+  leeren:()=>{auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  thema:d=>{S.thema=d.t;speichern();zeichne()},
+  gross:d=>{vergroessern(+d.n);zeichne()}, bewegt:d=>{bewegung(d.w==="1");zeichne()}
 };
 function notizAuf(){zeichne();const t=$("#nzx");t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 const nameAus=z=>{const t=z.includes(",")||z.includes(";")||z.includes("\t")?z.split(/[,;\t]/).map(x=>x.trim()):z.split(/\s+/).reverse();return {nach:t[0],vor:t.slice(1).join(" ")||"–"}};

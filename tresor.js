@@ -281,7 +281,7 @@ async function start(){
   anmeldung(); if(tuer==="finger") fingerStart();
 }
 /* Hell, Dunkel und Farbe gelten auch am Sperrbildschirm */
-try{const b=JSON.parse(localStorage.getItem("ted-bild"));if(b)Object.assign(document.documentElement.dataset,{thema:b.t,farbe:b.f})}catch(e){}
+try{const b=JSON.parse(localStorage.getItem("ted-bild"));if(b)document.documentElement.dataset.thema=b.t}catch(e){}
 if(location.protocol.startsWith("http")&&"serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 /* Vergrößerung 0 bis 3 (je 10 %), gilt nur auf diesem Gerät. Auch die Grenzen für schmale Bildschirme wachsen mit. */
 let stufe=0; const grenzen=new Map(), zoom=()=>1+stufe/10;
@@ -290,4 +290,8 @@ function vergroessern(n){
   const d=document.documentElement.style; d.zoom=stufe?zoom():""; d.setProperty("--z",zoom());
   try{for(const r of document.styleSheets[0].cssRules)if(r instanceof CSSMediaRule){if(!grenzen.has(r))grenzen.set(r,r.media.mediaText);const t=grenzen.get(r).replace(/([\d.]+)px/g,(_,p)=>p*zoom()+"px");if(t!==r.media.mediaText)r.media.mediaText=t}}catch(e){}
 }
+/* Animationen an oder aus, ebenfalls je Gerät; anfangs an */
+let bewegt=true;
+function bewegung(an){bewegt=an;try{localStorage.setItem("ted-bewegt",an?1:0)}catch(e){}document.documentElement.toggleAttribute("data-ruhe",!an)}
+try{bewegung(localStorage.getItem("ted-bewegt")!=="0")}catch(e){}
 try{vergroessern(+localStorage.getItem("ted-gross")||0)}catch(e){}
