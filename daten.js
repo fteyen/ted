@@ -38,6 +38,11 @@ const DEMO_NAMEN = {
 "10a":"Albrecht Tim|Arslan Zeynep|Baumann Lea|Berger Felix|Böhm Charlotte|Demir Can|Ebert Lukas|Franke Emma|Graf Anton|Haas Maya|Hoffmann Moritz|Huber Lara|Jung Oskar|Kühn Frieda|Lang Samuel|Lehmann Alina|Marek Filip|Neumann Greta|Özdemir Kerem|Peters Johanna|Roth David|Schulte Pia|Simon Levi|Thiele Rosa|Yıldız Aylin",
 "10c":"Ahmadi Sara|Arnold Max|Beck Theresa|Busch Henri|Conrad Zoe|Dogan Mert|Ernst Helena|Fuchs Jakob|Günther Ella|Heinrich Leo|Hübner Carla|Jäger Niklas|Kaiser Melina|Kowalski Adam|Krämer Lotta|Ludwig Vincent|Möller Annika|Nguyen Minh|Petrov Nina|Rahimi Amir|Sauer Jule|Schreiber Till|Stein Romy|Wagner Julian|Ziegler Marlene"};
 
+/* Geschlecht der ausgedachten Schüler in derselben Reihenfolge */
+const DEMO_GS={"9b":"wmmwmwmwmwmwmwmmwmwmwmwmw","10a":"mwwmwmmwmwmwmwmwmwmwmwmww","10c":"wmwmwmwmwmwmwmwmwmwmwmwmw"};
+/* s.gs beim Schüler: m, w, d oder leer. Kommt aus der Datei oder wird von Hand gesetzt, nie aus dem Vornamen geraten */
+const GS={m:["Junge","Jungen"],w:["Mädchen","Mädchen"],d:["divers","divers"]};
+
 const DEMO_REIHEN = {
 "9b-M":[["Reelle Zahlen",18],["Ähnlichkeit",20],["Kreis und Kreisteile",20],["Satz des Pythagoras",20],["Zylinder, Pyramide, Kegel",22],["Daten und Zufall",14]],
 "10a-M":[["Quadratische Gleichungen",20],["Parabeln und Brücken",20],["Potenzen und Wachstum",20],["Trigonometrie",22],["Prüfungsvorbereitung",20],["Daten und Zufall",12]],
@@ -128,7 +133,7 @@ function naechstesJahr(alt,mitKlassen){
 function beispielStand(){
   S=leererStand(); neuRechnen();
   const z=wuerfel(2027), HEUTE="2026-12-22";
-  for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1]}})});
+  for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1],gs:DEMO_GS[k][i]}})});
   for(const k of ["9b","10a","10c"]){
     S.gruppen.push({id:k+"-M",kl:k,fach:"Mathematik",raum:"B 204"});
     S.gruppen.push({id:k+"-P",kl:k,fach:"Politik",raum:"A 112"});

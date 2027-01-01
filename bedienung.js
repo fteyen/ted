@@ -184,6 +184,7 @@ const A={
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
   klOffen:d=>{ui.klOffen=ui.klOffen===d.id?null:d.id;ui.sName=ui.sAn=null;zeichne()},
+  sGs:d=>{aendern(()=>{const s=schueler(d.sid);if(s.gs===d.g)delete s.gs;else s.gs=d.g});zeichne()},
   sWahl:d=>{ui.sAn=ui.sAn===d.sid?null:d.sid;ui.sName=null;zeichne()},
   sName:d=>{ui.sName=d.sid;ui.sAn=null;zeichne();const i=$(".sl input");i.focus();i.select()},
   schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
