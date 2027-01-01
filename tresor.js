@@ -297,8 +297,8 @@ function vergroessern(n){
 let bewegt=true;
 function bewegung(an){bewegt=an;try{localStorage.setItem("ted-bewegt",an?1:0)}catch(e){}document.documentElement.toggleAttribute("data-ruhe",!an)}
 try{bewegung(localStorage.getItem("ted-bewegt")!=="0")}catch(e){}
-/* jede zweite Zeile der Listen in der Farbe der Seite, auch nur auf diesem Gerät */
-let streifen=true;
-function zeilenfarbe(an){streifen=an;try{localStorage.setItem("ted-zeilen",an?1:0)}catch(e){}document.documentElement.toggleAttribute("data-zeilen",an)}
-try{zeilenfarbe(localStorage.getItem("ted-zeilen")!=="0")}catch(e){zeilenfarbe(true)}
+/* jede zweite Zeile der Listen in der Farbe der Seite, auch nur auf diesem Gerät. Gemerkt wird nur, was von Hand eingeschaltet ist */
+let streifen=false;
+function zeilenfarbe(an){streifen=an;try{if(an)localStorage.setItem("ted-streifen",1);else localStorage.removeItem("ted-streifen");localStorage.removeItem("ted-zeilen")}catch(e){}document.documentElement.toggleAttribute("data-zeilen",an)}
+try{zeilenfarbe(localStorage.getItem("ted-streifen")==="1")}catch(e){}
 try{vergroessern(+localStorage.getItem("ted-gross")||0)}catch(e){}

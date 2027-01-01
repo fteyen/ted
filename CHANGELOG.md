@@ -7,7 +7,8 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Parallelklassen verknüpfen: Jede Änderung an einer Reihe gilt dann in allen verknüpften Klassen. Noten bleiben getrennt.
 - Einrichten, Klassen: Testklasse 9a Mathe mit ausgedachten Schülern und Einträgen anlegen.
 - Alle Stunden: „+ Neue Notiz“ für die ganze Klasse oder einen Schüler.
-- Listen: jede zweite Zeile in der Farbe der Seite, abschaltbar unter Einrichten, Aussehen.
+- Listen: Die gewählte Zeile wird markiert. Jede zweite Zeile färben lässt sich unter Einrichten, Aussehen einschalten.
+- Name im Fenster am Platz und in „Alle Einträge“ führt zur Schülerseite.
 - Schülerseite: Geburtstag ansehen und ändern.
 
 ## 27.carl

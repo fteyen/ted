@@ -300,3 +300,6 @@ body.info{padding:0;height:auto;min-height:100dvh;overflow:auto}.info header{bac
 [data-zeilen] table:not(.raster) tbody tr:nth-child(even of :not(.weg,[hidden])){--zf:color-mix(in srgb,var(--c5) 13%,var(--fl));background:var(--zf)}[data-zeilen] table:not(.raster) tbody tr:nth-child(even of :not(.weg,[hidden])) td.name{background:var(--zf)}[data-zeilen] table:not(.raster) tbody tr:nth-child(even of :not(.weg,[hidden])) :is(.en,.endnote){background:color-mix(in srgb,var(--c5) 9%,var(--zf))}
 [data-zeilen] table:not(.raster) tbody tr:hover:hover:hover,[data-zeilen] table:not(.raster) tbody tr:hover:hover:hover td.name{background:var(--hov)}
 .karte:has(.kacheln) .lab{min-width:106px}
+/* gewählte Zeile, mit Strich links auch ohne Farbsehen zu erkennen */
+tr.gewaehlt,tr.gewaehlt>td.name,tr.gewaehlt>:is(.en,.endnote){background:color-mix(in srgb,var(--c5) 24%,var(--fl))!important}tr.gewaehlt>td:first-child{box-shadow:inset 3px 0 0 var(--blau)}
+.zurS.zurS{display:inline;width:auto;height:auto;min-width:0;min-height:0;padding:4px 0;margin:-4px 0;background:transparent;box-shadow:none;color:var(--balkenT)!important;font:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}@media(hover:hover){.zurS.zurS:hover{background:transparent;box-shadow:none;color:var(--balkenT);text-decoration-thickness:4px}}

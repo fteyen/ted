@@ -50,7 +50,7 @@ function zeichne(oben){
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
   if(ui.pop) platziere();
-  obenKnopf(); blattMalen();
+  obenKnopf(); zeileZeigen(); blattMalen();
   const pf=$(".arten2"); if(pf&&pf.getBoundingClientRect().right>$(".feld").getBoundingClientRect().right-12) pf.classList.add("links");
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
@@ -478,6 +478,21 @@ function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();
+
+/* Gewählte Zeile: Antippen oder Hineinspringen markiert sie, bis eine andere gewählt wird. Nochmal auf eine freie Stelle hebt es auf.
+   Der Schlüssel hängt am Namen und nicht an der Stelle, damit er nach dem Filtern stimmt. Nur im Speicher, nichts davon wird abgelegt. */
+const wahlZ={ort:"",k:""}, listenZeilen=()=>$$(".feld table:not(.raster) tbody tr").filter(r=>!r.closest(".seite,.fenster"));
+function zeilenNamen(){
+  const da={}, T=$$(".feld table"); return listenZeilen().map(r=>{const z=r.cells[0]?.cloneNode(true);z?.querySelectorAll(".ks,.leise,.mk,small").forEach(x=>x.remove());
+    const k=T.indexOf(r.closest("table"))+"|"+(z?.textContent.trim()||"");da[k]=(da[k]||0)+1;return {r,k:k+"|"+da[k]}});
+}
+function zeileZeigen(){const an=wahlZ.k&&wahlZ.ort===ortSig();for(const x of zeilenNamen())x.r.classList.toggle("gewaehlt",!!an&&x.k===wahlZ.k)}
+function zeileWaehlen(el,frei){
+  const r=el.closest?.(".feld table:not(.raster) tbody tr"), x=r&&zeilenNamen().find(x=>x.r===r); if(!x) return;
+  const weg=frei&&r.classList.contains("gewaehlt"); Object.assign(wahlZ,{ort:ortSig(),k:weg?"":x.k}); zeileZeigen();
+}
+document.addEventListener("click",ev=>{if(S)zeileWaehlen(ev.target,!ev.target.closest?.("button,input,select,textarea,label,a"))},true);
+document.addEventListener("focusin",ev=>{if(S&&ev.target.matches?.("input,select"))zeileWaehlen(ev.target)});
 
 /* „Nach oben“ unter der Liste, nur wenn sie länger als der Bildschirm ist */
 function obenKnopf(){
