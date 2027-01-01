@@ -234,3 +234,5 @@ main{height:calc(100% - var(--unten));grid-template:auto minmax(0,1fr) auto/minm
 .oben :is(button,input,select):not([aria-pressed=true],.haupt,:hover){background-color:transparent}@media(max-width:900px){.oben :is(.heim,.rueck):not(:hover){background-color:var(--fl)}}
 /* beim Wechsel des Reiters schiebt sich der Inhalt in dessen Richtung */
 main{overflow:clip}@keyframes herein{from{opacity:0;transform:translateY(var(--weg))}}.neu>:is(.feld,.zl,.rechts){animation:herein .3s cubic-bezier(.2,.7,.2,1)}
+/* Kurs: Schüler aus den eigenen Klassen dazunehmen */
+.kwahl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.kwahl .zeile{flex:1 0 100%;margin:0}.sl .leise{margin-left:auto;padding:0 8px}

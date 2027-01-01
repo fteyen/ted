@@ -5,6 +5,7 @@ Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als inst
 - Alle Daten bleiben verschlüsselt auf dem eigenen Gerät, es gibt keinen Server.
 - Auf Wunsch öffnet Ted auch mit Fingerabdruck (Passkey) oder Zahlencode, nur auf dem jeweiligen Gerät.
 - Mehrere Geräte: Abgleich über einen Ordner, den z. B. iCloud Drive, Resilio Sync oder FreeFileSync überträgt. Jedes Gerät schreibt nur seine eigene verschlüsselte Datei.
+- Neben Klassen gibt es Kurse mit Schülern aus mehreren Klassen, von Hand angelegt oder aus Excel eingelesen.
 - Sicherungen (`.ted`) sind mit dem Passwort geschützt. Excel-Dateien sind nicht verschlüsselt.
 - Auf Wunsch speichert Ted täglich beim Öffnen eine Sicherung in einen gewählten Ordner (Chrome oder Edge) oder in Downloads.
 - Alle Namen und Noten in den Beispieldaten sind ausgedacht.

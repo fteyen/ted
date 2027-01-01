@@ -158,7 +158,7 @@ const A={
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
   kl:d=>{ui.kl=d.k;ui.kind=null;zeichne(1)},
-  kind:d=>{if(!d.sid)return;geheZu("kind");ui.kind=d.sid;ui.kl=S.klassen.find(k=>k.schueler.some(s=>s.id===d.sid)).id;ui.nf="";zeichne(1)},
+  kind:d=>{if(!d.sid)return;const q=ui.v==="kind"&&!ui.tipp&&klasse(ui.kl);geheZu("kind");ui.kind=d.sid;ui.kl=(q&&leute(q).some(s=>s.id===d.sid)?q:heimat(d.sid)).id;ui.nf="";zeichne(1)},
   notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||""};notizAuf()},
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
   stand:d=>{const t=STAENDIG.find(x=>x[0]===d.k)[1],da=n=>n.a==="f"&&n.s===d.sid&&n.k===d.k&&n.x===t,war=S.notiz.some(da);aendern(()=>{if(war)S.notiz=S.notiz.filter(n=>!da(n));else S.notiz.push({i:S.nr++,a:"f",s:d.sid,g:"",r:"",d:heute(),k:d.k,x:t})},schueler(d.sid).vor+": "+t+(war?" entfernt.":" eingetragen."));zeichne()},
@@ -223,7 +223,9 @@ const A={
   wpWeg:()=>{const w=wocheUi();if(w.erster)return;aendern(()=>{S.spaeter=S.spaeter.filter(x=>x!==w)},"Stundenplan gelöscht. Es gilt wieder der vorige.");ui.wp=null;zeichne()},
   wpLeer:()=>{const w=wocheUi();aendern(()=>{w.plan.length=0;w.sonst.length=0},"Alle Stunden geleert.");zeichne()},
   markeNeu:()=>{const n=$("#eig").value.trim();if(!n)return melde("Trage zuerst einen Namen ein.",1);ui.pinsel="#"+(marken2().find(m=>m.toLowerCase()===n.toLowerCase())||n);zeichne();melde("Tippe jetzt im Plan auf die Stunden für „"+ui.pinsel.slice(1)+"“.",1)},
-  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),ids=new Set(k.schueler.map(s=>s.id));S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);S.notiz=S.notiz.filter(n=>!ids.has(n.s)&&!G.includes(n.g));for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1]))delete S.noten[n]},"Klasse "+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
+  klasseWeg:d=>{const k=klasse(d.id);aendern(()=>{const G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id),weg=x=>!G.includes(x.g),R=S.reihen.filter(r=>!weg(r)).map(r=>r.id),bleibt=s=>S.klassen.find(q=>q!==k&&q.mit?.includes(s.id));
+    /* wer noch in einem Kurs ist, zieht dorthin um */
+    const ids=new Set(k.schueler.filter(s=>!bleibt(s)).map(s=>s.id));for(const s of k.schueler){const q=bleibt(s);if(q){q.mit=q.mit.filter(x=>x!==s.id);q.schueler.push(s);if(!k.kurs)s.kl=k.name}}S.klassen=S.klassen.filter(x=>x!==k);S.gruppen=S.gruppen.filter(g=>g.kl!==k.id);for(const f of ["plan","reihen","e","lst"])S[f]=S[f].filter(weg);S.plaene=S.plaene.filter(p=>p.kl!==k.id);S.notiz=S.notiz.filter(n=>!ids.has(n.s)&&!G.includes(n.g));for(const w of S.spaeter)w.plan=w.plan.filter(weg);for(const s in S.std)if(G.includes(s.split("|")[0]))delete S.std[s];for(const m in S.mahn)if(G.includes(m.split("|")[0]))delete S.mahn[m];for(const f in S.fest)if(G.includes(f.split("@")[1]))delete S.fest[f];for(const n in S.noten)if(ids.has(n.split("|")[2])||R.includes(n.split("|")[1])||G.includes(n.split("|")[1].split("@")[1]))delete S.noten[n]},(k.kurs?"Kurs ":"Klasse ")+k.name+" gelöscht.");ui.pinsel=null;zeichne()},
   ffAuf:d=>{ui.ff=ui.ff===d.fach?null:d.fach;zeichne()},
   ffSetz:d=>{aendern(()=>{(S.fachFarbe??={})[d.fach]=d.f});zeichne()},
   nfFarbe:d=>{ui.nf={n:$("#nf-name").value,s:$("#nf-s").value,f:d.f};zeichne()},
@@ -235,12 +237,23 @@ const A={
     if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
+  einArt:d=>{ui.ein.art=d.w;einVorwahl();zeichne()},
+  kursNeu:()=>{const n=$("#nu-name").value.trim(),f=$("#nu-fach").value||kursFach(n);
+    if(!n) return melde("Trage zuerst den Namen des Kurses ein, z. B. 09TC.",1); if(!f) return melde("Wähle zuerst das Fach aus.",1);
+    if(S.klassen.some(k=>k.name.toLowerCase()===n.toLowerCase())) return melde(n+" gibt es schon.",1);
+    const Z=$("#nu-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
+    aendern(()=>{const k=kursAnlegen(n,f);for(const z of Z)kursDazu(k,kursZeile(z));S.klassen.sort(klFolge);ui.klOffen=k.id},"Kurs "+n+" in "+fachKurz(f)+" angelegt."+(Z.length?"":" Wähle jetzt die Schüler aus."));zeichne();$("#kl-"+ui.klOffen)?.scrollIntoView({block:"start"})},
+  kursMit:d=>{const s=schueler(d.sid),k=klasse(d.kl);aendern(()=>kursDazu(k,{alt:s}),s.vor+" "+s.nach+" ist jetzt im Kurs "+k.name+".");zeichne()},
+  kursAlle:d=>{const k=klasse(d.kl),q=klasse(d.aus);aendern(()=>{for(const s of q.schueler)kursDazu(k,{alt:s})},"Alle aus "+q.name+" sind jetzt im Kurs "+k.name+".");zeichne()},
   klOffen:d=>{ui.klOffen=ui.klOffen===d.id?null:d.id;ui.sName=ui.sAn=null;zeichne()},
   sGs:d=>{aendern(()=>{const s=schueler(d.sid);if(s.gs===d.g)delete s.gs;else s.gs=d.g});zeichne()},
   sWahl:d=>{ui.sAn=ui.sAn===d.sid?null:d.sid;ui.sName=null;zeichne()},
   sName:d=>{ui.sName=d.sid;ui.sAn=null;zeichne();const i=$(".sl input");i.focus();i.select()},
-  schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
-  schuelerWeg:d=>{const s=schueler(d.sid);aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);S.e=S.e.filter(e=>e.s!==s.id);S.fern=S.fern.filter(f=>f.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
+  schuelerNeu:d=>{const v=$("#ns-"+d.kl).value.trim();if(!v)return;if(klasse(d.kl).kurs){aendern(()=>kursDazu(klasse(d.kl),kursZeile(v)),v+" hinzugefügt.");return zeichne()}aendern(()=>{const k=klasse(d.kl);k.schueler.push({id:"s"+S.nr++,...nameAus(v)});k.schueler.sort(nachName)},v+" hinzugefügt.");zeichne()},
+  schuelerWeg:d=>{const s=schueler(d.sid);
+    /* aus dem Kurs nehmen: in der Klasse bleibt alles */
+    if(klasse(d.kl).kurs&&klasse(d.kl).mit?.includes(s.id)){aendern(()=>{const k=klasse(d.kl),G=S.gruppen.filter(g=>g.kl===k.id).map(g=>g.id);k.mit=k.mit.filter(x=>x!==s.id);S.e=S.e.filter(e=>e.s!==s.id||!G.includes(e.g));for(const g of G)delete S.mahn[g+"|"+s.id]},s.vor+" "+s.nach+" ist nicht mehr im Kurs.");ui.sAn=null;return zeichne()}
+    aendern(()=>{const k=klasse(d.kl);k.schueler=k.schueler.filter(x=>x!==s);for(const q of S.klassen)if(q.mit)q.mit=q.mit.filter(x=>x!==s.id);S.e=S.e.filter(e=>e.s!==s.id);S.fern=S.fern.filter(f=>f.s!==s.id);S.notiz=S.notiz.filter(n=>n.s!==s.id);for(const m in S.mahn)if(m.endsWith("|"+s.id))delete S.mahn[m];for(const f in S.fest)for(const x of S.fest[f])delete x.z[s.id]},s.vor+" "+s.nach+" gelöscht.");zeichne()},
   zrWeg:d=>{aendern(()=>{S.zeitraeume=S.zeitraeume.filter(z=>z.id!==d.id)},"Zeitraum gelöscht.");zeichne()},
   zrNeu:()=>{aendern(()=>S.zeitraeume.push({id:"x"+S.nr++,name:"Neuer Zeitraum",von:S.jahr.von,bis:S.jahr.bis}));zeichne()},
   freiWeg:d=>{aendern(()=>S.frei.splice(+d.i,1),"Freier Tag gelöscht.");zeichne()},
@@ -274,7 +287,7 @@ const C={
   lstFeld:el=>{const l=aktLst(),f=el.dataset.f;ui.lst=l.id;if(f==="d"&&!el.value)return;aendern(()=>{if(f==="gew"){if(el.value==="")delete l.gew;else l.gew=+el.value}else l[f]=el.value});if(f==="titel"){auffrischen();return 1}},
   fern:el=>{aendern(()=>{S.fern.find(f=>f.i==el.dataset.i).grund=el.value.trim()});return 1},
   einDatei:el=>{if(el.files[0])einDatei(el.files[0]);return 1},
-  einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();einVorwahl()},
+  einSp:el=>{ui.ein.sp[el.dataset.f]=+el.value;einVorwahl()}, einName:el=>{ui.ein.ohneKl=el.value.trim();if(ui.ein.art==="kurs")ui.ein.kursFach=kursFach(ui.ein.ohneKl)||ui.ein.kursFach;einVorwahl()}, einKursFach:el=>{ui.ein.kursFach=el.value},
   einKl:el=>{ui.ein.wahl[el.dataset.kl]=el.checked}, einFach:el=>{ui.ein.fach[el.dataset.f]=el.checked},
   sGeb:el=>{const v=el.value.trim(),d=einGeb(v);if(v&&!d){melde("Bitte als TT.MM.JJJJ eingeben, z. B. 24.05.2011.",1);return 1}aendern(()=>{const s=schueler(el.dataset.sid);if(d)s.geb=d;else delete s.geb})},
   sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;

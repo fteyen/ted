@@ -49,9 +49,14 @@ function aendern(fn,text){rueck.push({s:JSON.stringify(S),o:ortJetzt()});if(ruec
 
 const klasse=id=>S.klassen.find(k=>k.id===id), gruppe=id=>S.gruppen.find(g=>g.id===id), reihe=id=>S.reihen.find(r=>r.id===id);
 const schueler=sid=>{for(const k of S.klassen){const s=k.schueler.find(s=>s.id===sid);if(s)return s}};
-const sch=g=>{const x=gruppe(g);return x?klasse(x.kl).schueler:[]};
+/* Ein Kurs steht wie eine Klasse in S.klassen (kurs:true). Wer schon in einer Klasse von Ted ist, steht dort nur als Verweis in mit:[id],
+   damit Notizen, Geburtstag und Fehlzeiten einmalig bleiben. Alle anderen gehören dem Kurs und haben ihre Klasse als Text in s.kl. */
+const leute=(k,s=S)=>!k.kurs?k.schueler:[...k.schueler,...(k.mit||[]).map(id=>{for(const q of s.klassen){const x=q.schueler.find(x=>x.id===id);if(x)return x}}).filter(Boolean)].sort((a,b)=>(a.nach+a.vor).localeCompare(b.nach+b.vor,"de"));
+const heimat=sid=>S.klassen.find(k=>k.schueler.some(s=>s.id===sid)), herkunft=s=>{const k=heimat(s.id);return k?.kurs?s.kl||"":k?.name||""};
+const sch=g=>{const x=gruppe(g);return x?leute(klasse(x.kl)):[]};
 const fachKurz=f=>f==="Mathematik"?"Mathe":f;
-const gName=g=>{const x=gruppe(g);return klasse(x.kl).name+" "+fachKurz(x.fach)};
+/* ein Kurs hat meist nur ein Fach, dann genügt sein Name */
+const gName=g=>{const x=gruppe(g),k=klasse(x.kl);return k.kurs&&S.gruppen.filter(q=>q.kl===k.id).length===1?k.name:k.name+" "+fachKurz(x.fach)};
 /* Fachfarben: pastell, damit kräftige Farben ihre Bedeutung behalten. [Schlüssel, Name, Standardfach, Schriftlich in %] */
 const FACHFARBEN=[["rot","Rot","Deutsch",50],
   ["rose","Rosé","Praktische Philosophie",40],
@@ -153,7 +158,7 @@ function planFuer(t){
 function standardPlan(t){return S.plaene.filter(p=>p.kl===gruppe(t.g).kl&&p.ab&&p.ab<=abWert(t.d,t.std)).sort((a,b)=>a.ab<b.ab?-1:1).at(-1)}
 /* neue Schüler bekommen einen freien Platz, abgemeldete verschwinden */
 function vervollstaendige(p,kl){
-  const ids=klasse(kl).schueler.map(s=>s.id), q={...p,sitze:{}}, belegt=new Set();
+  const ids=leute(klasse(kl)).map(s=>s.id), q={...p,sitze:{}}, belegt=new Set();
   for(const s of ids) if(p.sitze[s]){q.sitze[s]=p.sitze[s];belegt.add(p.sitze[s].join())}
   for(const s of ids) if(!q.sitze[s]){let r=0,c=0;while(belegt.has(r+","+c)||(r<p.z&&c>=p.sp)){c++;if(c>=Math.max(p.sp,1)){c=0;r++}}q.sitze[s]=[r,c];belegt.add(r+","+c);q.z=Math.max(q.z,r+1);q.sp=Math.max(q.sp,c+1)}
   return q;
@@ -177,8 +182,8 @@ function fernSetzen(){
   if(!S.fern.length&&!S.e.some(e=>e.f)) return;
   neuRechnen();
   const key=e=>e.s+"|"+e.g+"|"+e.d+"|"+e.t, soll=new Map(), da=new Set(S.e.filter(e=>["m","s","ve","st","un"].includes(e.a)).map(key));
-  for(const f of S.fern){const kl=S.klassen.find(k=>k.schueler.some(s=>s.id===f.s));
-    for(const g of S.gruppen) if(g.kl===kl?.id) for(const t of termine(g.id)) if(!t.aus&&t.d>=f.von&&t.d<=f.bis&&!f.ohne.includes(t.key)&&!da.has(f.s+"|"+t.key)&&!soll.has(f.s+"|"+t.key)) soll.set(f.s+"|"+t.key,[f,t])}
+  for(const f of S.fern){
+    for(const g of S.gruppen) if(sch(g.id).some(s=>s.id===f.s)) for(const t of termine(g.id)) if(!t.aus&&t.d>=f.von&&t.d<=f.bis&&!f.ohne.includes(t.key)&&!da.has(f.s+"|"+t.key)&&!soll.has(f.s+"|"+t.key)) soll.set(f.s+"|"+t.key,[f,t])}
   S.e=S.e.filter(e=>!e.f||soll.get(key(e))?.[0].i===e.f);
   const hat=new Set(S.e.filter(e=>e.a==="ab").map(key));
   for(const [q,[f,t]] of soll) if(!hat.has(q)) S.e.push({i:S.nr++,s:f.s,g:t.g,d:t.d,t:t.std,a:"ab",w:1,ok:f.ok,f:f.i});
@@ -319,7 +324,7 @@ function fixiere(B,g,tag=heute()){
 /* T.archiv liegt neben den Schuljahren: eine Kopie mit Namen, unabhängig von Klassen, Schülern und Beispieldaten */
 function archivAus(f,z,g,s,jahr){
   const G=s.gruppen.find(x=>x.id===g), K=s.klassen.find(x=>x.id===G?.kl); if(!K) return null;
-  return {i:f.i||[jahr,z,g,f.d].join("|"),jahr,z,d:f.d,termin:f.name,klasse:K.name,fach:G.fach,n:K.schueler.filter(q=>f.z[q.id]).map(q=>{const n=f.z[q.id];return {id:q.id,nach:q.nach,vor:q.vor,m:n.m,s:n.s,e:n.e}})};
+  return {i:f.i||[jahr,z,g,f.d].join("|"),jahr,z,d:f.d,termin:f.name,klasse:K.name,fach:G.fach,n:leute(K,s).filter(q=>f.z[q.id]).map(q=>{const n=f.z[q.id];return {id:q.id,nach:q.nach,vor:q.vor,m:n.m,s:n.s,e:n.e}})};
 }
 /* Archiv und alle noch vorhandenen Freigaben; neu = false, wenn es zum selben Termin eine spätere Freigabe gibt */
 function archivAlle(){

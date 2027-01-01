@@ -6,6 +6,8 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 - Stundenplan, Sitzplan, Einträge und Benoten haben je eine eigene Farbe, mit leicht gefärbtem Hintergrund.
 - Beim Wechsel gleitet die Markierung, und der Inhalt schiebt sich weich herein. Abschaltbar unter Einrichten, Aussehen.
 - Nur noch ein helles und ein dunkles Design: Tiefes Blau.
+- Kurse mit Schülern aus mehreren Klassen, z. B. 09TC: von Hand anlegen oder aus Excel einlesen.
+- Die Meldung nach dem Einlesen nennt jetzt die richtige Zahl neuer Schüler.
 
 ## 27.ada
 - Links oben führt „Zurück“ zur letzten Seite, so wie du sie verlassen hast, auch mit der Zurück-Geste am Tablet.

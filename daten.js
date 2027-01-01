@@ -125,7 +125,7 @@ function naechstesJahr(alt,mitKlassen){
   const n=leererStand(); n.jahr={von:d.von,bis:d.bis}; n.eck={b1:"",ne:"",zk:"",hz:d.hz,b2:"",ne2:"",zk2:"",ne10:"",zk10:"",zg10:""}; n.frei=[]; abschnitte(n);
   for(const f of ["thema","drehen","zeiten","nStd","zaehlt","wert","gewicht","fachFarbe","teil","skala"]) n[f]=structuredClone(alt[f]);
   n.nr=alt.nr;
-  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);for(const k of n.klassen)k.name=k.name.replace(/^\d+/,x=>+x+1);
+  if(mitKlassen){n.klassen=structuredClone(alt.klassen);n.gruppen=structuredClone(alt.gruppen);const hoch=t=>t.replace(/^\d+/,x=>String(+x+1).padStart(x.length,"0"));for(const k of n.klassen){k.name=hoch(k.name);for(const s of k.schueler)if(s.kl)s.kl=hoch(s.kl)}
     /* eigene ständige Notizen gehen mit, Klassensprecher werden neu gewählt */
     n.notiz=structuredClone((alt.notiz||[]).filter(q=>q.a==="f"&&!STAENDIG.some(([k,t])=>k===q.k&&t===q.x)))}
   return {name:d.name,s:n};
