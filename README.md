@@ -9,4 +9,6 @@ Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als inst
 - Auf Wunsch speichert Ted täglich beim Öffnen eine Sicherung in einen gewählten Ordner (Chrome oder Edge) oder in Downloads.
 - Alle Namen und Noten in den Beispieldaten sind ausgedacht.
 
+Schrift: Archivo von Omnibus-Type, frei unter der SIL Open Font License (`schrift/OFL.txt`), liegt im Projekt und wird nicht von Google geladen.
+
 Start: `index.html` öffnen und „Mit Beispieldaten“ wählen.
