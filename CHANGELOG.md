@@ -2,6 +2,13 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.hypatia
+- Schülerseite mit fünf Reitern: Übersicht, Einträge, Noten, Mahnung und Notizen, für alle Fächer zusammen oder ein einzelnes Fach. Sie beginnt mit dem laufenden Halbjahr.
+- Auf der Schülerseite lassen sich Einträge hinzufügen, ändern, entschuldigen, abhaken und löschen, Noten für Themen, Arbeiten und Endnoten eintragen und Mahnungen setzen oder zurücknehmen.
+- Blatt für das Beratungsgespräch: Noten, Endnoten, Einträge und Mahnstand eines Schülers zum Drucken oder als PDF, auf Wunsch mit allen einzelnen Einträgen. Notizen stehen nicht darauf.
+- Beim Drucken erscheint die Meldung unten nicht mehr auf dem Papier.
+- Ein fehlender Hefter lässt sich in „Alle Einträge“ jetzt richtig als nachgereicht abhaken.
+
 ## 27.grace
 - Schüler aus Excel einlesen: Leere Vorlagen für Klassen und Kurse zum Herunterladen.
 - Reihen importieren: Vorlage für Excel zum Herunterladen, „Datei öffnen“ liest jetzt auch .xlsx.

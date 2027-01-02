@@ -46,7 +46,7 @@ function zeichne(oben){
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf(); reiterWechsel();
-  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.pf?abwFenster():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&(ui.v==="stunde"&&!ui.entwurf||ui.v==="kind")?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.pf?abwFenster():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $(".wkl[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   $("#leiste").innerHTML="";
   ortMerken(y);
@@ -57,7 +57,7 @@ function zeichne(oben){
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {jahrAuf,tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {jahrAuf,kb,tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -82,7 +82,7 @@ function grEntwurf(t){entwurfAus(t);const l=grAkt(t);Object.assign(ui.entwurf,{n
 function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
 const merke=()=>ui.er.push(JSON.stringify(ui.entwurf));
 function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)return;merke();const b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
-const geheZu=v=>{ui.v=v;ui.pa=ui.pf=ui.pz=ui.hist=ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
+const geheZu=v=>{ui.v=v;ui.kb=ui.pa=ui.pf=ui.pz=ui.hist=ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
   ansicht:d=>{if(ui.modus==="druck")ui.modus="sitz";
@@ -198,9 +198,13 @@ const A={
     try{await schnellAn(w,pw,c);ui.schnell="";zeichne();melde(WEG_N[w]+" eingeschaltet.",1)}catch(e){k.disabled=false;melde(schnellFehler(e),1)}},
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
-  kl:d=>{ui.kl=d.k;ui.kind=null;zeichne(1)},
-  kind:d=>{if(!d.sid)return;const q=ui.v==="kind"&&!ui.tipp&&klasse(ui.kl);geheZu("kind");ui.kind=d.sid;ui.kl=(q&&leute(q).some(s=>s.id===d.sid)?q:heimat(d.sid)).id;ui.nf="";zeichne(1)},
+  kl:d=>{ui.kl=d.k;ui.kind=ui.pop=ui.kb=null;zeichne(1)},
+  kind:d=>{if(!d.sid)return;const da=ui.v==="kind"&&ui.kind,q=ui.v==="kind"&&!ui.tipp&&klasse(ui.kl),kb=da&&ui.kb;geheZu("kind");ui.kb=kb;ui.kt=d.t||(da?ui.kt:"ueb");ui.kind=d.sid;ui.kl=(q&&leute(q).some(s=>s.id===d.sid)?q:heimat(d.sid)).id;ui.nf="";zeichne(1)},
   notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||""};notizAuf()},
+  /* Schülerseite: Reiter, Eintrag für eine Stunde, Blatt zum Drucken */
+  kt:d=>{ui.kt=d.w;ui.nf="";zeichne(1)}, kbl:()=>{ui.kbl=!ui.kbl;zeichne()}, kBlatt:()=>{ui.kb=ui.kb?null:1;zeichne(1)},
+  kAuf:d=>{ui.key=d.key;ui.pop=ui.kind;zeichne()},
+  kNeu:()=>{const L=kFaecher(schueler(ui.kind)).filter(g=>!ui.kf||g.id===ui.kf).map(g=>kStunden(g)[0]).filter(Boolean).sort((a,b)=>a.d<b.d?1:-1);if(L[0])A.kAuf(L[0])},
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
   stand:d=>{const t=STAENDIG.find(x=>x[0]===d.k)[1],da=n=>n.a==="f"&&n.s===d.sid&&n.k===d.k&&n.x===t,war=S.notiz.some(da);aendern(()=>{if(war)S.notiz=S.notiz.filter(n=>!da(n));else S.notiz.push({i:S.nr++,a:"f",s:d.sid,g:"",r:"",d:heute(),k:d.k,x:t})},schueler(d.sid).vor+": "+t+(war?" entfernt.":" eingetragen."));zeichne()},
   nzZu:()=>{ui.nz=null;zeichne()},
@@ -335,7 +339,7 @@ const C={
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
   ber:el=>{ui.stand=null;ui.berU=false;if(el.value==="u:"&&ui.ber!=="u:")ui.berVor=ui.ber;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
-  kind:el=>{ui.kind=el.value||null}, nf:el=>{ui.nf=el.value},
+  kind:el=>{if(!ui.kind)ui.kt="ueb";ui.kind=el.value||null;if(!ui.kind)ui.kb=null}, kz:el=>{ui.kz=el.value}, kf:el=>{ui.kf=el.value}, kStunde:el=>{ui.key=el.value}, nf:el=>{ui.nf=el.value},
   aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
   lz:el=>{ui.lz=el.value;ui.lst=null}, oz:el=>{ui.oz=el.value}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
@@ -539,7 +543,7 @@ document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer")
 addEventListener("resize",()=>{if(ui.pop)platziere()});
 setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
-function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=ui.oz=ui.jahrAuf=null;zeichne(1)}
+function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=ui.oz=ui.kz=ui.kf=ui.jahrAuf=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();
