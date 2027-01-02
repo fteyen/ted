@@ -252,7 +252,7 @@ const grWerk=()=>kn("grAus","Gruppen",{},"",true)+kn("grUm","Umsetzen")+'<span c
 const grNotenfeld=(l,n)=>`<input class="note" data-gnote="${l.id}|${n}" data-k="gn${n}" data-spalte="grn" value="${zeigNote(grNote(l,n))}" autocomplete="off"${GROB} aria-label="Note für Gruppe ${n}">`;
 const grThemafeld=(l,n)=>`<input data-c="grThema" data-l="${l.id}" data-n="${n}" data-k="gt${n}" value="${esc(l.gt?.[n]||"")}" placeholder="Thema" aria-label="Thema der Gruppe ${n}">`;
 /* Note, die von der Gruppennote abweicht */
-const grEigen=(l,sid)=>{const n=l.gr?.[sid],x=l.noten[sid]||"";return n&&x&&x!==grNote(l,n)?x:""};
+const grEigen=(l,sid)=>{const n=l.gr?.[sid],x=l.noten[sid]||"";return n&&x&&(l.ge?.[sid]||x!==grNote(l,n))?x:""};
 function grRaster(t,plan,l){
   const G=grTischeVon(t), {ok,nr}=grTische(l,G), P=Object.values(plan.sitze), cVoll=new Set(P.map(p=>p[1])), rVoll=new Set(P.map(p=>p[0]));
   const spalten=[...Array(plan.sp).keys()], zeilen=[...Array(plan.z).keys()]; if(S.drehen){spalten.reverse();zeilen.reverse()}
@@ -262,17 +262,19 @@ function grRaster(t,plan,l){
   const hoehe=zeilen.map((z,i)=>(beginnt.has(i)?(i?"60px":"46px"):rVoll.has(z)&&i?rVoll.has(zeilen[i-1])?"8px":"16px":"0")+" "+(rVoll.has(z)?"84px":"0")).join(" ");
   const tisch=(f,i)=>{const n=nr[i];return `<div class="tgr" style="grid-area:${2*f.z0+1}/${f.c0+1}/${2*f.z1+3}/${f.c1+2};margin-top:${f.z0?14:0}px"><div class="tgk"><b>${f.c1>f.c0&&cVoll.size<7?"Gruppe ":"Gr. "}${n}</b>${f.c1>f.c0?grThemafeld(l,n):""}${grNotenfeld(l,n)}</div></div>`};
   const platz=s=>{const q=schueler(s.id),[z,c]=ort(s.id),n=l.gr?.[s.id],i=G.findIndex(m=>m.includes(s.id)),x=grEigen(l,s.id),fremd=!ok||n!==nr[i];
-    return `<button class="sitz${fehlt.has(s.id)?" fehlt":""}${ui.pop===s.id?" wahl":""}" data-a="sitz" data-sid="${s.id}" style="grid-area:${2*z+2}/${c+1}"><span class="vn">${esc(q.vor)}${ks(s.id)}</span><span class="nn"><span>${esc(q.nach)}</span></span><span class="gre">${fremd?`<span class="ks">${n?"Gr. "+n:"ohne Gruppe"}</span>`:""}${x?`<b title="eigene Note">${zeigNote(x)}</b>`:""}</span></button>`};
+    return `<button class="sitz${fehlt.has(s.id)?" fehlt":""}${ui.pop===s.id?" wahl":""}" data-a="sitz" data-sid="${s.id}" style="grid-area:${2*z+2}/${c+1}"><span class="vn">${esc(q.vor)}${ks(s.id)}</span><span class="nn"><span>${esc(q.nach)}</span></span><span class="gre">${fremd?`<span class="ks">${n?"Gr. "+n:"ohne Gruppe"}</span>`:""}${x?`<b title="eigene Note">eigene ${zeigNote(x)}</b>`:""}</span></button>`};
   const pult=`<div class="grf"><label class="fe"><b>Thema der Stunde</b><input data-c="stundenThema" data-k="th" value="${esc(stdThema(t))}" aria-label="Thema der Stunde"></label><div class="pult">Pult</div><span>${l.id==="neu"?"":kn("lstAuf","In Schriftliches öffnen",{id:l.id})}</span>${ok?'<span class="leise hin">Die Note im Balken gilt für alle am Tisch. Für eine eigene Note den Schüler antippen.</span>':""}</div>`;
   const hinweis=ok?"":`<div class="rvz"><span><b>${Object.keys(l.gr||{}).length?"Die Gruppen sitzen nicht zusammen.":"Hier gibt es noch keine Gruppen."}</b></span><span class="zeile" style="margin:0">${kn("grTisch","Tische als Gruppen nehmen")}${Object.keys(l.gr||{}).length?kn("grUm","Nach Gruppen setzen",{nach:1},"haupt"):""}</span></div><br>`;
   return `${hinweis}${S.drehen?pult:""}<div class="raum grr" style="grid-template-columns:${spalten.map(c=>cVoll.has(c)?"minmax(0,1fr)":"16px").join(" ")};grid-template-rows:${hoehe}">${ok?F.map((f,i)=>[f,i]).sort(([a],[b])=>a.z0-b.z0||a.c0-b.c0).map(([f,i])=>tisch(f,i)).join(""):""}${sch(t.g).filter(s=>plan.sitze[s.id]).sort((a,b)=>{const p=ort(a.id),q=ort(b.id);return p[0]-q[0]||p[1]-q[1]}).map(platz).join("")}</div>${S.drehen?"":pult}`;
 }
 const grWahlfeld=(l,sid)=>`<select data-c="grWechsel" data-l="${l.id}" data-sid="${sid}" aria-label="Gruppe von ${esc(schueler(sid).vor)}">${opt("","–",String(l.gr?.[sid]||""))}${Array.from({length:l.gn||0},(_,i)=>opt(String(i+1),"Gruppe "+(i+1),String(l.gr?.[sid]||""))).join("")}</select>`;
-const einzelNote=(l,s)=>`<input class="note${l.gr?.[s.id]&&!grEigen(l,s.id)?" wieg":""}" data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}">`;
+/* eigen = Feld im Sitzplan: zeigt nur eine abweichende Note, leer heißt Gruppennote */
+const einzelNote=(l,s,eigen)=>`<input class="note${!eigen&&l.gr?.[s.id]&&!grEigen(l,s.id)?" wieg":""}"${eigen?' data-eigen="1"':""} data-lnote="${l.id}|${s.id}" data-k="l${s.id}" data-spalte="lst" value="${zeigNote(eigen&&l.gr?.[s.id]?grEigen(l,s.id):l.noten[s.id])}" autocomplete="off"${GROB} aria-label="Note ${esc(s.vor)}">`;
 function grFenster(t){
   const s=schueler(ui.pop), l=grAkt(t), n=l.gr?.[s.id]; if(!s) return "";
-  return `<div class="decke" data-a="popZu"></div><div class="fenster" role="dialog" aria-label="${esc(s.vor)}"><h2>${nameLink(s)}${ks(s.id)}</h2>
-  <div class="zeile"><span class="lab">Gruppe</span>${grWahlfeld(l,s.id)}</div><div class="zeile"><span class="lab">Note</span>${einzelNote(l,s)}<span class="leise">${n&&grNote(l,n)?"Gruppennote "+zeigNote(grNote(l,n)):"noch keine Gruppennote"}</span></div>
+  return `<div class="decke" data-a="popZu"></div><div class="fenster grfe" role="dialog" aria-label="${esc(s.vor)}"><h2>${nameLink(s)}${ks(s.id)}</h2>
+  <div class="zeile"><span class="lab">Gruppe</span>${grWahlfeld(l,s.id)}</div><div class="zeile"><span class="lab">Gruppennote</span><b>${n&&grNote(l,n)?zeigNote(grNote(l,n)):"–"}</b></div>
+  <div class="zeile"><span class="lab">Eigene Note</span>${einzelNote(l,s,1)}<span class="leise">${n?"leer = es gilt die Gruppennote":""}</span></div>
   <div class="zeile" style="margin:0"><span class="lueck"></span>${kn("popZu","Fertig",{},"haupt")}</div></div>`;
 }
 /* Name in der Kopfzeile eines Fensters führt zur Schülerseite */

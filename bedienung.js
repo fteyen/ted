@@ -422,14 +422,16 @@ function notenEingabe(el){
   if(el.dataset.note){const k=el.dataset.note;if((S.noten[k]||"")===n)return true;aendern(()=>{if(n)S.noten[k]=n;else delete S.noten[k]})}
   else if(el.dataset.gnote){const [id,i]=el.dataset.gnote.split("|"),l=S.lst.find(l=>l.id===id),M=grMit(l,+i);if(grNote(l,+i)===n)return true;
     if(!M.length){el.value="";melde("In dieser Gruppe ist noch niemand.",1);return false}
-    const alt=grNote(l,+i),mit=M.filter(s=>(l.noten[s.id]||"")===alt||!l.noten[s.id]);
+    const alt=grNote(l,+i),mit=M.filter(s=>!l.ge?.[s.id]&&(l.noten[s.id]||"")===alt||!l.noten[s.id]);
     /* wer eine eigene Note hat, behält sie */
-    aendern(()=>{l.gm??={};if(n)l.gm[i]=n;else delete l.gm[i];for(const s of mit)if(n)l.noten[s.id]=n;else delete l.noten[s.id]});for(const s of M){const x=$(`[data-lnote="${CSS.escape(id+"|"+s.id)}"]`);if(x)x.value=zeigNote(l.noten[s.id]);grStand(l,s.id)}}
-  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id);if((l.noten[sid]||"")===n)return true;aendern(()=>{if(n)l.noten[sid]=n;else delete l.noten[sid]});const i=l.gr?.[sid],x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i));grStand(l,sid)}
+    aendern(()=>{l.gm??={};if(n)l.gm[i]=n;else delete l.gm[i];for(const s of M)if(!mit.includes(s))(l.ge??={})[s.id]=1;for(const s of mit)if(n)l.noten[s.id]=n;else delete l.noten[s.id]});for(const s of M){const x=$(`[data-lnote="${CSS.escape(id+"|"+s.id)}"]`);if(x)x.value=zeigNote(l.noten[s.id]);grStand(l,s.id)}}
+  else{const [id,sid]=el.dataset.lnote.split("|"),l=S.lst.find(l=>l.id===id),i=l.gr?.[sid],ga=i&&l.gm?.[i]||"",neu=el.dataset.eigen&&!n?ga:n;if((l.noten[sid]||"")===neu&&(!l.ge?.[sid]||neu!==ga))return true;
+    /* gleich der Gruppennote oder leer: keine eigene Note mehr */
+    aendern(()=>{if(neu)l.noten[sid]=neu;else delete l.noten[sid];if(neu&&ga&&neu!==ga)(l.ge??={})[sid]=1;else if(l.ge)delete l.ge[sid]});const x=i&&$(`[data-gnote="${CSS.escape(id+"|"+i)}"]`);if(x)x.value=zeigNote(grNote(l,i));grStand(l,sid)}
   auffrischen(); return true;
 }
 /* Hinweis „eigene“ und Schriftstärke nachziehen, ohne die Liste neu zu zeichnen */
-function grStand(l,sid){const x=$(`[data-lnote="${CSS.escape(l.id+"|"+sid)}"]`),e=grEigen(l,sid);if(!x||!l.gr?.[sid])return;x.classList.toggle("wieg",!e);const h=x.parentNode.querySelector(".eig");if(h)h.textContent=e?"eigene":""}
+function grStand(l,sid){const x=$(`[data-lnote="${CSS.escape(l.id+"|"+sid)}"]`),e=grEigen(l,sid);if(!x||!l.gr?.[sid]||x.dataset.eigen)return;x.classList.toggle("wieg",!e);const h=x.parentNode.querySelector(".eig");if(h)h.textContent=e?"eigene":""}
 /* Endnoten aus Excel einfügen: Zeilen gehen nach unten, Spalten nach rechts */
 document.addEventListener("paste",ev=>{
   const el=ev.target, t=ev.clipboardData?.getData("text/plain").replace(/[\r\n]+$/,"")||""; if(!el.dataset?.note||!el.classList.contains("note")||!/[\t\n]/.test(t)) return;

@@ -327,7 +327,7 @@ const faecher=()=>[...new Set([...Object.keys(S.gewicht),...S.gruppen.map(g=>g.f
 const artGew=(fach,art)=>{const k=art==="Gruppenarbeit"?"Referat":art;return S.teil[fach]?.[k]??(k==="Referat"?.5:1)};
 const gewL=l=>l.gew??artGew(gruppe(l.g).fach,l.art);
 const mitGruppen=l=>l.art==="Referat"||l.art==="Gruppenarbeit", zuMuendlich=l=>l.zu==="m";
-/* Gruppen einer Leistung: l.gr={Schüler:Nummer}, l.gt={Nummer:Thema}, l.gn=Anzahl, l.gm={Nummer:Gruppennote}.
+/* Gruppen einer Leistung: l.gr={Schüler:Nummer}, l.gt={Nummer:Thema}, l.gn=Anzahl, l.gm={Nummer:Gruppennote}, l.ge={Schüler:1} = eigene Note.
    Die Noten selbst stehen immer je Schüler in l.noten, l.gm merkt sich nur, was für die Gruppe galt. */
 const grMit=(l,n)=>sch(l.g).filter(s=>l.gr?.[s.id]===n);
 const grNote=(l,n)=>{if(l.gm?.[n])return l.gm[n];const x=new Set(grMit(l,n).map(s=>l.noten[s.id]||""));return x.size===1?[...x][0]:""};
@@ -343,7 +343,7 @@ function tischGruppen(p){
 function grSetz(l,sid,n){
   const alt=l.gr?.[sid], ga=alt?grNote(l,alt):"", gn=n?grNote(l,n):""; l.gr??={};
   if(n) l.gr[sid]=n; else delete l.gr[sid];
-  if(n&&(l.noten[sid]||"")===ga){if(gn)l.noten[sid]=gn;else delete l.noten[sid]}
+  if(n&&!l.ge?.[sid]&&(l.noten[sid]||"")===ga){if(gn)l.noten[sid]=gn;else delete l.noten[sid]}
 }
 /* Tische den Gruppen zuordnen: {ok, nr:[Nummer je Tisch]}. Es passt, wenn jeder Tisch eine eigene Gruppe hat; einzelne dürfen woanders sitzen. */
 function grTische(l,G){
@@ -360,7 +360,7 @@ function grAusTischen(l,G){
   /* ohne Lücken neu zählen */
   const ord=[...nr].sort((a,b)=>a-b), zu=n=>ord.indexOf(n)+1, gt={}, g2={}, gr={};
   for(const n of ord){if(l.gt?.[n]&&alt&&Object.values(alt).includes(n))gt[zu(n)]=l.gt[n];if(gm[n])g2[zu(n)]=gm[n]}
-  G.forEach((m,i)=>m.forEach(s=>{gr[s]=zu(nr[i]);const ga=alt[s]?gm[alt[s]]||"":"",x=gm[nr[i]]||"";if((l.noten[s]||"")===ga){if(x)l.noten[s]=x;else delete l.noten[s]}}));
+  G.forEach((m,i)=>m.forEach(s=>{gr[s]=zu(nr[i]);const ga=alt[s]?gm[alt[s]]||"":"",x=gm[nr[i]]||"";if(!l.ge?.[s]&&(l.noten[s]||"")===ga){if(x)l.noten[s]=x;else delete l.noten[s]}}));
   Object.assign(l,{gr,gt,gm:g2,gn:G.length});
 }
 /* Sitzplan, in dem jede Gruppe einen Tisch hat */
