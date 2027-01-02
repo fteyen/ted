@@ -3,7 +3,9 @@
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
 ## 27.grace
-- Beispieldaten richten sich nach dem Datum: Nach den Halbjahreszeugnissen ist das 2. Halbjahr gefüllt, ab den Sommerferien das 1. Halbjahr des neuen Schuljahres, mit eigenen Terminen, Konferenzen und freien Tagen. Ein neues Ted beginnt im passenden Schuljahr.
+- Beispieldaten auch für das letzte Schuljahr, mit Endnoten zu beiden Beratungstagen und beiden Zeugnissen. „Beispieldaten neu laden“ behält eingetragene Termine und freie Tage und löscht ältere Beispieljahre. Schuljahre mit eigenen Klassen bleiben unberührt.
+- Ständige Notizen: SV heißt jetzt Schülervertretung, neu sind IK (Internationale Klasse), LRS, SB (Schulbegleitung) und Med (Medikament).
+- Beispieldaten richten sich nach dem Datum: Ab Januar ist das 2. Halbjahr gefüllt, ab den Sommerferien das 1. Halbjahr des neuen Schuljahres, mit eigenen Terminen, Konferenzen und freien Tagen. Ein neues Ted beginnt im passenden Schuljahr.
 - Schuljahre: Der Wechsel geht auch im Stundenplan unter „Gehe zu …“. Ein Streifen zeigt, wenn nicht das laufende Schuljahr offen ist, mit einem Knopf zurück. Vergangene Schuljahre sind gesperrt und lassen sich zum Ändern entsperren.
 - Einträge, Benoten und Schriftliches beginnen im laufenden Halbjahr. Offenes zeigt weiter das ganze Jahr.
 - Stundenplan: Arbeiten und Tests stehen als dunkler Streifen in der Stunde. Die Stunde davor zeigt Tag und Art, auch im Sitzplan und in der Liste. Welche Arten markiert werden, stellst du unter „Aussehen“ ein.

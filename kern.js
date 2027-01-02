@@ -520,7 +520,8 @@ function ohneEintrag(t){
 /* ---------- Notizen ---------- */
 /* S.notiz = [{i,a,s,g,r,d,x}]: a = "f" ständig (k = Kürzel hinter dem Namen), "s" allgemein, "t" Stunde, "l" Arbeit oder Test, "z" Endnote; s = Schüler ("" = ganze Arbeit),
    r = worauf sie sich bezieht, d = Tag, x = Text. Allgemeine gibt es beliebig viele, sonst eine je Schüler und Anlass. */
-const STAENDIG=[["KS","Klassensprecher"],["SV","Stellvertretung"]];
+/* Kürzel, Bedeutung, 1 = wird jedes Schuljahr neu gewählt */
+const STAENDIG=[["KS","Klassensprecher",1],["SV","Schülervertretung",1],["IK","Internationale Klasse"],["LRS","LRS"],["SB","Schulbegleitung"],["Med","Medikament"]];
 const staendig=sid=>S.notiz.filter(n=>n.a==="f"&&n.s===sid);
 const notizAn=(a,r,sid)=>S.notiz.find(n=>n.a===a&&n.r===r&&n.s===sid);
 function notizZu(n,s=S){

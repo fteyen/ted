@@ -311,7 +311,7 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   testklasse:()=>{if(testDa())return;aendern(()=>{ui.g=testklasse()},"Testklasse 9a Mathe ist angelegt.");geheZu("noten");zeichne(1)},
-  beispiel:()=>{jahrPruefen();const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
+  beispiel:()=>{jahrPruefen();if(!beispielGeht())return;if(T.aktiv===jahrName(jahrStart()))rueck.push({s:JSON.stringify(S),o:ortJetzt()});else{rueck=[];ui.g=null}beispielJahre(S);speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten für "+T.aktiv+" geladen, deine Termine sind geblieben.");zeichne()},
   leeren:()=>{jahrPruefen();auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()},
   gross:d=>{vergroessern(+d.n);zeichne()}, bewegt:d=>{bewegung(d.w==="1");zeichne()}, zeilen:d=>{zeilenfarbe(d.w==="1");zeichne()}
@@ -373,6 +373,8 @@ const C={
 
 /* ---------- Ereignisse ---------- */
 /* Löschen fragt nach: das erste Antippen ändert nur den Knopf, das zweite löscht */
+/* im laufenden Schuljahr immer; im August auch aus dem alten Beispieljahr heraus, solange es das neue Schuljahr noch nicht gibt */
+const beispielGeht=()=>{const n=jahrName(jahrStart());return T.aktiv===n||!T.jahre[n]&&istDemo(S)};
 const FRAGT=["fernWeg","fix","fixAuf","endAendern","endFrei","nzWeg","archivWeg","loeschE","lstLoeschen","grWeg","reiheWeg","klasseWeg","gruppeWeg","schuelerWeg","zrWeg","freiWeg","tagWeg","fachWeg","wpWeg","wpLeer","leeren","beispiel"];
 /* was beim ersten Antippen dazu gemeldet wird; gibt die Funktion false zurück, entfällt die Rückfrage */
 const HINWEIS={

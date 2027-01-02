@@ -246,7 +246,7 @@ document.addEventListener("submit",async ev=>{
   } else {
     await neuesPasswort(pw); T={version:2,aktiv:altbestand?"2026/27":jahrName(jahrStart()),jahre:{},sperre:30};
     const art=ev.submitter?.value;
-    if(altbestand) S=erneuern(altbestand); else if(art==="leer") S=jahrStart(); else beispielStand();
+    if(altbestand) S=erneuern(altbestand); else if(art==="leer") S=jahrStart(); else beispielJahre();
     await speichern();
     /* alten, unverschlüsselten Stand erst löschen, wenn der neue wirklich lesbar ist */
     if(altbestand&&!tresor.offen) try{await aufschliessen(await ablage("lies"),pw);localStorage.removeItem("ted-stand-1")}catch(e){melde("Der alte Stand blieb zur Sicherheit erhalten.",1)}
