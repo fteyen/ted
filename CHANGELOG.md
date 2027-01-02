@@ -4,6 +4,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 
 ## 27.felix
 - Vom Stundenplan abweichen: über „Ändern“ im Stundenplan oder mit einem Tipp auf die Klasse im Sitzplan. Andere Klasse, Vertretung, Ausfall, verlegen, tauschen, zusätzliche Stunde.
+- Ein fehlender Hefter zählt −1, einstellbar unter „Punkte“.
 
 ## 27.emmy
 - Gruppen gemeinsam benoten: Im Sitzplan ist jeder Tisch eine Gruppe mit Thema und Note. In Schriftliches steht jede Gruppe als Block mit ihrer Gruppennote.

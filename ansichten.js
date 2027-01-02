@@ -362,7 +362,7 @@ function endSpalten(g,ohne){
   return {kopf:E.map(e=>`<th class="en" title="${esc(e.f.name)} ${e.jahr}"><span class="leise">Endnote</span><br>${esc(e.kurz)}</th>`).join(""),zelle:sid=>E.map(e=>{const n=e.f.z[sid]?.e;return `<td class="en"><b class="${mangel(n)?"rot":""}">${zeigNote(n)||"–"}</b></td>`}).join("")};
 }
 /* Was zählt und ab wann gibt es eine 1 */
-const ZAEHLT=["m","s","ve","st","un","ma","fu","fb","ab"];
+const ZAEHLT=["m","s","ve","st","un","ma","fu","fb","fh","ab"];
 const zaehltWahl=()=>`<b>Was zählt für den Vorschlag?</b><div class="zwahl">${ZAEHLT.map(a=>kn("zaehlt",(S.zaehlt[a]?"✓ ":"")+ARTEN[a].name,{art:a},"",!!S.zaehlt[a])).join("")}</div><div class="zeile"><span class="leise">Wie viel ein Eintrag zählt:</span>${kn("punkte","Punkte einstellen")}</div>`;
 const note1Wahl=latte=>`<b>Ab wann gibt es eine 1?</b><div class="zeile"><span class="seg">${kn("skala","Bester Schüler",{s:"best"},"",S.skala.art==="best")}${kn("skala","Nach Stunden",{s:"std"},"",S.skala.art==="std")}</span><b>1 ab ${plusText(latte.eins)}${latte.wer?" ("+esc(latte.wer)+")":""}</b></div>${S.skala.art==="std"?`<div class="zeile"><span>1 ab <input type="number" min="10" max="100" step="5" data-c="skala" data-f="proz" value="${S.skala.proz}" style="width:76px" aria-label="Prozent für Note 1"> % von ${latte.moeglich} möglichen Punkten</span></div>`:""}<div class="zeile"><label>Note bei 0 Punkten <input type="number" min="2" max="5" step="0.5" data-c="skala" data-f="null" value="${S.skala.null}" style="width:70px" aria-label="Note bei 0 Punkten"></label></div>`;
 function tabEintraege(B,Z,L,sam,T,latte){
@@ -651,8 +651,8 @@ function vEinst(){
     const f=(k,min,max)=>`<input type="number" inputmode="numeric" min="${min}" max="${max}" step="1" data-c="wert" data-f="${k}" value="${S.wert[k]}" style="width:70px" aria-label="${k in ARTEN?"Abzug "+ARTEN[k].name:k}">`;
     const z=(k,zusatz="")=>`<tr><td>${ARTEN[k].name}</td><td>− ${f(k,0,10)}</td><td class="l">${zusatz}</td><td>${k==="ha"?`<span class="leise">wie schriftliche Mitarbeit</span>`:kn("zaehlt",S.zaehlt[k]?"zählt mit":"zählt nicht",{art:k},"vs",!!S.zaehlt[k])}</td></tr>`;
     x+=`<div class="karte"><h2>Abzüge in der Mitarbeitsnote ${T.aktiv}</h2><table class="plan"><thead><tr><th>Eintrag</th><th>Punkte</th><th></th><th>Benotung</th></tr></thead><tbody>
-    ${z("ha")}${z("ve",`je ${f("veJe",1,20)} Verspätungen`)}${z("fu")}${z("fb")}${z("st")}${z("un")}${z("ma")}${z("ab","nur unentschuldigt")}</tbody></table>
-    <div class="zeile" style="margin-top:14px"><label>Unterschrift und Berichtigung fehlen ab ${f("frist",0,90)} Tagen nach der Rückgabe</label></div>
+    ${z("ha")}${z("ve",`je ${f("veJe",1,20)} Verspätungen`)}${z("fu")}${z("fb")}${z("fh","0 = kein Abzug")}${z("st")}${z("un")}${z("ma")}${z("ab","nur unentschuldigt")}</tbody></table>
+    <div class="zeile" style="margin-top:14px"><label>Unterschrift, Berichtigung und Hefter fehlen ab ${f("frist",0,90)} Tagen nach der Rückgabe</label><span class="leise">ein eigener Hefter-Termin gilt sofort</span></div>
     <div class="zeile"><label>Markieren ab ${f("marke",1,20)} Einträgen</label><span class="leise">gilt für Verspätet, Stört, Unaufmerksam und Material, im Thema oder Zeitraum</span></div>
     <p class="leise" style="margin:0">Entschuldigte Fehlstunden geben nie Abzug. Wer entschuldigt fehlt, braucht für dieselbe Note entsprechend weniger Pluspunkte, höchstens die Hälfte weniger. Gespeicherte Endnoten ändern sich nicht.</p></div>`;
   }

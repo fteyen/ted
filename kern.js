@@ -263,10 +263,10 @@ function sammeln(g,von,bis){
   for(const e of fehlend(g,von,bis)) m[e.s]?.push(e);
   return m;
 }
-/* fehlende Unterschriften und Berichtigungen als berechnete Einträge, sobald die Frist vorbei ist */
+/* fehlende Unterschriften, Berichtigungen und Hefter als berechnete Einträge, sobald die Frist vorbei ist. Hefter nur, wenn er Punkte kostet */
 function fehlend(g,von,bis){
   const h=heute();
-  return leistungen(g,von,bis).filter(l=>lstFrist(l)&&lstFrist(l)<=h).flatMap(l=>[["fu",l.u,"uok"],["fb",l.b,"bok"]].flatMap(([a,an,f])=>an?offen(l,f).map(s=>({s:s.id,g,d:l.d,a,l:l.id,titel:l.titel})):[]));
+  return leistungen(g,von,bis).filter(l=>lstFrist(l)&&lstFrist(l)<=h).flatMap(l=>[["fu",l.u,"uok"],["fb",l.b,"bok"],["fh",l.h&&S.wert.fh>0,"hok"]].flatMap(([a,an,f])=>an?offen(l,f).map(s=>({s:s.id,g,d:l.d,a,l:l.id,titel:l.titel})):[]));
 }
 /* fehlende Hausaufgabe zählt wie schriftliche Mitarbeit -1 */
 function bilanz(es){

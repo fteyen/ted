@@ -28,10 +28,11 @@ const ARTEN = {
   un: {name:"Unaufmerksam", kurz:"unaufm."},
   ma: {name:"Material fehlt", kurz:"Material"},
   fu: {name:"Unterschrift fehlt", kurz:"U"},
-  fb: {name:"Berichtigung fehlt", kurz:"B"}
+  fb: {name:"Berichtigung fehlt", kurz:"B"},
+  fh: {name:"Hefter fehlt", kurz:"H"}
 };
 /* Abzug in Punkten. ve gilt je veJe Verspätungen; fu und fb zählen erst frist Tage nach der Arbeit; marke = ab so vielen Einträgen markieren */
-const WERTE={ha:1,ve:1,veJe:3,st:1,un:1,ma:1,ab:1,fu:1,fb:2,frist:14,marke:3};
+const WERTE={ha:1,ve:1,veJe:3,st:1,un:1,ma:1,ab:1,fu:1,fb:2,fh:1,frist:14,marke:3};
 
 const DEMO_NAMEN = {
 "9b":"Adler Mia|Aydın Emre|Bachmann Jonas|Becker Lina|Brandt Finn|Çelik Elif|Dietrich Paul|Engel Sophie|Fischer Ben|Gerlach Nele|Hartmann Luca|Horn Clara|Ivanov Maxim|Jansen Marie|Kaya Deniz|Keller Tom|Lorenz Hannah|Maurer Noah|Nowak Julia|Otto Erik|Pohl Leonie|Richter Jan|Sommer Ida|Vogt Malik|Winter Amelie",
@@ -62,7 +63,7 @@ function leererStand(){
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",mn:"2027-04-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
     frei:[{name:"Beweglicher Ferientag",von:"2027-02-15",bis:"2027-02-15"},{name:"Fortbildungstag 1",von:"2027-02-16",bis:"2027-02-16"},{name:"Fortbildungstag 2",von:"2027-04-29",bis:"2027-04-29"},{name:"Beweglicher Ferientag",von:"2027-05-07",bis:"2027-05-07"}],
     tage:[], gewicht:{Mathematik:50,Politik:40,Informatik:40}, skala:{art:"best",null:4,proz:75}, klassen:[], gruppen:[], plan:[], reihen:[], plaene:[], std:{}, e:[], lst:[], noten:{},
-    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, notiz:[], fern:[], nr:1});
+    zaehlt:{m:1,s:1,ve:1,st:1,un:1,ma:1,fu:1,fb:1,fh:1,ab:0}, wert:{...WERTE}, teil:{}, sonst:[], spaeter:[], nStd:6, sicherung:null, mahn:{}, fest:{}, endn:3, notiz:[], fern:[], nr:1});
 }
 
 /* Abschnitte aus den Eckdaten: Beginn – Beratungstag – Halbjahreszeugnis – Beratungstag – Ende.
@@ -118,7 +119,7 @@ function erneuern(s){
   /* mn = Mahnungen eintragen */
   if(s.version===8){s.eck.mn||=s.jahr.von.startsWith("2026")?"2027-04-12":"";s.version=9}
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
-  delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[];
+  delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[]; s.wert.fh??=1; s.zaehlt.fh??=1;
   return s;
 }
 /* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
