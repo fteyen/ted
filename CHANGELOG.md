@@ -9,21 +9,21 @@ Regel: je Build höchstens vier Änderungen, die wichtigste zuerst. Alles Weiter
 - Blatt für das Beratungsgespräch: Noten, Endnoten, Einträge und Mahnstand eines Schülers drucken oder als PDF speichern.
 - Unterrichtsfreie Tage: Schalter „Unterricht“ für Beratungstage, Zeugniskonferenzen und Zeugnisse. Nach der Noteneingabe plant Ted nichts Schriftliches mehr.
 - Notizen mit Kategorien: Unterricht, Gespräch, Elterngespräch und Beratungstag, mit Filter und Auswahl für das Blatt.
-- Sonstige Verbesserungen: Hinweis auf neue Fassungen mit „Neu laden“ und „Was ist neu“, Excel-Vorlagen neben „Datei wählen“, neue Beispieldaten, sauberer Ausdruck, fehlender Hefter richtig abhakbar.
+- Sonstige Verbesserungen: Hinweis auf neue Fassungen mit „Neu laden“ und „Was ist neu“, Excel-Vorlagen neben „Datei wählen“, sauberer Ausdruck, fehlender Hefter richtig abhakbar.
 
 ## 27.grace
 - Schuljahre wechseln: auch im Stundenplan unter „Gehe zu …“. Vergangene Schuljahre sind gesperrt und lassen sich zum Ändern entsperren.
 - Stundenplan: Arbeiten und Tests als dunkler Streifen, mit Hinweis in der Stunde davor. Heute ist getönt, ein roter Strich zeigt die Uhrzeit.
 - Excel-Vorlagen für Klassen, Kurse und Reihen zum Herunterladen. Reihen lassen sich auch aus .xlsx einlesen.
 - Gruppenarbeit: Die eigene Note eines Schülers wird gespeichert und am Platz angezeigt.
-- Sonstige Verbesserungen: Beispieldaten passend zum Datum und für das letzte Schuljahr, neue ständige Notizen (IK, LRS, SB, Med), Start im laufenden Halbjahr, Kurse mit Jahrgang in der Kopfzeile.
+- Sonstige Verbesserungen: neue ständige Notizen (IK, LRS, SB, Med), Start im laufenden Halbjahr, Kurse mit Jahrgang in der Kopfzeile.
 
 ## 27.felix
 - Vom Stundenplan abweichen: andere Klasse, Vertretung, Ausfall, verlegen, tauschen oder zusätzliche Stunde.
 - Thema der Stunde: Schnellauswahl mit dem vorherigen Thema und dem Thema der Parallelklasse.
 - Kopfzeile: Klasse und Fach sind getrennte Knöpfe. Beim Wechsel der Klasse bleibt das Fach gewählt.
 - Ein fehlender Hefter zählt −1, einstellbar unter „Punkte“.
-- Sonstige Verbesserungen: „Rückgängig“ auch für Thema, Notiz und Hausaufgabe, Beispielkurs „09 Technik“, Beispiele für Themen, Hausaufgaben und Gruppenarbeit.
+- Sonstige Verbesserungen: „Rückgängig“ auch für Thema, Notiz und Hausaufgabe.
 
 ## 27.emmy
 - Gruppen gemeinsam benoten: Jeder Tisch im Sitzplan ist eine Gruppe mit Thema und Note. Die Gruppenarbeit steht gleich in Schriftliches.
@@ -37,7 +37,7 @@ Regel: je Build höchstens vier Änderungen, die wichtigste zuerst. Alles Weiter
 - Reihen übernehmen: aus einer anderen Klasse oder einem früheren Schuljahr, mit Vorschau im Kalender.
 - Notizen: In „Alle Stunden“ legst du neue Notizen für die Klasse oder einen Schüler an.
 - Schülerseite: Geburtstag ansehen und ändern. Der Name im Sitzplan und in „Alle Einträge“ führt dorthin.
-- Sonstige Verbesserungen: gewählte Zeile markiert, jede zweite Zeile auf Wunsch gefärbt, Testklasse 9a Mathe.
+- Sonstige Verbesserungen: gewählte Zeile markiert, jede zweite Zeile auf Wunsch gefärbt.
 
 ## 27.carl
 - Reihen als Balken: verschieben, verlängern und kürzen, die folgenden rücken mit. Für neue Reihen schlägt Ted Beginn und Länge vor.

@@ -1,6 +1,6 @@
 // Vor jedem Upload: node hoch.mjs        zählt die Programmfassung (sw.js) hoch, nach fünf Uploads auch die Buildnummer
 //                  node hoch.mjs --neu  gibt bei größeren Veränderungen sofort eine neue Buildnummer
-// Den Abschnitt im CHANGELOG danach von Hand füllen: höchstens vier Änderungen, die wichtigste zuerst, alles Weitere in einer Zeile „Sonstige Verbesserungen“.
+// Den Abschnitt im CHANGELOG danach von Hand füllen: höchstens vier Änderungen, die wichtigste zuerst, alles Weitere in einer Zeile „Sonstige Verbesserungen“. Beispieldaten nie nennen.
 import {readFileSync,writeFileSync} from "node:fs";
 const ort=f=>new URL(f,import.meta.url), lies=f=>readFileSync(ort(f),"utf8");
 let sw=lies("sw.js"), daten=lies("daten.js"), log=lies("CHANGELOG.md");
