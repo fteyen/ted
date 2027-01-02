@@ -183,7 +183,7 @@ Object.assign(A,{
   neuLaden:async()=>{
     melde("Ted wird neu geladen …",1); while(tresor.laeuft) await new Promise(r=>setTimeout(r,30));
     if(tresor.offen) return melde("Neu laden geht erst, wenn alles gespeichert ist.",1);
-    const L=["./",...$$("script[src]").map(e=>e.src),...$$('link[rel="stylesheet"]').map(e=>e.href)];
+    const L=["./","CHANGELOG.md",...$$("script[src]").map(e=>e.src),...$$('link[rel="stylesheet"]').map(e=>e.href)];
     await Promise.race([Promise.allSettled(L.map(u=>fetch(u,{cache:"reload"}))),new Promise(r=>setTimeout(r,8000))]);
     try{await (await navigator.serviceWorker?.getRegistration())?.update()}catch(e){}
     location.reload();

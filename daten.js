@@ -97,6 +97,9 @@ function jahrDaten(j){
   return {name,von:plus(s1[2],1),hz:ZEUGNIS[name],bis};
 }
 
+/* Kategorien der ausgedachten Notizen, auch für schon geladene Beispieldaten */
+const DEMO_KAT={"Möchte nach der 10 in die Oberstufe wechseln.":"g","Hat Nachhilfe angeboten, kann anderen gut erklären.":"u","Rechenweg gut, Einheiten vergessen.":"u","Möchte sich mündlich öfter melden.":"g"};
+const demoKat=s=>{for(const n of s.notiz||[])if(n.a!=="f"&&n.kat===undefined&&DEMO_KAT[n.x])n.kat=DEMO_KAT[n.x];return s};
 /* ältere Stände auf den heutigen Aufbau bringen */
 function erneuern(s){
   if(s.version===1){
@@ -139,7 +142,7 @@ function erneuern(s){
   }
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
   delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[]; s.wert.fh??=1; s.zaehlt.fh??=1;
-  return s;
+  return demoKat(s);
 }
 /* neues Schuljahr: Beginn und Ende aus der Ferienordnung, Klassen auf Wunsch eine Stufe höher */
 function naechstesJahr(alt,mitKlassen){
@@ -264,7 +267,7 @@ function testklasse(){
   const b=S.zeitraeume.find(q=>q.id==="z1"); if(b&&S.eck.b1&&S.eck.b1<=h){fuelleZeit(b,g);fixiere(b,g,S.eck.b1)}
   const t=T.at(-1), nz=(a,s,r,d,x,k)=>S.notiz.push({i:S.nr++,a,s:L[s].id,g:a==="f"||a==="s"?"":g,r,d,x,...(k===undefined?{}:{k})});
   if(t){nz("s",3,"",t.d,"Möchte sich mündlich öfter melden.");nz("t",7,t.key,t.d,"Hat Aufgabe 4 an der Tafel vorgerechnet.")}
-  nz("f",11,"",S.jahr.von,"Klassensprecher","KS"); nz("f",20,"",S.jahr.von,"Sitzt vorn (Brille)","");
+  nz("f",11,"",S.jahr.von,"Klassensprecher","KS"); nz("f",20,"",S.jahr.von,"Sitzt vorn (Brille)",""); demoKat(S);
   return g;
 }
 
@@ -382,7 +385,7 @@ function beispielStand(alt,vor){
   nz("t","10a-12","10a-M",t.key,t.d,"Aufgabe 4 noch einmal besprechen.");
   nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
   if(S.eck.b1) nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
-  technikKurs(HEUTE); politikGruppen(HEUTE); demoNotizen(); demoGespraeche(HEUTE); demoMahnungen(HEUTE);
+  technikKurs(HEUTE); politikGruppen(HEUTE); demoNotizen(); demoGespraeche(HEUTE); demoMahnungen(HEUTE); demoKat(S);
 }
 /* Beispielkurs 09 Technik: 15 Teilnehmer, 5 davon stehen schon in der 9b, die anderen 10 kommen aus Klassen ohne eigenen Unterricht.
    Eigener Zufall, damit die übrigen Beispieldaten gleich bleiben. Alle Namen sind ausgedacht. */
@@ -414,6 +417,8 @@ function politikGruppen(HEUTE){
   for(const t of L) if(S.std[t.key]) delete S.std[t.key].th;
   neuRechnen();
 }
+/* Fassung des Programms, gleich mit FACH in sw.js. Daran erkennt Ted, ob online eine neuere liegt. Hochzählen nur mit hoch.mjs. */
+const FASSUNG="ted-80";
 /* Buildnummer Jahr.Name: Vornamen berühmter Forscherinnen und Forscher von A bis Z, jedes Jahr neu. Hochzählen nur mit hoch.mjs. */
 const BAU="27.hypatia";
 const FORSCHER={ada:"Ada Lovelace, Mathematik",blaise:"Blaise Pascal, Mathematik",carl:"Carl Friedrich Gauß, Mathematik",dorothy:"Dorothy Hodgkin, Chemie",emmy:"Emmy Noether, Mathematik",felix:"Felix Klein, Mathematik",grace:"Grace Hopper, Informatik",hypatia:"Hypatia von Alexandria, Mathematik",isaac:"Isaac Newton, Physik",johannes:"Johannes Kepler, Astronomie",konrad:"Konrad Zuse, Informatik",lise:"Lise Meitner, Physik",marie:"Marie Curie, Physik und Chemie",nikolaus:"Nikolaus Kopernikus, Astronomie",otto:"Otto Lilienthal, Luftfahrt",pierre:"Pierre de Fermat, Mathematik",quirino:"Quirino Majorana, Physik",rosalind:"Rosalind Franklin, Chemie",sofja:"Sofja Kowalewskaja, Mathematik",tycho:"Tycho Brahe, Astronomie",ursula:"Ursula Franklin, Physik",vera:"Vera Rubin, Astronomie",wilhelm:"Wilhelm Conrad Röntgen, Physik",xavier:"Xavier Le Pichon, Geologie",yvonne:"Yvonne Choquet-Bruhat, Mathematik",zacharias:"Zacharias Janssen, Optik"};

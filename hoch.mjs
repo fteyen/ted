@@ -1,6 +1,6 @@
 // Vor jedem Upload: node hoch.mjs        zählt die Programmfassung (sw.js) hoch, nach fünf Uploads auch die Buildnummer
 //                  node hoch.mjs --neu  gibt bei größeren Veränderungen sofort eine neue Buildnummer
-// Den passenden Abschnitt im CHANGELOG danach von Hand füllen.
+// Den Abschnitt im CHANGELOG danach von Hand füllen: höchstens vier Änderungen, die wichtigste zuerst, alles Weitere in einer Zeile „Sonstige Verbesserungen“.
 import {readFileSync,writeFileSync} from "node:fs";
 const ort=f=>new URL(f,import.meta.url), lies=f=>readFileSync(ort(f),"utf8");
 let sw=lies("sw.js"), daten=lies("daten.js"), log=lies("CHANGELOG.md");
@@ -13,5 +13,6 @@ if(process.argv.includes("--neu")||fach-seit>=5){
   bau=j===jahr?jahr+"."+namen[i%namen.length]+(runde>1?runde:""):jahr+"."+namen[0];
   daten=daten.replace(`const BAU="${alt}"`,`const BAU="${bau}"`); sw=sw.replace(/ab ted-\d+/,"ab ted-"+fach); log=log.replace("\n## ",`\n## ${bau}\n- \n\n## `);
 }
+daten=daten.replace(/const FASSUNG="ted-\d+"/,`const FASSUNG="ted-${fach}"`);
 writeFileSync(ort("sw.js"),sw);writeFileSync(ort("daten.js"),daten);writeFileSync(ort("CHANGELOG.md"),log);
 console.log(`ted-${fach}, Buildnummer ${bau}${bau===alt?"":" (neu)"}`);

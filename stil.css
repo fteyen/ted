@@ -371,3 +371,6 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 /* Kategorien der Notizen */
 .nkat{display:inline-block;padding:0 7px;font-size:14px;line-height:22px;font-weight:600;box-shadow:inset 0 0 0 1px var(--li);background:var(--frei);color:var(--tx);white-space:nowrap}.katw{margin:10px 0 0!important;flex-wrap:wrap}.kbw{flex-wrap:wrap;max-width:794px;margin:0 auto 12px}
 #bogen .bn td:first-child{width:62px}#bogen .bn td:nth-child(2){width:130px}#bogen .bn td,#bogen .bn th{text-align:left}#bogen .bn td:last-child{white-space:pre-wrap}
+/* neue Fassung */
+#kopf .neul.neul{background:#fff;color:#0d1b38}#kopf .neul.neul:hover{background:#cfe0f8}@media(max-width:900px){#kopf .neul{order:-1}}
+#wneu .fenster{z-index:33;width:640px}#wneu .decke{z-index:32}#wneu ul{margin:0 0 14px;padding-left:20px;max-height:calc(58vh/var(--z,1));overflow-y:auto}#wneu li{margin-bottom:8px;line-height:1.4}

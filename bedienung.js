@@ -170,6 +170,7 @@ const A={
   lstAuf:d=>{const l=S.lst.find(l=>l.id===d.id);if(!l)return;geheZu("schrift");ui.g=l.g;ui.lz="";ui.sf="";ui.lst=l.id;zeichne(1)},
   zurLst:d=>{geheZu("schrift");ui.lz="";ui.lst=d.l;ui.sf="ohne";zeichne(1)},
   zaehlt:d=>{aendern(()=>{S.zaehlt[d.art]=S.zaehlt[d.art]?0:1});zeichne()},
+  wasNeu:()=>wasNeu(), wasNeuZu:()=>$("#wneu")?.remove(),
   nimm:d=>{aendern(()=>{S.noten[d.note]=d.w});zeichne()},
   vorschlaege:()=>{const B=bereich(),sam=sammeln(ui.g,B.von,B.bis),t=messlatte(ui.g,B.von,B.bis,sam);let n=0;aendern(()=>{for(const s of sch(ui.g)){const k=["r",B.id,s.id,"m"].join("|"),v=vorschlag(sam[s.id],t);if(!S.noten[k]&&v){S.noten[k]=v;n++}}});melde(n+" Noten eingetragen.");zeichne()},
   zeitVorschlaege:()=>{let n=0;aendern(()=>{n=fuelleZeit(bereich(),ui.g)});melde(n+" Noten eingetragen.");zeichne()},
@@ -488,7 +489,7 @@ $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste
 document.addEventListener("keydown",ev=>{
   const el=ev.target;
   if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
-  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pf||ui.pz)){ui.pf=ui.pz=null;zeichne()}else if(S&&(ui.pop||ui.detail||ui.hist)){ui.pop=ui.detail=ui.hist=null;zeichne()}}
+  if(ev.key==="Escape"){if($("#wneu"))A.wasNeuZu();else if(S&&ui.nz)A.nzOk();else if(S&&(ui.pf||ui.pz)){ui.pf=ui.pz=null;zeichne()}else if(S&&(ui.pop||ui.detail||ui.hist)){ui.pop=ui.detail=ui.hist=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
 });
 /* Lostippen am Computer: Buchstaben ohne Eingabefeld filtern die Schüler, Enter öffnet den ersten, Escape beendet */
@@ -547,8 +548,25 @@ addEventListener("resize",()=>{if(ui.pop)platziere()});
 setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
 function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=ui.oz=ui.kz=ui.kf=ui.jahrAuf=null;zeichne(1)}
+/* ---------- Neue Fassung ----------
+   Beim Öffnen liest Ted einmal die Fassung aus sw.js im Internet; dabei gehen keine Daten hinaus. Ist sie neuer, steht „Neu laden“ in der Leiste.
+   „ted-fassung“ im Browserspeicher merkt sich nur die zuletzt benutzte Fassung, damit nach einem Update einmal „Was ist neu“ angeboten wird. */
+async function fassungPruefen(){
+  try{const alt=localStorage.getItem("ted-fassung");localStorage.setItem("ted-fassung",FASSUNG);
+    if(alt&&alt!==FASSUNG){melde("Ted ist aktualisiert.",1);$("#meldung").insertAdjacentHTML("beforeend",kn("wasNeu","Was ist neu"));clearTimeout(mz);mz=setTimeout(()=>$("#meldung").style.display="none",12000)}}catch(e){}
+  if(!location.protocol.startsWith("http")) return;
+  try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(), n=+/FACH="ted-(\d+)"/.exec(t)?.[1];
+    if(n>+FASSUNG.slice(4)){neuDa=true;if(S)$("#kopf").innerHTML=kopf()}}catch(e){}
+}
+/* oberster Abschnitt aus dem CHANGELOG */
+async function wasNeu(){
+  $("#meldung").style.display="none"; let L=[], bau=BAU;
+  try{const t=(await (await fetch("CHANGELOG.md",{cache:"no-cache"})).text()).replaceAll("\r\n","\n").split("\n## ")[1]||"", z=t.split("\n"); bau=z[0].trim()||BAU; L=z.filter(x=>x.startsWith("- ")&&x.length>3).map(x=>x.slice(2))}catch(e){}
+  $("#wneu")?.remove(); const k=document.createElement("div"); k.id="wneu"; document.body.append(k);
+  k.innerHTML=`<div class="decke dunkler" data-a="wasNeuZu"></div><div class="fenster mitte" role="dialog" aria-label="Was ist neu"><h2>Was ist neu in ${esc(bau)}</h2>${L.length?`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"<p>Die Liste lässt sich gerade nicht laden.</p>"}<div class="zeile" style="margin:0"><span class="lueck"></span>${kn("wasNeuZu","Schließen",{},"haupt")}</div></div>`;
+}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
-function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
+function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart();fassungPruefen()}
 start();
 
 /* Gewählte Zeile: Antippen oder Hineinspringen markiert sie, bis eine andere gewählt wird. Nochmal auf eine freie Stelle hebt es auf.

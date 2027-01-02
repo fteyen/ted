@@ -8,8 +8,10 @@ const opt=(w,t,a)=>`<option value="${esc(w)}"${w===a?" selected":""}>${esc(t)}</
 const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stunde`;
 const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:t.zus?"zusätzliche Stunde":t.zt?"Zeugnistag":"ohne Reihe"};
 
+/* true, sobald online eine neuere Fassung liegt (fassungPruefen) */
+let neuDa=false;
 /* Zeichen der Leiste, 24 × 24, nur Linien */
-const ZEICHEN={heim:"M20 12H5M11 6l-6 6 6 6",ein:"M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M12 6h8M12 13h8M12 20h8",torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
+const ZEICHEN={heim:"M20 12H5M11 6l-6 6 6 6",ein:"M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M12 6h8M12 13h8M12 20h8",torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8",neu:"M20 4v6h-6M20 10a8 8 0 1 0 0 5"};
 const bild=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ZEICHEN[n]}"/></svg>`;
 /* Einträge und Benoten sind dieselbe Ansicht mit demselben Zeitraum (ui.ber), ui.zeig sagt, welcher Reiter offen ist */
 const einTab=()=>ui.v==="noten"&&ui.zeig==="ein";
@@ -19,7 +21,7 @@ function kopf(){
   const j=jetzt(), R=[["plan","Stundenplan"],["stunde","Sitzplan"],["ein","Einträge"],["noten","Benoten"],["schrift","Schriftliches"],["offen","Offenes"],["kind","Schüler"],["reihen","Reihen"],["einst","Einrichten"]];
   return `<b><img src="bild.svg" alt="" width="24" height="24">Ted</b>${j.t?kn("jetzt",`<small>${j.laeuft?"Jetzt:":"Nächste:"}</small>${esc(gName(j.t.g))}${j.laeuft?"":`<small>${langDatum(j.t.d).slice(0,9)}</small>`}`,{},"haupt"):""}
   <nav>${R.map(([v,n])=>kn("ansicht",bild(v)+n+(v==="offen"?mahnZahl():""),{v},"",v==="ein"?einTab():ui.v===v&&!(v==="noten"&&einTab()))).join("")}</nav><span class="lueck"></span>
-  ${kn("sperren",bild("sperren")+"Sperren")}`;
+  ${neuDa?kn("neuLaden",bild("neu")+"Neu laden",{},"neul"):""}${kn("sperren",bild("sperren")+"Sperren")}`;
 }
 /* Aufbau jeder Ansicht: schmale Zeile oben, darunter der Inhalt (scrollt für sich), rechts Werkzeuge, dazu ein Klappfeld für Seltenes */
 /* beim Umsetzen der Plätze hat der Entwurf eigene Schritte (ui.er) */
@@ -682,7 +684,7 @@ function vEinst(){
     <div class="zeile"><span class="lab">Fachfarbe oben</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("kopfFarbe",n,{w},"",kopfbunt===(w==="1"))).join("")}</span><span class="leise">Klasse und Fach in der Kopfzeile wie im Stundenplan, nur auf diesem Gerät</span></div>
     <div class="zeile"><span class="lab">Im Stundenplan markieren</span>${LARTEN.map(a=>kn("markArt",a,{w:a},"",markArten().includes(a))).join("")}<span class="leise">Streifen in dieser Stunde und Hinweis in der Stunde davor</span></div>
     <div class="kacheln">${[["hell","Hell"],["dunkel","Dunkel"]].map(kachel).join("")}</div></div>
-    <div class="karte"><h2>Ted</h2><p class="leise" style="margin-top:0">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p><div class="zeile" style="margin:0">${kn("neuLaden","Ted neu laden")}<span class="leise">Holt die neueste Fassung aus dem Internet. Deine Daten bleiben, danach meldest du dich neu an.</span></div></div>`;
+    <div class="karte"><h2>Ted</h2><p class="leise" style="margin-top:0">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])} (${FASSUNG})</p>${neuDa?"<p><b>Eine neue Fassung steht bereit.</b></p>":""}<div class="zeile" style="margin:0">${kn("neuLaden","Ted neu laden",{},neuDa?"haupt":"")}${kn("wasNeu","Was ist neu")}<span class="leise">Holt die neueste Fassung aus dem Internet. Deine Daten bleiben, danach meldest du dich neu an.</span></div></div>`;
   }
   return bau(oben,x);
 }

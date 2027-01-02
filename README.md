@@ -1,6 +1,6 @@
 # Ted
 
-Noten, Sitzplan und Stundenplan für Lehrkräfte. Läuft im Browser und als installierte App auf jedem Betriebssystem, auch ohne Internet.
+Deine Lehrer-App. Läuft im Browser und als installierte App auf jedem Betriebssystem, auch ohne Internet.
 
 - Alle Daten bleiben verschlüsselt auf dem eigenen Gerät, es gibt keinen Server.
 - Auf Wunsch öffnet Ted auch mit der Gerätesperre (Fingerabdruck, Gesicht, PIN; als Passkey) oder Zahlencode, nur auf dem jeweiligen Gerät.

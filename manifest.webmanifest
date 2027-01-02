@@ -1,7 +1,7 @@
 {
  "name": "Ted",
  "short_name": "Ted",
- "description": "Noten, Sitzplan und Stundenplan",
+ "description": "Deine Lehrer-App",
  "lang": "de",
  "start_url": "./index.html",
  "scope": "./",
