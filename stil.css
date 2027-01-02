@@ -341,3 +341,7 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .oben .wg button{height:32px;min-width:80px;padding:0 28px;border:0;box-shadow:inset 0 0 0 1px var(--li)}.oben .wg .wkl{padding:0 10px;font-weight:600}.oben .wg .wkl:not([aria-pressed=true]){background:var(--fl);color:var(--tx)}
 .oben .wg button::before{content:"";position:absolute;inset:-4px -3px}
 @media(hover:hover){.oben .wg .wkl:not([aria-pressed=true]):hover{background:var(--frei);box-shadow:inset 0 0 0 1px var(--blau)}}
+/* Schnellauswahl beim Thema der Stunde */
+.thv{position:fixed;z-index:38;display:grid;background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li)}
+.thv button{display:flex;align-items:center;justify-content:space-between;gap:12px;height:auto;min-height:44px;padding:6px 12px;text-align:left;white-space:normal;background:transparent;box-shadow:none;border-bottom:1px solid var(--li2)}.thv button:last-child{border-bottom:0}.thv b{overflow-wrap:anywhere}.thv span{flex:none;max-width:55%;font-size:14px;color:var(--tx2)}
+@media(hover:hover){.thv button:hover{background:var(--frei)}}

@@ -390,7 +390,7 @@ document.addEventListener("click",ev=>{
 });
 document.addEventListener("change",ev=>{
   const el=ev.target; if(el.classList.contains("note")) return notenEingabe(el);
-  const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),el.tagName==="SELECT"?0:150);
+  const f=C[el.dataset.c]; if(!f) return; const r=f(el); if(r===1&&S&&$(".rueck")) $(".rueck").disabled=!kannZurueck(); if(r!==1&&!(r instanceof Promise)) setTimeout(()=>zeichne(),el.tagName==="SELECT"?0:150);
 });
 /* die Gruppenarbeit entsteht mit der ersten Eingabe im Sitzplan; Rückgängig nimmt beides zusammen zurück */
 function lstTermin(l,f,w){
@@ -556,3 +556,36 @@ function obenKnopf(){
   T?T.insertAdjacentHTML("afterend",k):f.insertAdjacentHTML("beforeend",k);
 }
 addEventListener("resize",obenKnopf);
+
+/* ---------- Schnellauswahl beim Thema der Stunde ---------- */
+/* vorheriges Thema, dazu bei verknüpften Reihen das Thema der anderen Klassen: dieselbe Stunde der Reihe, sonst deren letztes */
+function themaTipps(t){
+  const L=[], dazu=(wo,x)=>{if(x&&x!==stdThema(t)&&!L.some(q=>q.x===x))L.push({wo,x})}, T=termine(t.g), v=vorStunde(t);
+  const alt=T.slice(0,T.indexOf(t)).findLast(q=>!q.aus&&stdThema(q)); if(alt) dazu(alt===v?"Letzte Stunde":langDatum(alt.d).slice(0,9),stdThema(alt));
+  const r=t.r&&reihe(t.r);
+  for(const g of rvMit(t.g)){
+    const Q=termine(g).filter(q=>!q.aus), n=klasse(gruppe(g).kl).name;
+    const gleich=r&&Q.find(q=>{const x=q.r&&reihe(q.r);return x&&(r.v?x.v===r.v:rGleich(x.titel)===rGleich(r.titel))&&q.n1<=t.n2&&t.n1<=q.n2&&stdThema(q)});
+    if(gleich) dazu(n+", gleiche Stunde",stdThema(gleich));
+    const zuletzt=Q.findLast(q=>q.d<=t.d&&stdThema(q)); if(zuletzt) dazu(n+", "+langDatum(zuletzt.d).slice(0,9),stdThema(zuletzt));
+  }
+  return L;
+}
+const themaFeld=e=>S&&e?.matches?.("[data-c=stundenThema],[data-c=nzStd][data-f=th]")?e:null;
+function themaZu(){$(".thv")?.remove()}
+function themaAuf(el,alle){
+  themaZu(); const t=terminAus(el.dataset.key||ui.key); if(!t) return;
+  const w=alle?"":el.value.trim().toLowerCase(), L=themaTipps(t).filter(q=>q.x.toLowerCase().includes(w)&&q.x!==el.value.trim()); if(!L.length) return;
+  const d=document.createElement("div"); d.className="thv"; d.setAttribute("role","group"); d.setAttribute("aria-label","Themen zur Auswahl");
+  d.innerHTML=L.map(q=>`<button type="button" tabindex="-1" data-thema="${esc(q.x)}"><b>${esc(q.x)}</b><span>${esc(q.wo)}</span></button>`).join("");
+  document.body.append(d);
+  const z=zoom(), r=el.getBoundingClientRect(), b=Math.max(r.width/z,300), h=d.offsetHeight, unten=r.bottom/z+h+4<innerHeight/z;
+  d.style.width=b+"px"; d.style.left=Math.max(6,Math.min(r.left/z,innerWidth/z-b-6))+"px"; d.style.top=(unten?r.bottom/z+2:Math.max(4,r.top/z-d.offsetHeight-2))+"px";
+  d.addEventListener("pointerdown",ev=>ev.preventDefault()); d.addEventListener("mousedown",ev=>ev.preventDefault());
+  d.addEventListener("click",ev=>{const k=ev.target.closest("button");if(!k)return;ev.stopPropagation();el.value=k.dataset.thema;themaZu();el.dispatchEvent(new Event("change",{bubbles:true}));el.blur()});
+}
+document.addEventListener("focusin",ev=>{const e=themaFeld(ev.target);if(e)themaAuf(e,1);else themaZu()});
+document.addEventListener("focusout",ev=>{if(themaFeld(ev.target))setTimeout(()=>{if(!themaFeld(document.activeElement))themaZu()},120)});
+document.addEventListener("input",ev=>{const e=themaFeld(ev.target);if(e)themaAuf(e)});
+document.addEventListener("scroll",ev=>{if($(".thv")&&!ev.target.closest?.(".thv"))themaZu()},true);
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$(".thv")){themaZu();ev.stopPropagation()}},true);
