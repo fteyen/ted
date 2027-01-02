@@ -23,10 +23,23 @@ function feiertag(d){
   if(!feiertage[j]){const o=ostern(+j);feiertage[j]={[j+"-01-01"]:"Neujahr",[plus(o,-2)]:"Karfreitag",[plus(o,1)]:"Ostermontag",[j+"-05-01"]:"Tag der Arbeit",[plus(o,39)]:"Christi Himmelfahrt",[plus(o,50)]:"Pfingstmontag",[plus(o,60)]:"Fronleichnam",[j+"-10-03"]:"Tag der Deutschen Einheit",[j+"-11-01"]:"Allerheiligen",[j+"-12-25"]:"1. Weihnachtstag",[j+"-12-26"]:"2. Weihnachtstag"}}
   return feiertage[j][d]||"";
 }
-function frei(d){
+/* an einem Tag ohne Unterricht steht hier der Grund; mit g auch, was nur für diese Gruppe gilt */
+function frei(d,g){
   const f=feiertag(d); if(f) return f;
   const x=FERIEN.find(f=>d>=f[1]&&d<=f[2]); if(x) return x[0];
-  const y=S.frei.find(f=>d>=f.von&&d<=(f.bis||f.von)); return y?(y.name||"Frei"):"";
+  const y=S.frei.find(f=>d>=f.von&&d<=(f.bis||f.von)); if(y) return y.name||"Frei"; const u=utAm(d,g); return u&&!u.n?u.name:"";
+}
+/* Unterricht an Beratungstagen, Konferenzen und Zeugnistagen. S.ut[f] = 0 frei, 99 ganzer Tag, sonst bis zu dieser Stunde; fehlt es, gilt die Vorgabe hier.
+   S.ut.nur10 = die Konferenz der Klasse 10 betrifft nur Klasse 10. An verkürzten Tagen laufen keine Reihen (zt in termine). */
+const UTAGE=[["b1","Beratungstag",0],["b2","Beratungstag",0],["zk","Zeugniskonferenz",0],["zk2","Zeugniskonferenz",0],["zk10","Zeugniskonferenz Klasse 10",0],["hz","Zeugnisse",3],["bis","Zeugnisse",3],["zg10","Zeugnisse Klasse 10",3]];
+const utTag=(f,s=S)=>f==="bis"?s.jahr.bis:s.eck[f], utWert=(f,s=S)=>s.ut?.[f]??UTAGE.find(u=>u[0]===f)[2];
+function utAm(d,g){
+  let x=null;
+  for(const [f,name] of UTAGE) if(utTag(f)===d){
+    if((f==="zg10"||f==="zk10"&&S.ut?.nur10)&&!(g&&istZehn(g))) continue;
+    const n=utWert(f); if(!x||n<x.n) x={f,n,name};
+  }
+  return x;
 }
 
 /* erster Unterrichtstag nach den Halbjahreszeugnissen */
@@ -115,19 +128,20 @@ function termine(g){
   const AB=cache.abw??=Object.entries(S.abw||{}).reduce((o,[k,x])=>{const [d,s]=k.split("|");if(!x.g||gruppe(x.g))(o[d]??=[]).push([+s,x]);return o},{});
   const liste=[];
   for(let d=S.jahr.von,ende=endeFuer(g);d<=ende;d=plus(d,1)){
-    const w=W.findLast((w,i)=>!i||w.ab<=d); let b=w.bloecke[tagNr(d)]; if(!b&&!AB[d]||frei(d)) continue;
+    const w=W.findLast((w,i)=>!i||w.ab<=d); let b=w.bloecke[tagNr(d)]; if(!b&&!AB[d]||frei(d,g)) continue;
     if(AB[d]){const s=new Set(w.slots[tagNr(d)]),von={};for(const [n,x] of AB[d]){s.delete(n);if(x.g===g){s.add(n);von[n]=x.i||"a"}}b=inBloecke([...s],von)}
-    for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
+    const u=utAm(d,g), zt=u&&u.n<99; if(zt) b=b.filter(x=>x.std<=u.n).map(x=>({...x,len:Math.min(x.len,u.n-x.std+1)}));
+    for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus,...(zt?{zt:1}:{})})}
   }
   /* geplante Arbeiten mit Schulstunde: außerhalb des Stundenplans entsteht eine zusätzliche Stunde (zus), die nicht zur Reihe zählt */
   let mehr=0;
-  for(const l of S.lst) if(l.g===g&&l.std&&l.d>=S.jahr.von&&l.d<=S.jahr.bis&&!frei(l.d)) for(let s=l.std,e=l.std+(l.len||1);s<e;){
+  for(const l of S.lst) if(l.g===g&&l.std&&l.d>=S.jahr.von&&l.d<=S.jahr.bis&&!frei(l.d,g)) for(let s=l.std,e=l.std+(l.len||1);s<e;){
     const da=liste.find(t=>t.d===l.d&&s>=t.std&&s<t.std+t.len); if(da){s=da.std+da.len;continue}
     let n=1; while(s+n<e&&!liste.some(t=>t.d===l.d&&t.std===s+n)) n++;
     const key=g+"|"+l.d+"|"+s; liste.push({g,d:l.d,std:s,len:n,key,aus:!!S.std[key]?.aus,zus:1}); mehr=1; s+=n;
   }
   if(mehr) liste.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.std-b.std);
-  verteile(liste.filter(t=>!t.zus),S.reihen.filter(r=>r.g===g),(t,r,n)=>{t.r=r.id;t.n1=n+1;t.n2=n+t.len});
+  verteile(liste.filter(t=>!t.zus&&!t.zt),S.reihen.filter(r=>r.g===g),(t,r,n)=>{t.r=r.id;t.n1=n+1;t.n2=n+t.len});
   return cache[c]=liste;
 }
 /* Reihen der Folge nach auf die Stunden legen; rechnet auch die Vorschau beim Ziehen (reihen.js) */
@@ -141,8 +155,11 @@ function verteile(liste,R,setz){
     setz(t,R[i],n); n+=t.len;
   }
 }
-/* Unterricht nach Stundenplan, ohne Ausfall und ohne zusätzliche Stunden */
-const planStd=g=>termine(g).filter(t=>!t.aus&&!t.zus);
+/* Unterricht nach Stundenplan, ohne Ausfall, zusätzliche Stunden und verkürzte Zeugnistage */
+const planStd=g=>termine(g).filter(t=>!t.aus&&!t.zus&&!t.zt);
+/* zwischen dem Ende der Noteneingabe und den Zeugnissen plant Ted nichts Schriftliches */
+const nachSchluss=(g,d)=>{const a=fristen("z2",g)[0],b=fristen("z4",g)[0];return !!(a&&d>a&&d<=S.eck.hz||b&&d>b)};
+const schreibbar=(g,L)=>L.filter(t=>!t.zt&&!nachSchluss(g,t.d));
 /* welche Reihe an einem Tag läuft */
 const reiheAm=(g,d)=>reihe(termine(g).findLast(t=>t.r&&t.d<=d)?.r);
 function spanne(r){
@@ -531,6 +548,10 @@ function notizZu(n,s=S){
   if(n.a==="z"){const z=n.r.split("@")[0],b=s.eck[z==="z1"?"b1":"b2"];return {d:n.d,zu:z==="z2"?"Halbjahresnote":z==="z4"?"Zeugnisnote":"Beratungstag"+(b?" "+kurzDatum(b):""),fach,wo:""}}
   return {d:n.d,zu:n.a==="f"?"Ständig":"Allgemein",fach,wo:""};
 }
+/* Kategorie einer Notiz: n.kat, leer = bewusst keine. Fehlt sie, gilt der Vorschlag aus der Herkunft */
+const NKAT=[["u","Unterricht"],["g","Gespräch"],["e","Elterngespräch"],["b","Beratungstag"]], katName=k=>NKAT.find(x=>x[0]===k)?.[1]||"";
+const katVon=n=>n.kat??(n.a==="t"?"u":n.a==="z"&&/^z[13]@/.test(n.r)?"b":"");
+const katMarke=n=>(k=>k?`<span class="nkat">${katName(k)}</span>`:"")(katVon(n));
 /* alle Notizen zu einem Schüler, neueste zuerst, auch aus früheren Schuljahren */
 function notizenVon(sid){
   return Object.keys(T.jahre).filter(j=>j<=T.aktiv).flatMap(j=>{const s=j===T.aktiv?S:T.jahre[j];return (s.notiz||[]).filter(n=>n.s===sid&&!(n.a==="f"&&j===T.aktiv)).map(n=>({n,jahr:j,alt:j!==T.aktiv,...notizZu(n,s)}))}).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.n.i-a.n.i);

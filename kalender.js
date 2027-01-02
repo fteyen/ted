@@ -15,7 +15,7 @@ function kalMonat(L){
   const [j,m]=kal.m.split("-").map(Number), vor=(new Date(j,m-1,1,12).getDay()+6)%7, n=new Date(j,m,0).getDate();
   let x=["Mo","Di","Mi","Do","Fr","Sa","So"].map(t=>`<span class="wt">${t}</span>`).join("")+"<span></span>".repeat(vor);
   for(let i=1;i<=n;i++){
-    const d=kal.m+"-"+String(i).padStart(2,"0"), T=L.filter(l=>l[0]===d&&l[2]!=="h"), t=T.find(l=>l[2]!=="f"), frei=FERIEN.some(f=>d>=f[1]&&d<=f[2])||S.frei.some(f=>d>=f.von&&d<=(f.bis||f.von));
+    const d=kal.m+"-"+String(i).padStart(2,"0"), T=L.filter(l=>l[0]===d&&l[2]!=="h"), t=T.find(l=>l[2]!=="f"), frei=FERIEN.some(f=>d>=f[1]&&d<=f[2])||S.frei.some(f=>d>=f.von&&d<=(f.bis||f.von))||utAm(d)?.n===0;
     x+=`<button data-a="kalTag" data-d="${d}" class="${[frei?"frei":"",(vor+i-1)%7>4?"we":"",t?"mitT":"",d===heute()?"heute":"",kalArt(d)].filter(Boolean).join(" ")}"${t?` style="--c:${KALFARBE[t[2]]}"`:""} aria-label="${langDatum(d)}${T.length?", "+esc(T.map(l=>l[1]).join(", ")):""}"${kalArt(d)==="wahl"?' aria-current="date"':""}>${i}</button>`;
   }
   return `<div class="tage">${x}</div>`;

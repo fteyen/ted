@@ -168,7 +168,7 @@ Object.assign(A,{
   rkOk:()=>{const v=rKopie(ui.g),n=v.N.length;aendern(()=>{for(const r of v.N)S.reihen.push({...r,id:"r"+S.nr++})},(n===1?"„"+v.N[0].titel+"“":n+" Reihen")+" aus "+v.x.name+(v.x.jahr===T.aktiv?"":" ("+v.x.jahr+")")+" übernommen."+rvAuch(ui.g));ui.rkop=null;zeichne()},
   rNeu:()=>{ui.rw=ui.rkop=null;ui.rneu={titel:"",std:0,ab:""};zeichne();$('[data-k="rneu"]')?.focus()},
   /* Vorschlag: letzte Stunde der Reihe, aber nicht in der Vergangenheit */
-  rArbeit:d=>{const r=reihe(d.id),T=rStunden(r.g),q=rLage(T,rVon(r.g))[r.id],t=T.slice(q.i0,q.i1+1).findLast(t=>t.d>=heute())||T[q.i1];aendern(()=>{S.lst.push({id:"l"+S.nr++,...lstBau(d.art,r.g,t),titel:d.art+" "+r.titel,std:t.std,...(t.len>1?{len:t.len}:{}),r:r.id})},d.art+" am "+langDatum(t.d).slice(0,9)+" geplant. Datum und Stunde kannst du ändern.");zeichne()},
+  rArbeit:d=>{const r=reihe(d.id),T=rStunden(r.g),q=rLage(T,rVon(r.g))[r.id],L=schreibbar(r.g,T.slice(q.i0,q.i1+1)),t=L.findLast(t=>t.d>=heute())||L.at(-1)||schreibbar(r.g,T).findLast(t=>t.d<=T[q.i1].d)||T[q.i1];aendern(()=>{S.lst.push({id:"l"+S.nr++,...lstBau(d.art,r.g,t),titel:d.art+" "+r.titel,std:t.std,...(t.len>1?{len:t.len}:{}),r:r.id})},d.art+" am "+langDatum(t.d).slice(0,9)+" geplant. Datum und Stunde kannst du ändern.");zeichne()},
   rNeuWeg:()=>{ui.rneu=null;zeichne()},
   rAnlegen:()=>{const t=($('[data-k="rneu"]')?.value||"").trim();if(!t){melde("Trage zuerst das Thema ein.",1);return $('[data-k="rneu"]')?.focus()}
     ui.rneu.titel=t;const g=ui.g,v=rNeu(g);let id;rSetzen(g,v.R.map(r=>r.id==="neu"?{...r,titel:t,id:"?"}:r));const r=S.reihen.find(r=>r.id==="?");id=r.id="r"+S.nr++;speichern();ui.rneu=null;ui.rw=null;melde(rText(g,id));zeichne()},

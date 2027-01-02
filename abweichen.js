@@ -140,3 +140,53 @@ Object.assign(A,{
   paPlan:()=>abwZurueck(ui.pf)
 });
 Object.assign(C,{paBis:el=>{const f=ui.pf;f.bis=el.value>f.d?el.value:"";if(el.value&&!f.bis)melde("Wähle einen Tag nach dieser Stunde.",1)}});
+
+/* ---------- Unterricht an Beratungstagen, Konferenzen und Zeugnistagen (S.ut, siehe kern.js) ---------- */
+const utName=f=>UTAGE.find(u=>u[0]===f)[1]+" "+kurzDatum(utTag(f));
+/* Schalter unter dem Datum in „Zeiträume“ */
+function utFeld(f,d){
+  if(!d||!UTAGE.some(u=>u[0]===f)) return ""; const n=utWert(f);
+  return `<div class="utf">${kn("utWahl",(n?"✓ ":"")+"Unterricht",{f},"vs",n>0)}${n?`<select data-c="utBis" data-f="${f}" aria-label="Unterricht, ${esc(utName(f))}">${Array.from({length:stdZahl()-1},(_,i)=>opt(i+1,"bis "+(i+1)+". Std.",n)).join("")}${opt(99,"ganzer Tag",n)}</select>`:f==="zk10"?`<select data-c="utNur" aria-label="Für welche Klassen ist frei">${opt("","frei für alle",S.ut?.nur10?"1":"")}${opt("1","frei nur für 10",S.ut?.nur10?"1":"")}</select>`:'<span class="leise">frei</span>'}</div>`;
+}
+/* nach dem Umstieg: an diesen Tagen stehen schon Einträge */
+const utHinweis=()=>S.utAlt?.length&&!jahrZu()?`<div class="erin"><span><b>${esc(S.utAlt.map(utName).join(", "))}:</b> Dort stehen schon Einträge in Stunden, die sonst ausfallen.</span>${kn("utFrei","Unterrichtsfrei machen")}${kn("utLass","Unterricht lassen")}</div>`:"";
+/* Ändert Tage oder Schalter. Fallen dadurch Stunden mit Einträgen aus, fragt Ted vorher und löscht sie mit. */
+let utOffen=null;
+function utMach(fn,text,abs,ja){
+  jahrPruefen();
+  const alt={ut:S.ut,eck:S.eck,jahr:S.jahr}, eKey=e=>e.g+"|"+e.d+"|"+e.t, da=k=>gruppe(k.split("|")[0])&&terminAus(k), voll=k=>{const {aus,...x}=S.std[k];return Object.values(x).some(Boolean)};
+  const E=S.e.filter(e=>da(eKey(e))), N=S.notiz.filter(n=>n.a==="t"&&da(n.r)), I=Object.keys(S.std).filter(da), L=S.lst.filter(l=>!frei(l.d,l.g));
+  Object.assign(S,{ut:{...S.ut},eck:{...S.eck},jahr:{...S.jahr}}); fn(); neuRechnen();
+  const weg=k=>{const [g,d]=k.split("|");return !terminAus(k)&&!!utAm(d,g)}, e=new Set(E.filter(x=>weg(eKey(x)))), n=new Set(N.filter(x=>weg(x.r))), i=I.filter(weg), l=L.filter(x=>frei(x.d,x.g)&&utAm(x.d,x.g));
+  Object.assign(S,alt); neuRechnen();
+  const ne=[...e].filter(x=>!x.f).length, ni=i.filter(voll).length, tage=[...new Set([...[...e].map(x=>x.d),...[...n].map(x=>x.r.split("|")[1]),...i.map(k=>k.split("|")[1])])].sort();
+  if(!ja&&(ne||n.size||ni)){
+    utOffen={fn,text,abs}; const teile=[ne&&(ne===1?"1 Eintrag":ne+" Einträge"),n.size&&(n.size===1?"1 Notiz":n.size+" Notizen"),ni&&(ni===1?"1 Stunde mit Thema, Hausaufgabe oder Notiz":ni+" Stunden mit Thema, Hausaufgabe oder Notiz")].filter(Boolean);
+    $("#utf")?.remove(); const k=document.createElement("div"); k.id="utf"; document.body.append(k);
+    k.innerHTML=`<div class="decke dunkler" data-a="utNein"></div><div class="fenster mitte" role="alertdialog" aria-label="Einträge löschen"><h2>Einträge löschen?</h2><p>Am ${tage.map(d=>langDatum(d)).join(", ")} fallen Stunden aus, in denen schon etwas steht:</p><p><b>${teile.join(", ")}</b></p>${l.length?`<p class="leise">Bleibt stehen, bitte verschieben: ${esc(l.map(x=>x.titel+" ("+gName(x.g)+")").join(", "))}</p>`:""}<div class="zeile" style="margin:0">${kn("utNein","Abbrechen")}<span class="lueck"></span>${kn("utJa","Löschen und frei machen",{},"haupt")}</div></div>`;
+    return;
+  }
+  aendern(()=>{
+    S.ut={...S.ut}; fn(); if(abs) abschnitte(S);
+    S.e=S.e.filter(x=>!e.has(x)); S.notiz=S.notiz.filter(x=>!n.has(x)); for(const k of i) delete S.std[k];
+    if(S.utAlt){S.utAlt=S.utAlt.filter(f=>S.ut[f]===99);if(!S.utAlt.length)delete S.utAlt}
+  },text);
+}
+const utZu=()=>{utOffen=null;$("#utf")?.remove()};
+const utSatz=(f,n)=>utName(f)+": "+(n===0?"unterrichtsfrei.":n===99?"Unterricht am ganzen Tag.":"Unterricht bis zur "+n+". Stunde.");
+Object.assign(A,{
+  utWahl:({f})=>{const n=utWert(f)?0:UTAGE.find(u=>u[0]===f)[2]||99;utMach(()=>{S.ut[f]=n},utSatz(f,n));zeichne()},
+  utFrei:()=>{utMach(()=>{for(const f of S.utAlt||[])delete S.ut[f]},"Die Tage sind jetzt unterrichtsfrei.");zeichne()},
+  utLass:()=>{aendern(()=>{delete S.utAlt},"Der Unterricht bleibt an diesen Tagen stehen.");zeichne()},
+  utNein:()=>{utZu();zeichne()}, utJa:()=>{const o=utOffen;utZu();if(o)utMach(o.fn,o.text,o.abs,1);zeichne()},
+  /* alle Programmdateien am Zwischenspeicher des Browsers vorbei holen, dann neu starten. Ohne Internet startet die gespeicherte Fassung. */
+  neuLaden:async()=>{
+    melde("Ted wird neu geladen …",1); while(tresor.laeuft) await new Promise(r=>setTimeout(r,30));
+    if(tresor.offen) return melde("Neu laden geht erst, wenn alles gespeichert ist.",1);
+    const L=["./",...$$("script[src]").map(e=>e.src),...$$('link[rel="stylesheet"]').map(e=>e.href)];
+    await Promise.race([Promise.allSettled(L.map(u=>fetch(u,{cache:"reload"}))),new Promise(r=>setTimeout(r,8000))]);
+    try{await (await navigator.serviceWorker?.getRegistration())?.update()}catch(e){}
+    location.reload();
+  }
+});
+Object.assign(C,{utBis:el=>{const f=el.dataset.f,n=+el.value;utMach(()=>{S.ut[f]=n},utSatz(f,n))}, utNur:el=>{const j=el.value;utMach(()=>{if(j)S.ut.nur10=1;else delete S.ut.nur10},j?"Nur Klasse 10 hat frei.":"Alle Klassen haben frei.")}});

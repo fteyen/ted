@@ -57,7 +57,7 @@ function zeichne(oben){
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {jahrAuf,kb,tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {jahrAuf,kb,kbn,tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -199,10 +199,13 @@ const A={
   tagWeg:d=>{aendern(()=>S.tage.splice(+d.i,1),"Termin gelöscht.");zeichne()},
   tagNeu:()=>{aendern(()=>S.tage.push({name:"Beratungstag",d:S.jahr.von}));zeichne()},
   kl:d=>{ui.kl=d.k;ui.kind=ui.pop=ui.kb=null;zeichne(1)},
-  kind:d=>{if(!d.sid)return;const da=ui.v==="kind"&&ui.kind,q=ui.v==="kind"&&!ui.tipp&&klasse(ui.kl),kb=da&&ui.kb;geheZu("kind");ui.kb=kb;ui.kt=d.t||(da?ui.kt:"ueb");ui.kind=d.sid;ui.kl=(q&&leute(q).some(s=>s.id===d.sid)?q:heimat(d.sid)).id;ui.nf="";zeichne(1)},
-  notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||""};notizAuf()},
+  kind:d=>{if(!d.sid)return;const da=ui.v==="kind"&&ui.kind,q=ui.v==="kind"&&!ui.tipp&&klasse(ui.kl),kb=da&&ui.kb;geheZu("kind");ui.kb=kb;if(ui.kind!==d.sid)ui.kbn="";ui.kt=d.t||(da?ui.kt:"ueb");ui.kind=d.sid;ui.kl=(q&&leute(q).some(s=>s.id===d.sid)?q:heimat(d.sid)).id;ui.nf="";zeichne(1)},
+  notiz:d=>{const n=d.neu?null:notizAn(d.t,d.r,d.s);ui.nz={a:d.t,r:d.r,s:d.s,g:d.g,i:n?.i,x:n?.x||"",kat:n?n.kat:d.t!=="t"&&d.t!=="f"&&[S.eck.b1,S.eck.b2].includes(heute())?"b":undefined};notizAuf()},
+  nzKat:(d,el)=>{const an=el.getAttribute("aria-pressed")!=="true";ui.nz.kat=an?d.k:"";for(const b of $$(".katw button"))b.setAttribute("aria-pressed",an&&b===el)},
   /* Schülerseite: Reiter, Eintrag für eine Stunde, Blatt zum Drucken */
-  kt:d=>{ui.kt=d.w;ui.nf="";zeichne(1)}, kbl:()=>{ui.kbl=!ui.kbl;zeichne()}, kBlatt:()=>{ui.kb=ui.kb?null:1;zeichne(1)},
+  kt:d=>{ui.kt=d.w;ui.nf="";zeichne(1)}, kbl:()=>{ui.kbl=!ui.kbl;zeichne()}, kBlatt:()=>{ui.kb=ui.kb?null:1;ui.kbn="";zeichne(1)},
+  /* Notizen kommen nur mit, wenn ihre Kategorie gewählt ist; die Wahl gilt nur, solange das Blatt dieses Schülers offen ist */
+  kbNotiz:d=>{const s=ui.kbn||"";ui.kbn=s.includes(d.k)?s.replace(d.k,""):s+d.k;zeichne()},
   kAuf:d=>{ui.key=d.key;ui.pop=ui.kind;zeichne()},
   kNeu:()=>{const L=kFaecher(schueler(ui.kind)).filter(g=>!ui.kf||g.id===ui.kf).map(g=>kStunden(g)[0]).filter(Boolean).sort((a,b)=>a.d<b.d?1:-1);if(L[0])A.kAuf(L[0])},
   notizI:d=>{ui.nz={...S.notiz.find(n=>n.i==d.i)};notizAuf()},
@@ -213,8 +216,8 @@ const A={
   histOk:()=>{const q=ui.nz,x=$("#nzx").value.trim(),s=$("#nzf").value;ui.nz=null;
     if(x) aendern(()=>{if(s){const n=notizAn("t",q.r,s);if(n)n.x+=" · "+x;else S.notiz.push({i:S.nr++,a:"t",s,g:q.g,r:q.r,d:heute(),x})}else{const i=S.std[q.r]??={};i.notiz=[i.notiz,x.replace(/\s*\n\s*/g," · ")].filter(Boolean).join(" · ")}},"Notiz gespeichert.");
     ui.hs="";zeichne()},
-  nzOk:()=>{if(ui.nz.a==="neu")return A.histOk();const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,k=$("#nzk")?.value.trim().toUpperCase(),alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
-    if(alt?alt.x!==x||alt.g!==g||alt.k!==k:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x,...(q.a==="f"?{k}:{})});else if(x)Object.assign(alt,{x,g},q.a==="f"?{k}:{});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
+  nzOk:()=>{if(ui.nz.a==="neu")return A.histOk();const q=ui.nz,x=$("#nzx").value.trim(),g=$("#nzg")?.value??q.g,k=$("#nzk")?.value.trim().toUpperCase(),kat=q.kat,alt=S.notiz.find(n=>n.i===q.i);ui.nz=null;
+    if(alt?alt.x!==x||alt.g!==g||alt.k!==k||alt.kat!==kat:x) aendern(()=>{if(!alt)S.notiz.push({i:S.nr++,a:q.a,s:q.s,g,r:q.r,d:heute(),x,...(q.a==="f"?{k}:{}),...(kat===undefined?{}:{kat})});else if(x)Object.assign(alt,{x,g},q.a==="f"?{k}:{},kat===undefined?{}:{kat});else S.notiz=S.notiz.filter(n=>n!==alt)},x?"Notiz gespeichert.":"Notiz gelöscht.");
     zeichne()},
   nzWeg:d=>{ui.nz=null;aendern(()=>{S.notiz=S.notiz.filter(n=>n.i!=d.i)},"Notiz gelöscht.");zeichne()},
   fix:()=>{const B=bereich(),ohne=sch(ui.g).filter(s=>!note("z",B.id+"@"+ui.g,s.id,"e")).length;
@@ -248,7 +251,7 @@ const A={
   lstAus:d=>{aendern(()=>{(S.std[d.key]??={}).aus=true},gName(d.key.split("|")[0])+" fällt dort aus. Die Reihe verschiebt sich nach hinten.");zeichne()},
   /* zentrale Arbeit: gleicher Termin für die Parallelklassen */
   lstAuch:d=>{const l=S.lst.find(l=>l.id===d.id),G=rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d));aendern(()=>{for(const g of G)S.lst.push({...structuredClone(l),id:"l"+S.nr++,g,r:undefined,ns:undefined,...(l.rg!==undefined?{rg:""}:{}),noten:{},uok:{},bok:{},hok:{}})},l.titel+" auch für "+G.map(gName).join(", ")+" geplant.");zeichne()},
-  neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),T=termine(ui.g).filter(t=>!t.aus),t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
+  neueLst:d=>{ui.lz="";ui.menue=null;const h=heute(),A0=termine(ui.g).filter(t=>!t.aus),T0=schreibbar(ui.g,A0),T=T0.length?T0:A0,t=T.filter(t=>t.d<=h).at(-1)||T[0];aendern(()=>{const l={id:"l"+S.nr++,...lstBau(d.art,ui.g,t)};S.lst.push(l);ui.lst=l.id},d.art+" angelegt.");zeichne()},
   lstLoeschen:()=>{const l=aktLst();aendern(()=>{S.lst=S.lst.filter(x=>x!==l);S.notiz=S.notiz.filter(n=>!(n.a==="l"&&n.r===l.id));for(const k in S.std)if(S.std[k].lst===l.id)delete S.std[k].lst},l.titel+" gelöscht.");ui.lst=null;zeichne()},
   lstZu:d=>{const l=aktLst();aendern(()=>{l.zu=d.zu});zeichne()},
   grNeu:()=>{const l=aktLst();aendern(()=>{l.gn=(l.gn||0)+1});zeichne()},
@@ -339,7 +342,7 @@ const C={
   planName:el=>{ui.entwurf.name=el.value;return 1},
   endn:el=>{S.endn=+el.value;speichern()},
   ber:el=>{ui.stand=null;ui.berU=false;if(el.value==="u:"&&ui.ber!=="u:")ui.berVor=ui.ber;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
-  kind:el=>{if(!ui.kind)ui.kt="ueb";ui.kind=el.value||null;if(!ui.kind)ui.kb=null}, kz:el=>{ui.kz=el.value}, kf:el=>{ui.kf=el.value}, kStunde:el=>{ui.key=el.value}, nf:el=>{ui.nf=el.value},
+  kind:el=>{if(!ui.kind)ui.kt="ueb";ui.kbn="";ui.kind=el.value||null;if(!ui.kind)ui.kb=null}, kz:el=>{ui.kz=el.value}, kf:el=>{ui.kf=el.value}, kStunde:el=>{ui.key=el.value}, nf:el=>{ui.nf=el.value},
   aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
   lz:el=>{ui.lz=el.value;ui.lst=null}, oz:el=>{ui.oz=el.value}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
@@ -364,8 +367,8 @@ const C={
   nStd:el=>{const n=+el.value,voll=Math.max(0,...alleStd().map(p=>p.std));if(n<voll)return melde("In der "+voll+". Stunde steht noch etwas. Leere sie zuerst.",1);
     aendern(()=>{S.nStd=n;while(S.zeiten.length<n){const e=S.zeiten.at(-1)[1]||"08:00",m=Math.min(1439,+e.slice(0,2)*60+ +e.slice(3)+45);S.zeiten.push([e,String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")])}})},
   zeit:el=>{aendern(()=>{S.zeiten[el.dataset.i][el.dataset.j]=el.value});return 1},
-  jahr:el=>{if(el.value)aendern(()=>{S.jahr[el.dataset.f]=el.value;abschnitte(S)})},
-  eck:el=>{const f=el.dataset.f;if(!el.value&&f==="hz")return;aendern(()=>{S.eck[f]=el.value;abschnitte(S)},"Abschnitte sind neu berechnet.")},
+  jahr:el=>{const f=el.dataset.f,v=el.value;if(v)utMach(()=>{S.jahr[f]=v},"",1)},
+  eck:el=>{const f=el.dataset.f,v=el.value;if(!v&&f==="hz")return;utMach(()=>{S.eck[f]=v},"Abschnitte sind neu berechnet.",1)},
   springe:el=>{if(el.value[0]==="j"){A.jahrWahl({j:el.value.slice(1)});return}if(el.value)ui.w=montag(el.value)},
   zr:el=>{if(el.value)aendern(()=>{S.zeitraeume.find(z=>z.id===el.dataset.id)[el.dataset.f]=el.value})},
   frei:el=>{aendern(()=>{const f=S.frei[el.dataset.i];f[el.dataset.f]=el.value;if(f.bis<f.von)f.bis=f.von})},

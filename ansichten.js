@@ -6,7 +6,7 @@ const kn=(a,text,daten={},kl="",an)=>`<button data-a="${a}"${Object.entries(date
 const GROB=matchMedia("(pointer:coarse)").matches?' inputmode="none"':"";
 const opt=(w,t,a)=>`<option value="${esc(w)}"${w===a?" selected":""}>${esc(t)}</option>`;
 const stdText=t=>t.len>1?`${t.std}.–${t.std+t.len-1}. Stunde`:`${t.std}. Stunde`;
-const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:t.zus?"zusätzliche Stunde":"ohne Reihe"};
+const reiheText=t=>{const r=t.r&&reihe(t.r);return r?`${esc(r.titel)} · ${t.n1===t.n2?t.n1:t.n1+"–"+t.n2}/${r.std}`:t.zus?"zusätzliche Stunde":t.zt?"Zeugnistag":"ohne Reihe"};
 
 /* Zeichen der Leiste, 24 × 24, nur Linien */
 const ZEICHEN={heim:"M20 12H5M11 6l-6 6 6 6",ein:"M4 6l2 2 3-4M4 13l2 2 3-4M4 20l2 2 3-4M12 6h8M12 13h8M12 20h8",torte:"M4 20h16v-7H4zM4 16.500h16M8 13V9M12 13V9M16 13V9M8 6.500V5M12 6.500V5M16 6.500V5",plan:"M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",stunde:"M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",noten:"M4 20h16M6 20v-7h3v7M11 20V4h3v16M16 20V9h3v11",schrift:"M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4",offen:"M3 3h18v18H3zM7 12l4 4 6-8",reihen:"M3 5h9v4H3zM8 11h9v4H8zM13 17h8v4h-8z",einst:"M3 6h10M17 6h4M13 3v6h4V3zM3 17h4M11 17h10M7 14v6h4v-6z",zurueck:"M9 5L4 10l5 5M4 10h16v9h-9",notiz:"M4 20l1-5L16 4l4 4L9 19z",kind:"M8 3h8v8H8zM4 21v-6h16v6z",sperren:"M5 11h14v10H5zM8 11V3h8v8"};
@@ -55,7 +55,7 @@ const FILTER={
   filter:()=>[["alle","Alle Schüler"],["offen","Ohne Note"],["ohne","Ohne Mitarbeitseintrag"],["minus","Negative Bilanz"],["marke","Ab "+S.wert.marke+" markiert"],["fehlt","Unentschuldigt gefehlt"],["mahn","Gemahnt"]],
   mf:()=>[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]],
   sf:()=>[["","Alle Schüler"],["ohne","Benotete ausblenden"],["uok","Unterschrift fehlt"],["bok","Berichtigung fehlt"],["hok","Hefter fehlt"]],
-  nf:()=>[["","Alle Notizen"],["s","Allgemein"],["t","Aus Stunden"],["l","Schriftliches"],["z","Endnoten"]],
+  nf:()=>[["","Alle Notizen"],["s","Allgemein"],["t","Aus Stunden"],["l","Schriftliches"],["z","Endnoten"],...NKAT.map(([k,n])=>["k"+k,"Kategorie "+n])],
   lz:()=>[["","Ganzes Jahr"],...S.zeitraeume.map(z=>[z.id,z.name])],
   kz:()=>FILTER.lz(),
   /* Offenes hat einen eigenen Zeitraum, damit nichts aus dem 1. Halbjahr übersehen wird */
@@ -87,9 +87,12 @@ function vPlan(){
   for(let s=1;s<=n;s++){const z=S.zeiten[s-1]||["",""];x+=`<div class="zeit" style="grid-column:1;${platz(s,1)}"><b>${s}.</b>${z[0]}<br>${z[1]}</div>`}
   for(let i=0;i<5;i++){
     const d=plus(ui.w,i), f=d<S.jahr.von||d>S.jahr.bis?(frei(d)||"Kein Unterricht"):frei(d);
+    const u=utAm(d);
+    if(f&&u&&!u.n&&f===u.name){x+=`<div class="ferien ut" style="grid-column:${i+2};${platz(1,n)}"><b>${esc(f)}</b><span class="utb">Unterrichtsfrei</span></div>`;continue}
     if(f){x+=`<div class="ferien" style="grid-column:${i+2};${platz(1,n)}">${esc(f)}</div>`;continue}
     /* gleiche Marken hintereinander werden ein Feld */
-    const sonst=wocheAm(d).sonst.filter(p=>p.tag===i+1);
+    const sonst=wocheAm(d).sonst.filter(p=>p.tag===i+1&&!(u&&p.std>u.n));
+    if(u&&u.n<n&&!alleTermine().some(t=>t.d===d&&t.std+t.len-1>u.n)) x+=`<div class="ferien ut" style="grid-column:${i+2};${platz(u.n+1,n-u.n)}"><b>${esc(u.name)}</b><span class="utb">Unterricht bis ${u.n}. Stunde</span></div>`;
     for(const p of [...sonst].sort((a,b)=>a.std-b.std).reduce((L,p)=>{const l=L.at(-1);if(l&&l.name===p.name&&l.std+l.len===p.std)l.len++;else L.push({...p,len:1});return L},[])) x+=`<div class="marke" style="grid-column:${i+2};${platz(p.std,p.len)}">${esc(p.name)}</div>`;
     /* leere Stunden zwischen zwei belegten */
     const nach=S.lst.filter(l=>l.ns?.d===d&&l.ns.std&&nachschreiber(l).length).map(l=>({ns:l,g:l.g,d,std:l.ns.std,len:l.len||1}));
@@ -109,11 +112,11 @@ function vPlan(){
       /* in einer kurzen Stunde ist nur für zwei Zeilen Platz, dann entfällt die Reihe */
       const kurz=t.len===1&&!t.aus&&l.length+vor.length>1;
       x+=`<div class="block ${fachKlasse(g.fach)}${ui.pz?.key===t.key?" wahlb":""}${t.key===naechste?" naechste":""}${t.aus?" aus":""}${t.len>1?" lang":""}" style="grid-column:${i+2};${platz(t.std,t.len)}${neben}">
-      <button class="auf" ${ui.pa?`data-a="paWahl" data-key="${t.key}" title="Stunde ändern"`:`data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"`}><b>${esc(gName(t.g))}</b>${(a=>a?`<span class="abw">${esc(a)}</span>`:"")(abwText(t))}${l.filter(l=>!mk.includes(l.art)).map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}${th&&t.len>1?`<span class="thp">${esc(th)}</span>`:""}${kurz?"":`<span>${t.aus?"Ausfall":t.r?(t.n1===t.n2?t.n1:t.n1+"–"+t.n2)+"/"+reihe(t.r).std+" · "+esc(th&&t.len===1?th:reihe(t.r).titel):th&&t.len===1?esc(th):t.zus?"zusätzlich":"ohne Reihe"}</span>`}${t.aus?"":l.filter(l=>mk.includes(l.art)).map(l=>`<span class="lstr">${esc(l.titel)}</span>`).join("")+vor.map(l=>`<span class="lstr vor">${langDatum(l.von||l.d).slice(0,9)} ${esc(l.art)}</span>`).join("")}</button></div>`;
+      <button class="auf" ${ui.pa?`data-a="paWahl" data-key="${t.key}" title="Stunde ändern"`:`data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"`}><b>${esc(gName(t.g))}</b>${(a=>a?`<span class="abw">${esc(a)}</span>`:"")(abwText(t))}${l.filter(l=>!mk.includes(l.art)).map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}${th&&t.len>1?`<span class="thp">${esc(th)}</span>`:""}${kurz?"":`<span>${t.aus?"Ausfall":t.r?(t.n1===t.n2?t.n1:t.n1+"–"+t.n2)+"/"+reihe(t.r).std+" · "+esc(th&&t.len===1?th:reihe(t.r).titel):th&&t.len===1?esc(th):t.zus?"zusätzlich":t.zt?"Zeugnistag":"ohne Reihe"}</span>`}${t.aus?"":l.filter(l=>mk.includes(l.art)).map(l=>`<span class="lstr">${esc(l.titel)}</span>`).join("")+vor.map(l=>`<span class="lstr vor">${langDatum(l.von||l.d).slice(0,9)} ${esc(l.art)}</span>`).join("")}</button></div>`;
     }
   }
   return bau(`<h1>KW ${kw(ui.w)}</h1><span class="leise">${kurzDatum(ui.w)}–${kurzDatum(plus(ui.w,4))}${plus(ui.w,4).slice(0,4)}</span><span class="lueck"></span>${kn("paAn","Ändern",{},"",!!ui.pa)}
-  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}${Object.keys(T.jahre).length>1?`<optgroup label="Schuljahr">${Object.keys(T.jahre).sort().map(j=>opt("j"+j,(j===T.aktiv?"✓ ":"")+j)).join("")}</optgroup>`:""}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():""}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}${ht>=0&&!frei(h)?'<div class="uhrs" hidden><b></b></div>':""}</div>`);
+  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}${Object.keys(T.jahre).length>1?`<optgroup label="Schuljahr">${Object.keys(T.jahre).sort().map(j=>opt("j"+j,(j===T.aktiv?"✓ ":"")+j)).join("")}</optgroup>`:""}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():utHinweis()}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}${ht>=0&&!frei(h)?'<div class="uhrs" hidden><b></b></div>':""}</div>`);
 }
 
 /* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
@@ -301,7 +304,7 @@ function notizFenster(){
   const q=ui.nz, fest=q.a==="f", s=schueler(q.s), z=notizZu({...q,d:heute()}), G=s&&q.a==="s"?S.gruppen.filter(g=>sch(g.id).includes(s)):[];
   return `<div class="decke dunkler ganz" data-a="nzOk"></div><div class="fenster ganz" role="dialog" aria-label="Notiz"><h2>${s?esc(s.vor+" "+s.nach):"Notiz"}</h2>
   <div class="zeile">${fest?`<label>Kürzel <input id="nzk" maxlength="3" value="${esc(q.k||"")}" style="width:76px;text-transform:uppercase" aria-label="Kürzel"></label><span class="leise">Steht hinter dem Namen, ohne Kürzel ein „!“.</span>`:q.a==="s"?`<label>Fach <select id="nzg" aria-label="Fach">${opt("","Allgemein",q.g)}${G.map(g=>opt(g.id,g.fach,q.g)).join("")}</select></label>`:`<b>${esc(z.zu)}</b><span class="leise">${esc([z.fach,q.a==="t"?langDatum(z.d)+", "+z.wo:""].filter(Boolean).join(" · "))}</span>`}</div>
-  <textarea id="nzx" data-k="nzx" rows="${fest?2:5}"${fest?' placeholder="z. B. sitzt vorn (Brille)"':""} aria-label="Notiz">${esc(q.x)}</textarea>
+  <textarea id="nzx" data-k="nzx" rows="${fest?2:5}"${fest?' placeholder="z. B. sitzt vorn (Brille)"':""} aria-label="Notiz">${esc(q.x)}</textarea>${fest?"":`<div class="zeile katw" role="group" aria-label="Kategorie">${NKAT.map(([k,n])=>kn("nzKat",n,{k},"",katVon(q)===k)).join("")}</div>`}
   <div class="zeile" style="margin:12px 0 0">${q.i?kn("nzWeg","Löschen",{i:q.i}):""}<span class="lueck"></span>${kn("nzZu","Abbrechen")}${kn("nzOk","Speichern",{},"haupt")}</div></div>`;
 }
 /* eine Notiz führt zu Stunde, Arbeit oder Endnote, soweit es sie noch gibt */
@@ -505,14 +508,14 @@ function rueckZeile(l){
 function nachZeile(l){
   if(!mitNach(l)) return ""; const N=nachschreiber(l), ohne=sch(l.g).filter(s=>!l.noten[s.id]&&!l.ns?.s[s.id]).length, da=Object.keys(l.noten).length, q=l.ns||{};
   if(!N.length) return da&&ohne?`<div class="zeile">${kn("nachAn","Rest sind Nachschreiber")}<span class="leise">${ohne} ohne Note</span></div>`:"";
-  const f=q.d&&(frei(q.d)||([0,6,7].includes(tagNr(q.d))?"Wochenende":""));
-  return `<div class="zeile"><b>${N.length} Nachschreiber</b><label>Termin <input type="date" readonly data-leer data-c="nachFeld" data-f="d" value="${q.d||""}" aria-label="Nachschreibtermin"></label>${q.d?`<select data-c="nachFeld" data-f="std" aria-label="Stunde zum Nachschreiben">${opt("","Stunde …",String(q.std||""))}${Array.from({length:stdZahl()},(_,i)=>opt(String(i+1),(i+1)+". Stunde",String(q.std||""))).join("")}</select>`:""}${ohne?kn("nachAn",`Auch die ${ohne} übrigen`):""}<span class="${f?"rot":"leise"}">${f?esc(f)+": An diesem Tag ist kein Unterricht.":q.d&&!q.std?"Mit der Stunde steht der Termin im Stundenplan.":""}</span></div>`;
+  const f=q.d&&(frei(q.d,l.g)||([0,6,7].includes(tagNr(q.d))?"Wochenende":""));
+  return `<div class="zeile"><b>${N.length} Nachschreiber</b><label>Termin <input type="date" readonly data-leer data-c="nachFeld" data-f="d" value="${q.d||""}" aria-label="Nachschreibtermin"></label>${q.d?`<select data-c="nachFeld" data-f="std" aria-label="Stunde zum Nachschreiben">${opt("","Stunde …",String(q.std||""))}${Array.from({length:stdZahl()},(_,i)=>opt(String(i+1),(i+1)+". Stunde",String(q.std||""))).join("")}</select>`:""}${ohne?kn("nachAn",`Auch die ${ohne} übrigen`):""}<span class="${f?"rot":"leise"}">${f?esc(f)+": An diesem Tag ist kein Unterricht.":q.d&&nachSchluss(l.g,q.d)?"Der Termin liegt nach der Noteneingabe.":q.d&&!q.std?"Mit der Stunde steht der Termin im Stundenplan.":""}</span></div>`;
 }
 /* sagt, wo die Arbeit im Stundenplan landet */
 function planHinweis(l){
   if(mitGruppen(l)||l.art==="Hefter"||l.d<heute()&&!l.std) return "";
-  const f=frei(l.d), T=termine(l.g).filter(t=>t.d===l.d), z=T.some(t=>t.zus&&lstPasst(l,t)), a=l.std?alleTermine().filter(t=>t.g!==l.g&&t.d===l.d&&!t.aus&&t.std<l.std+(l.len||1)&&l.std<t.std+t.len):[], auch=l.std?rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d)):[];
-  const x=f?`<span class="rot">${esc(f)}: An diesem Tag ist kein Unterricht.</span>`:z?"Außerhalb deines Stundenplans. Die Arbeit steht dort als zusätzliche Stunde.":l.std?"":T.length?"":"An diesem Tag hast du die Klasse nicht. Wähle die Schulstunde, dann steht die Arbeit im Stundenplan.";
+  const f=frei(l.d,l.g), T=termine(l.g).filter(t=>t.d===l.d), z=T.some(t=>t.zus&&lstPasst(l,t)), a=l.std?alleTermine().filter(t=>t.g!==l.g&&t.d===l.d&&!t.aus&&t.std<l.std+(l.len||1)&&l.std<t.std+t.len):[], auch=l.std?rvParallel(l.g).filter(g=>!S.lst.some(q=>q.g===g&&q.art===l.art&&q.d===l.d)):[];
+  const x=f?`<span class="rot">${esc(f)}: An diesem Tag ist kein Unterricht.</span>`:nachSchluss(l.g,l.d)?'<span class="rot">Dieser Tag liegt nach dem Ende der Noteneingabe.</span>':z?"Außerhalb deines Stundenplans. Die Arbeit steht dort als zusätzliche Stunde.":l.std?"":T.length?"":"An diesem Tag hast du die Klasse nicht. Wähle die Schulstunde, dann steht die Arbeit im Stundenplan.";
   const y=a.length?"Gleichzeitig: "+a.map(t=>esc(gName(t.g))).join(", ")+".":"";
   return x||y||a.length||auch.length&&l.d>=heute()?`<div class="zeile plh"><span>${[x,y].filter(Boolean).join(" ")}</span>${!f&&auch.length&&l.d>=heute()?kn("lstAuch","Auch für "+esc(auch.map(gName).join(", ")),{id:l.id}):""}${a.filter(t=>gruppe(t.g).kl===gruppe(l.g).kl).map(t=>kn("lstAus",esc(gName(t.g))+" ausfallen lassen",{key:t.key})).join("")}${z?kn("stunde","Im Sitzplan öffnen",{key:T.find(t=>t.zus&&lstPasst(l,t)).key,m:"sitz"}):""}</div>`:"";
 }
@@ -561,7 +564,7 @@ function vReihen(){
   const oben=gruppenWahl()+`<span class="beidew">${ges2} Stunden, ${sum} verplant${sum>ges2?`, <span class="rot">${sum-ges2} zu viel</span>`:""}</span>`;
   const x=`${rPlan()}${planung(ui.g)}
   <div class="karte"><h2>Mehrere Reihen eintragen oder importieren</h2><p class="leise">Eine Reihe je Zeile. Für die gewählte Gruppe: <b>Parabeln und Brücken; 20</b>. Für andere Klassen: <b>10a; Mathematik; Parabeln und Brücken; 20</b>. Mit <b>10</b> statt 10a gilt die Zeile für alle 10. Klassen. Aus Excel kannst du die Spalten direkt einfügen.</p>
-  <textarea rows="5" data-c="imp" data-k="imp" aria-label="Reihen">${esc(ui.imp)}</textarea><div class="zeile" style="margin:10px 0"><label class="kn">Datei öffnen<input type="file" accept=".xlsx,.csv,.txt" data-c="impDatei" hidden></label>${kn("impPruefen","Prüfen")}<span class="lueck"></span>${kn("reihenVorlage","Vorlage für Excel")}</div><div data-live="imp">${impVorschau()}</div></div>`;
+  <textarea rows="5" data-c="imp" data-k="imp" aria-label="Reihen">${esc(ui.imp)}</textarea><div class="zeile" style="margin:10px 0">${kn("reihenVorlage","Vorlage für Excel")}<label class="kn">Datei öffnen<input type="file" accept=".xlsx,.csv,.txt" data-c="impDatei" hidden></label>${kn("impPruefen","Prüfen")}</div><div data-live="imp">${impVorschau()}</div></div>`;
   return bau(oben,x+`<details class="alleK"${ui.alleK?" open":""}><summary>Alle Klassen im Überblick</summary>${band}</details>`);
 }
 /* Planung nach Abschnitten: Was wird bis zum Beratungstag oder Halbjahr fertig? */
@@ -623,8 +626,8 @@ function vEinst(){
     <div class="zeile">${[...new Set([...marken2(),...(ui.pinsel?.[0]==="#"?[ui.pinsel.slice(1)]:[])])].map(m=>kn("pinsel",esc(m),{g:"#"+m},"",ui.pinsel==="#"+m)).join("")}<input id="eig" data-k="eig" placeholder="Eigene, z. B. Konferenz" aria-label="Eigene Marke" style="width:220px">${kn("markeNeu","Verwenden")}</div>
     <table class="raster"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th>${[1,2,3,4,5].map(t=>`<th>${TAGE[t]}</th>`).join("")}</tr></thead><tbody>${Array.from({length:stdZahl()},(_,i)=>S.zeiten[i]||["",""]).map((z,i)=>`<tr><td>${i+1}.</td>${[0,1].map(j=>`<td><input type="time" data-c="zeit" data-i="${i}" data-j="${j}" value="${z[j]}" aria-label="${i+1}. Stunde ${j?"Ende":"Beginn"}"></td>`).join("")}${[1,2,3,4,5].map(t=>{const p=w.plan.find(p=>p.tag===t&&p.std===i+1),m=w.sonst.find(p=>p.tag===t&&p.std===i+1);return `<td><button data-a="planFeld" data-tag="${t}" data-std="${i+1}" class="${p?fachKlasse(gruppe(p.g).fach):m?"markeF":""}" aria-label="${TAGE[t]} ${i+1}. Stunde">${p?esc(gName(p.g)):m?esc(m.name):""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
-  if(ui.kap==="zeit") x+=`<div class="karte"><h2>Beratungstage und Zeugnisse ${T.aktiv}</h2><p class="leise">Aus diesen Tagen bildet Ted alle Abschnitte zum Filtern und Planen. Noten bleiben erhalten, wenn du einen Tag verschiebst.</p>
-    ${(()=>{const e=S.eck,tag=(c,f,w,n)=>`<td><input type="date" readonly${c==="eck"&&f!=="hz"?" data-leer":""} data-c="${c}" data-f="${f}" value="${w||""}" aria-label="${n}">${w?"":'<br><span class="rot klein">bitte eintragen</span>'}</td>`;
+  if(ui.kap==="zeit") x+=`<div class="karte"><h2>Beratungstage und Zeugnisse ${T.aktiv}</h2><p class="leise">Aus diesen Tagen bildet Ted alle Abschnitte zum Filtern und Planen. Noten bleiben erhalten, wenn du einen Tag verschiebst. Mit „Unterricht“ legst du fest, ob an diesem Tag Stunden stattfinden.</p>${utHinweis()}
+    ${(()=>{const e=S.eck,tag=(c,f,w,n)=>`<td><input type="date" readonly${c==="eck"&&f!=="hz"?" data-leer":""} data-c="${c}" data-f="${f}" value="${w||""}" aria-label="${n}">${w?"":'<br><span class="rot klein">bitte eintragen</span>'}${utFeld(f,w)}</td>`;
     return `<table class="plan termine"><thead><tr><th>Termin</th><th>1. Halbjahr</th><th>2. Halbjahr<br>Klasse 5–9</th><th>2. Halbjahr<br>Klasse 10</th></tr></thead><tbody>
     <tr><td>Beginn</td>${tag("jahr","von",S.jahr.von,"Erster Schultag")}<td>${langDatum(halbjahrStart())}</td><td>${langDatum(halbjahrStart())}</td></tr>
     <tr><td>Beratungstag</td>${tag("eck","b1",e.b1,"Beratungstag 1. Halbjahr")}${tag("eck","b2",e.b2,"Beratungstag 2. Halbjahr")}<td>${e.b2?langDatum(e.b2):"–"}</td></tr>
@@ -679,7 +682,7 @@ function vEinst(){
     <div class="zeile"><span class="lab">Fachfarbe oben</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("kopfFarbe",n,{w},"",kopfbunt===(w==="1"))).join("")}</span><span class="leise">Klasse und Fach in der Kopfzeile wie im Stundenplan, nur auf diesem Gerät</span></div>
     <div class="zeile"><span class="lab">Im Stundenplan markieren</span>${LARTEN.map(a=>kn("markArt",a,{w:a},"",markArten().includes(a))).join("")}<span class="leise">Streifen in dieser Stunde und Hinweis in der Stunde davor</span></div>
     <div class="kacheln">${[["hell","Hell"],["dunkel","Dunkel"]].map(kachel).join("")}</div></div>
-    <p class="leise">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p>`;
+    <div class="karte"><h2>Ted</h2><p class="leise" style="margin-top:0">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p><div class="zeile" style="margin:0">${kn("neuLaden","Ted neu laden")}<span class="leise">Holt die neueste Fassung aus dem Internet. Deine Daten bleiben, danach meldest du dich neu an.</span></div></div>`;
   }
   return bau(oben,x);
 }

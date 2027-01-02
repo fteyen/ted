@@ -3,6 +3,13 @@
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
 ## 27.hypatia
+- Notizen haben Kategorien: Unterricht, Gespräch, Elterngespräch und Beratungstag. Ted schlägt eine passende vor, filtern geht auf der Schülerseite. Für das Blatt zum Drucken lassen sich Kategorien dazuwählen, ohne Auswahl bleibt es ohne Notizen.
+- Schüler aus Excel einlesen: Die Vorlagen stehen direkt neben „Datei wählen“.
+- Beispieldaten mit Notizen in allen Kategorien, Mahnungen und den neuen unterrichtsfreien Tagen.
+- Schalter „Unterricht“ bei Beratungstagen, Zeugniskonferenzen und Zeugnissen unter Einrichten, „Zeiträume und freie Tage“. Beratungstage und Konferenzen sind unterrichtsfrei, an Zeugnistagen ist Unterricht bis zur 3. Stunde und es läuft keine Reihe. Im Stundenplan sind diese Tage gekennzeichnet.
+- Stehen in ausfallenden Stunden schon Einträge, fragt Ted nach, bevor es sie löscht. Rückgängig holt sie zurück.
+- Ted plant Arbeiten und andere schriftliche Leistungen nicht mehr nach dem Ende der Noteneingabe und warnt bei einem späteren Datum.
+- „Ted neu laden“ unter Einrichten, „Aussehen“ holt die neueste Fassung.
 - Schülerseite mit fünf Reitern: Übersicht, Einträge, Noten, Mahnung und Notizen, für alle Fächer zusammen oder ein einzelnes Fach. Sie beginnt mit dem laufenden Halbjahr.
 - Auf der Schülerseite lassen sich Einträge hinzufügen, ändern, entschuldigen, abhaken und löschen, Noten für Themen, Arbeiten und Endnoten eintragen und Mahnungen setzen oder zurücknehmen.
 - Blatt für das Beratungsgespräch: Noten, Endnoten, Einträge und Mahnstand eines Schülers zum Drucken oder als PDF, auf Wunsch mit allen einzelnen Einträgen. Notizen stehen nicht darauf.

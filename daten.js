@@ -69,7 +69,7 @@ const DEMO_STAENDIG={"9b":[[14,"KS"],[6,"SV"],[6,"","Sitzt vorn (Brille)"],[9,"M
 function wuerfel(a){return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function leererStand(){
-  return abschnitte({version:9, thema:"hell", drehen:false,
+  return abschnitte({version:10, thema:"hell", drehen:false,
     jahr:{von:"2026-09-02",bis:"2027-07-16"},
     zeiten:[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:45","14:30"],["14:30","15:15"]],
     eck:{b1:"2026-12-03",ne:"2027-02-04",zk:"2027-02-08",hz:"2027-02-12",mn:"2027-04-12",b2:"2027-05-03",ne2:"2027-07-05",zk2:"2027-07-09",ne10:"2027-06-25",zk10:"2027-06-29",zg10:"2027-07-02"}, zeitraeume:[],
@@ -130,6 +130,13 @@ function erneuern(s){
   if(s.version===7){if(s.jahr.von.startsWith("2026"))s.eck.zk10||="2027-06-29";s.version=8}
   /* mn = Mahnungen eintragen */
   if(s.version===8){s.eck.mn||=s.jahr.von.startsWith("2026")?"2027-04-12":"";s.version=9}
+  /* ut = Unterricht an besonderen Tagen. Vergangene Schuljahre bleiben, wie sie waren; stehen sonst schon Einträge in Stunden, die jetzt ausfallen, fragt Ted zuerst (utAlt) */
+  if(s.version===9){
+    s.ut={}; const K=[...s.e.filter(e=>!e.f).map(e=>e.d+"|"+e.t),...(s.notiz||[]).filter(n=>n.a==="t"&&n.r).map(n=>n.r.split("|").slice(1).join("|")),...Object.keys(s.std||{}).filter(k=>{const {aus,...x}=s.std[k];return Object.values(x).some(Boolean)}).map(k=>k.split("|").slice(1).join("|"))].map(k=>k.split("|"));
+    if(s.jahr.bis<heute()) for(const [f] of UTAGE) s.ut[f]=99;
+    else{const L=UTAGE.filter(([f,,n])=>K.some(([d,t])=>d===utTag(f,s)&&+t>n)).map(u=>u[0]);for(const f of L)s.ut[f]=99;if(L.length)s.utAlt=L}
+    s.version=10;
+  }
   if(s.thema==="kontrast") s.thema="dunkel"; /* gibt es nicht mehr */
   delete s.farbe; s.mahn??={}; s.fest??={}; s.endn??=3; s.notiz??=[]; s.fern??=[]; s.wert.fh??=1; s.zaehlt.fh??=1;
   return s;
@@ -167,7 +174,7 @@ function demoEintraege(g,z,koennen,HEUTE){
   }
   for(const r of S.reihen.filter(r=>r.g===g.id)){
     const sp=spanne(r); if(!sp||sp.bis>HEUTE) continue;
-    const mathe=g.fach==="Mathematik", t=sp.termine[sp.termine.length-2];
+    const mathe=g.fach==="Mathematik", t=schreibbar(g.id,sp.termine.slice(0,-1)).at(-1)||schreibbar(g.id,planStd(g.id)).findLast(t=>t.d<sp.von)||sp.termine.at(-1);
     const l={id:"l"+S.nr++,g:g.id,art:mathe?"Arbeit":"Test",titel:(mathe?"Arbeit ":"Test ")+r.titel,d:t.d,u:true,b:mathe,noten:{},uok:{},bok:{}};
     const frisch=sp.bis>alt;
     for(const s of sch){
@@ -286,7 +293,7 @@ function demoEndnoten(g,HEUTE){
   for(const [z,d] of [["z1",S.eck.b1],["z2",S.eck.hz],["z3",S.eck.b2],["z4",S.jahr.bis]]){const b=S.zeitraeume.find(q=>q.id===z);if(b&&d&&d<=HEUTE){fuelleZeit(b,g);fixiere(b,g,d)}}
 }
 /* eingetragene Termine, Zeiträume und Stundenzeiten bleiben beim Neuladen stehen */
-const BEHALTEN=["thema","drehen","jahr","eck","zeitraeume","frei","tage","zeiten","nStd","fachFarbe","mark"];
+const BEHALTEN=["thema","drehen","jahr","eck","zeitraeume","frei","ut","tage","zeiten","nStd","fachFarbe","mark"];
 /* Beispieldaten erkennt Ted an den festen Kennungen; sobald eigene Klassen oder Schüler dabei sind, zählt ein Schuljahr nicht mehr dazu */
 const istDemo=s=>s.klassen.length>0&&s.klassen.every(k=>(k.id in DEMO_STAENDIG)&&k.schueler.every(x=>x.id.startsWith(k.id+"-")));
 /* Beispieldaten für das laufende und das letzte Schuljahr, ältere Beispieljahre fallen weg. Jahre mit eigenen Klassen bleiben unberührt. */
@@ -301,6 +308,34 @@ function beispielJahre(alt){
   for(const k of Object.keys(J)) if(k<vorn&&istDemo(J[k])) delete J[k];
   beispielStand(alt&&T.aktiv===name?alt:null); S.thema=aussehen.thema; S.drehen=aussehen.drehen; T.aktiv=name; J[name]=S; neuRechnen();
 }
+/* Notizen in allen Kategorien, über die Klassen verteilt; am Beratungstag nur, wenn er schon vorbei ist */
+function demoGespraeche(HEUTE){
+  const nz=(s,g,d,kat,x)=>{while(tagNr(d)%6===0)d=plus(d,-1);if(d&&d<=HEUTE)S.notiz.push({i:S.nr++,a:"s",s,g,r:"",d,x,kat})}, v=n=>plus(S.jahr.von,n);
+  nz("9b-04","9b-M",v(34),"e","Telefonat mit den Eltern: Hausaufgaben werden ab jetzt zu Hause kontrolliert.");
+  nz("9b-11","",v(48),"g","Fühlt sich am neuen Sitzplatz wohler, kann dort bleiben.");
+  nz("10a-03","10a-P",v(41),"u","Hat ein Plakat zu den Wahlen gestaltet, hängt im Flur.");
+  nz("10a-07","10a-M",v(62),"e","Eltern wünschen Übungsmaterial für die Abschlussprüfung.");
+  nz("10a-16","",v(55),"g","Sucht ein Praktikum im Handwerk, Kontakt zur Berufsberatung vermittelt.");
+  nz("10c-07","10c-M",v(70),"e","Gespräch mit Eltern: Förderkurs Mathe am Mittwoch vereinbart.");
+  nz("10c-13","10c-P",v(27),"u","Kann Diskussionen gut leiten.");
+  nz("09TE-03","09TE-T",v(50),"u","Arbeitet an der Bohrmaschine sehr sorgfältig.");
+  if(S.eck.b1) for(const [s,g,x] of [["9b-02","9b-M","Ziel: jede Stunde einmal melden."],["10a-12","10a-M","Übungsblätter zu Gleichungen mitgegeben."],["10c-09","10c-P","Zeitung lesen, Referat im 2. Halbjahr geplant."]]) nz(s,g,S.eck.b1,"b",x);
+  if(S.eck.b2) for(const [s,g,x] of [["10a-07","10a-M","Mitarbeit deutlich besser, weiter so."],["9b-04","9b-M","Hausaufgaben jetzt fast immer vollständig."]]) nz(s,g,S.eck.b2,"b",x);
+}
+/* im 2. Halbjahr rutschen einige auf 5, damit es etwas zu mahnen gibt; im 1. Halbjahr standen sie auf 4 */
+function demoSchwach(HEUTE){
+  if(HEUTE<=S.eck.hz) return;
+  for(const [g,...L] of [["9b-M","07","19"],["9b-P","14"],["10a-M","09","22"],["10a-P","20"],["10c-M","04","15"]]) for(const nr of L){
+    const sid=g.split("-")[0]+"-"+nr;
+    for(const l of S.lst) if(l.g===g&&l.noten[sid]&&l.noten[sid]!=="n.v.") l.noten[sid]=l.d>S.eck.hz?"5":"4";
+    for(const r of S.reihen) if(r.g===g&&S.noten["r|"+r.id+"|"+sid+"|m"]) S.noten["r|"+r.id+"|"+sid+"|m"]=spanne(r)?.bis>S.eck.hz?"5+":"4";
+  }
+}
+/* ist der Termin für Mahnungen vorbei, sind alle Schüler mit Stand 5 gemahnt bis auf einen je Gruppe: der bleibt zum Ausprobieren offen */
+function demoMahnungen(HEUTE){
+  if(!S.eck.mn||S.eck.mn>HEUTE) return; neuRechnen();
+  for(const g of S.gruppen) for(const s of mahnOffen(g.id).slice(1)) S.mahn[g.id+"|"+s.id]=S.eck.mn;
+}
 function demoNotizen(vor){
   for(const k in DEMO_STAENDIG) if(klasse(k)) for(const [n,q,x] of DEMO_STAENDIG[k]){
     const f=STAENDIG.find(s=>s[0]===q), nr=vor&&f?.[2]?n+3:n;
@@ -310,6 +345,7 @@ function demoNotizen(vor){
 /* füllt S: das laufende Schuljahr bis demoBis() oder, mit vor, ein ganzes abgeschlossenes Schuljahr */
 function beispielStand(alt,vor){
   S=vor||jahrStart(); if(alt) for(const f of BEHALTEN) if(alt[f]!==undefined) S[f]=structuredClone(alt[f]);
+  for(const f of alt?.utAlt||[]) delete S.ut?.[f];
   S.nStd=Math.max(6,S.nStd); neuRechnen(); if(!S.eck.b1&&!S.eck.b2&&!S.frei.length) demoTermine();
   const z=wuerfel(2027), HEUTE=vor?S.jahr.bis:demoBis(), von=S.jahr.von, j=+von.slice(0,4)+(vor?1:0), R=vor?DEMO_VORJAHR:DEMO_REIHEN;
   const zg=wuerfel(77), geb=k=>plus((k==="9b"?j-15:j-16)+"-10-01",Math.floor(zg()*365)); let nr=4100;
@@ -335,17 +371,18 @@ function beispielStand(alt,vor){
   /* Hausaufgaben in jeder zweiten Stunde und in der letzten vor heute */
   for(const g of S.gruppen) demoStunden(g,HEUTE);
   neuRechnen();
+  if(!vor) demoSchwach(HEUTE);
   /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
   for(const g of S.gruppen) demoEndnoten(g.id,HEUTE);
   if(vor) return demoNotizen(true);
-  const nz=(a,s,g,r,d,x)=>S.notiz.push({i:S.nr++,a,s,g,r,d,x}), l=S.lst.find(l=>l.g==="10a-M");
-  nz("s","10a-05","","",plus(von,69),"Möchte nach der 10 in die Oberstufe wechseln.");
+  const nz=(a,s,g,r,d,x,kat)=>S.notiz.push({i:S.nr++,a,s,g,r,d,x,...(kat?{kat}:{})}), l=S.lst.find(l=>l.g==="10a-M");
+  nz("s","10a-05","","",plus(von,69),"Möchte nach der 10 in die Oberstufe wechseln.","g");
   nz("s","10a-08","10a-M","",plus(von,90),"Hat Nachhilfe angeboten, kann anderen gut erklären.");
   nz("t","10a-05","10a-M",t.key,t.d,"Hat die Ergebnisse der Gruppe vorgestellt.");
   nz("t","10a-12","10a-M",t.key,t.d,"Aufgabe 4 noch einmal besprechen.");
   nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
   if(S.eck.b1) nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
-  technikKurs(HEUTE); politikGruppen(HEUTE); demoNotizen();
+  technikKurs(HEUTE); politikGruppen(HEUTE); demoNotizen(); demoGespraeche(HEUTE); demoMahnungen(HEUTE);
 }
 /* Beispielkurs 09 Technik: 15 Teilnehmer, 5 davon stehen schon in der 9b, die anderen 10 kommen aus Klassen ohne eigenen Unterricht.
    Eigener Zufall, damit die übrigen Beispieldaten gleich bleiben. Alle Namen sind ausgedacht. */
