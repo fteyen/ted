@@ -242,5 +242,5 @@ function beispielStand(){
   for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
 }
 /* Buildnummer Jahr.Name: Vornamen berühmter Forscherinnen und Forscher von A bis Z, jedes Jahr neu. Hochzählen nur mit hoch.mjs. */
-const BAU="27.emmy";
+const BAU="27.felix";
 const FORSCHER={ada:"Ada Lovelace, Mathematik",blaise:"Blaise Pascal, Mathematik",carl:"Carl Friedrich Gauß, Mathematik",dorothy:"Dorothy Hodgkin, Chemie",emmy:"Emmy Noether, Mathematik",felix:"Felix Klein, Mathematik",grace:"Grace Hopper, Informatik",hypatia:"Hypatia von Alexandria, Mathematik",isaac:"Isaac Newton, Physik",johannes:"Johannes Kepler, Astronomie",konrad:"Konrad Zuse, Informatik",lise:"Lise Meitner, Physik",marie:"Marie Curie, Physik und Chemie",nikolaus:"Nikolaus Kopernikus, Astronomie",otto:"Otto Lilienthal, Luftfahrt",pierre:"Pierre de Fermat, Mathematik",quirino:"Quirino Majorana, Physik",rosalind:"Rosalind Franklin, Chemie",sofja:"Sofja Kowalewskaja, Mathematik",tycho:"Tycho Brahe, Astronomie",ursula:"Ursula Franklin, Physik",vera:"Vera Rubin, Astronomie",wilhelm:"Wilhelm Conrad Röntgen, Physik",xavier:"Xavier Le Pichon, Geologie",yvonne:"Yvonne Choquet-Bruhat, Mathematik",zacharias:"Zacharias Janssen, Optik"};

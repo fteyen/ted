@@ -4,7 +4,7 @@ const ANSICHT={plan:vPlan,stunde:vStunde,noten:vNoten,schrift:vSchrift,offen:vOf
 /* ---------- Verlauf ---------- */
 /* Jeder Wechsel von Reiter, Klasse, Arbeit oder Einstellung ist ein Schritt. Der Pfeil in der Kopfzeile, die Zurück-Geste am Tablet
    und die Zurück-Taste des Browsers führen zur vorigen Seite, so wie sie verlassen wurde. */
-const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell","hist","hs","rkop"];
+const FLUECHTIG=["tipp","tippO","entwurf","er","pop","detail","nz","menue","wahl","box","imp","impOk","schnell","hist","hs","rkop","pa","pf","pz"];
 let orte=[], ortNr=0, ortLauf=Date.now(), ortGeht=false;
 const ortSig=()=>JSON.stringify([ui.v,ui.v==="noten"?einTab():0,["noten","stunde","schrift","offen","reihen"].includes(ui.v)?ui.g:0,ui.v==="einst"?ui.kap:0,ui.v==="schrift"?ui.lst:0,ui.v==="kind"?[ui.kl,ui.kind]:0].map(x=>x||0));
 const ortJetzt=()=>({v:ui.v,sig:ortSig(),ui:JSON.stringify(Object.fromEntries(Object.entries(ui).filter(([k])=>!FLUECHTIG.includes(k)))),y:$(".feld")?.scrollTop||0});
@@ -17,7 +17,7 @@ function ortMerken(y){
 /* neues Schuljahr: die alten Seiten gibt es nicht mehr */
 function ortNeu(){orte=[];ortNr=0;ortLauf=Date.now()+Math.random()}
 /* was über der Seite liegt, schließt der erste Schritt zurück */
-function deckeZu(){if(!(ui.menue||ui.pop||ui.detail||ui.nz||ui.entwurf||ui.hist))return false;ui.hist=ui.menue=ui.pop=ui.detail=ui.nz=ui.entwurf=ui.wahl=null;zeichne();return true}
+function deckeZu(){if(!(ui.menue||ui.pop||ui.detail||ui.nz||ui.entwurf||ui.hist||ui.pf))return false;ui.pf=ui.hist=ui.menue=ui.pop=ui.detail=ui.nz=ui.entwurf=ui.wahl=null;zeichne();return true}
 addEventListener("popstate",ev=>{
   const n=ev.state?.ted;
   if(document.body.classList.contains("zu")||ev.state?.lauf!==ortLauf||!orte[n]){if(ev.state?.ted!==undefined)history.back();return}
@@ -45,7 +45,7 @@ function zeichne(oben){
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf(); reiterWechsel();
-  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
+  $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.pf?abwFenster():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
   $("#leiste").innerHTML="";
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
@@ -80,7 +80,7 @@ function grEntwurf(t){entwurfAus(t);const l=grAkt(t);Object.assign(ui.entwurf,{n
 function aufbau(art,misch){const t=terminAus(ui.key);let ids=sch(t.g).map(s=>s.id);if(misch)ids=mische(ids);else ids.sort((a,b)=>{const p=ui.entwurf.sitze[a],q=ui.entwurf.sitze[b];return p[0]-q[0]||p[1]-q[1]});Object.assign(ui.entwurf,vorlage(art,ids),{art})}
 const merke=()=>ui.er.push(JSON.stringify(ui.entwurf));
 function tausche(a,z,c){const s=ui.entwurf.sitze;if(s[a][0]===z&&s[a][1]===c)return;merke();const b=Object.keys(s).find(k=>s[k][0]===z&&s[k][1]===c);const alt=s[a];s[a]=[z,c];if(b&&b!==a)s[b]=alt}
-const geheZu=v=>{ui.v=v;ui.hist=ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
+const geheZu=v=>{ui.v=v;ui.pa=ui.pf=ui.pz=ui.hist=ui.pop=ui.nz=ui.detail=ui.entwurf=ui.wahl=ui.menue=null};
 
 const A={
   ansicht:d=>{if(ui.modus==="druck")ui.modus="sitz";
@@ -469,7 +469,7 @@ $("#leiste").addEventListener("pointerdown",ev=>ev.preventDefault()); $("#leiste
 document.addEventListener("keydown",ev=>{
   const el=ev.target;
   if(el.classList?.contains("note")){if(ev.key==="Enter"||ev.key==="ArrowDown"){ev.preventDefault();/* gleich nach dem automatischen Sprung: nicht noch einen weiter */if(ev.key==="Enter"&&letzte?.z===el)letzte=null;else weiter(el,1)}else if(ev.key==="ArrowUp"){ev.preventDefault();weiter(el,-1)}}
-  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pop||ui.detail||ui.hist)){ui.pop=ui.detail=ui.hist=null;zeichne()}}
+  if(ev.key==="Escape"){if(S&&ui.nz)A.nzOk();else if(S&&(ui.pf||ui.pz)){ui.pf=ui.pz=null;zeichne()}else if(S&&(ui.pop||ui.detail||ui.hist)){ui.pop=ui.detail=ui.hist=null;zeichne()}}
   if((ev.ctrlKey||ev.metaKey)&&ev.key==="z"&&S&&!/INPUT|TEXTAREA/.test(el.tagName)){ev.preventDefault();A.zurueck()}
 });
 /* Lostippen am Computer: Buchstaben ohne Eingabefeld filtern die Schüler, Enter öffnet den ersten, Escape beendet */

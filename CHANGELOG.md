@@ -2,6 +2,9 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.felix
+- Vom Stundenplan abweichen: über „Ändern“ im Stundenplan oder mit einem Tipp auf die Klasse im Sitzplan. Andere Klasse, Vertretung, Ausfall, verlegen, tauschen, zusätzliche Stunde.
+
 ## 27.emmy
 - Gruppen gemeinsam benoten: Im Sitzplan ist jeder Tisch eine Gruppe mit Thema und Note. In Schriftliches steht jede Gruppe als Block mit ihrer Gruppennote.
 - Gruppen gelten ab dieser Stunde, bis du auf „Zurück zum normalen Sitzplan“ tippst. Andere Fächer und frühere Stunden bleiben, wie sie sind.

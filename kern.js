@@ -92,14 +92,19 @@ const alleStd=()=>wochen().flatMap(w=>[...w.plan,...w.sonst]);
 const verwaist=()=>S.e.filter(e=>gruppe(e.g)&&!terminAus(e.g+"|"+e.d+"|"+e.t));
 
 /* ---------- Termine: Stundenplan + Ferien + Ausfall, darauf die Reihen verteilt ---------- */
+/* Stunden hintereinander werden ein Block. Abweichende bleiben für sich (von), damit sie sich einzeln zurücknehmen lassen */
+const inBloecke=(L,von={})=>{const B=[];for(const s of L.sort((a,b)=>a-b)){const l=B.at(-1),q=von[s]||"";if(l&&l.std+l.len===s&&l.von===q)l.len++;else B.push({std:s,len:1,von:q})}return B};
 function termine(g){
   const c="t"+g; if(cache[c]) return cache[c];
   const W=wochen().map(w=>{const slots={}; for(const p of w.plan) if(p.g===g) (slots[p.tag]??=[]).push(p.std);
-  const bloecke={}; for(const t in slots){bloecke[t]=[];for(const s of slots[t].sort((a,b)=>a-b)){const l=bloecke[t].at(-1);if(l&&l.std+l.len===s)l.len++;else bloecke[t].push({std:s,len:1})}}
-  return {ab:w.ab,bloecke}});
+  const bloecke={}; for(const t in slots) bloecke[t]=inBloecke(slots[t]);
+  return {ab:w.ab,bloecke,slots}});
+  /* Abweichungen an einzelnen Tagen (abweichen.js) */
+  const AB=cache.abw??=Object.entries(S.abw||{}).reduce((o,[k,x])=>{const [d,s]=k.split("|");if(!x.g||gruppe(x.g))(o[d]??=[]).push([+s,x]);return o},{});
   const liste=[];
   for(let d=S.jahr.von,ende=endeFuer(g);d<=ende;d=plus(d,1)){
-    const b=W.findLast((w,i)=>!i||w.ab<=d).bloecke[tagNr(d)]; if(!b||frei(d)) continue;
+    const w=W.findLast((w,i)=>!i||w.ab<=d); let b=w.bloecke[tagNr(d)]; if(!b&&!AB[d]||frei(d)) continue;
+    if(AB[d]){const s=new Set(w.slots[tagNr(d)]),von={};for(const [n,x] of AB[d]){s.delete(n);if(x.g===g){s.add(n);von[n]=x.i||"a"}}b=inBloecke([...s],von)}
     for(const x of b){const key=g+"|"+d+"|"+x.std;liste.push({g,d,std:x.std,len:x.len,key,aus:!!S.std[key]?.aus})}
   }
   /* geplante Arbeiten mit Schulstunde: außerhalb des Stundenplans entsteht eine zusätzliche Stunde (zus), die nicht zur Reihe zählt */

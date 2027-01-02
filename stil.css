@@ -328,3 +328,10 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .nzs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.nzs button{height:auto;min-height:36px;padding:6px 10px;white-space:normal;text-align:left}.nzl+.nzs{margin-left:112px}
 .nzt{margin-top:12px;table-layout:fixed;width:100%}.nzt th:first-child{width:104px}.nzt td{vertical-align:top}.nzt tr.jetzt{background:var(--frei)}
 .nsm{margin-left:8px}.block .auf .thp{font-weight:600}
+/* vom Stundenplan abweichen */
+.block .auf .abw{align-self:flex-start;max-width:calc(100% - 16px);margin:0 8px 3px;padding:0 6px;background:var(--tx);color:var(--fl);font-weight:600}
+.block.vt .auf b{background:var(--frei)}.freistd.abwl{text-align:center;padding:4px}.block.wahlb{outline:3px solid var(--akt)}
+.plusf{height:auto;min-height:0;font-size:24px;font-weight:600;color:var(--blau);background:var(--fl)}
+.abws{padding-right:0}.woche.abwm{height:max(100dvh/var(--z,1) - 114px,var(--n)*70px + var(--p)*22px + 28px)}
+.fwahl{height:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;box-shadow:none}.fwahl::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fenster.abwf{width:600px}.abwf .pal{flex:1;display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.abwf .pal button{width:auto;min-width:0}.abwf .zeile{align-items:center}
