@@ -286,6 +286,8 @@ const A={
     if(!n||!f.length) return melde("Bitte Klasse und mindestens ein Fach angeben."); if(S.klassen.some(k=>k.name===n)) return melde("Die Klasse "+n+" gibt es schon.");
     const liste=$("#nk-liste").value.split(/\r?\n/).map(z=>z.trim()).filter(Boolean);
     aendern(()=>{for(const x of f)S.gewicht[x]??=50;const id="k"+S.nr++;S.klassen.push({id,name:n,schueler:liste.map(z=>({id:"s"+S.nr++,...nameAus(z)})).sort(nachName)});for(const x of f)S.gruppen.push({id:"g"+S.nr++,kl:id,fach:x,raum:""})},"Klasse "+n+" angelegt. Trage jetzt den Stundenplan ein.");zeichne()},
+  einVorlage:d=>{const k=d.w==="kurs";datei(`Ted Vorlage ${k?"Kurs":"Klassen"}.xlsx`,einVorlage(k));melde("Vorlage gespeichert. Ausfüllen, speichern und mit „Datei wählen“ einlesen.",1)},
+  reihenVorlage:()=>{datei("Ted Vorlage Reihen.xlsx",reihenVorlage());melde("Vorlage gespeichert. Ausfüllen, speichern und mit „Datei öffnen“ einlesen.",1)},
   einArt:d=>{ui.ein.art=d.w;einVorwahl();zeichne()},
   kursNeu:()=>{const n=$("#nu-name").value.trim(),f=$("#nu-fach").value||kursFach(n);
     if(!n) return melde("Trage zuerst den Namen des Kurses ein, z. B. 09TC.",1); if(!f) return melde("Wähle zuerst das Fach aus.",1);
@@ -350,7 +352,9 @@ const C={
   sName:el=>{const v=el.value.trim(),s=schueler(el.dataset.sid);ui.sName=null;if(!v||!s)return;const n=nameAus(v);if(n.nach===s.nach&&n.vor===s.vor)return;
     aendern(()=>{const s=schueler(el.dataset.sid);Object.assign(s,n);S.klassen.find(k=>k.schueler.includes(s)).schueler.sort(nachName)},"Name geändert: "+n.nach+", "+n.vor+".")},
   imp:el=>{ui.imp=el.value;ui.impOk=0;return 1},
-  impDatei:async el=>{const b=await el.files[0].arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
+  impDatei:async el=>{const b=await el.files[0].arrayBuffer(), k=new Uint8Array(b.slice(0,2));
+    if(k[0]===0x50&&k[1]===0x4B||k[0]===0xD0&&k[1]===0xCF){try{ui.imp=await reihenAus(b);ui.impOk=1}catch(e){melde(/Excel|Datei/.test(e.message)?e.message:"Die Datei konnte nicht gelesen werden.",1)}return zeichne()}
+    let t=new TextDecoder().decode(b);if(t.includes("\ufffd"))t=new TextDecoder("windows-1252").decode(b);ui.imp=t.replace(/^\ufeff/,"");ui.impOk=1;zeichne()},
   gr:el=>{const g=gruppe(el.dataset.id),f=el.dataset.f;aendern(()=>{g[f]=el.value})},
   wpAb:el=>{const w=wocheUi(),n=el.value;if(!n||w.erster||n===w.ab)return;if(n<=S.jahr.von||n>S.jahr.bis)return melde("Der Tag muss im Schuljahr liegen.",1);if(wochen().some(x=>x.ab===n))return melde("Ab diesem Tag gilt schon ein anderer Plan.",1);aendern(()=>{w.ab=n},"Gilt jetzt ab "+langDatum(n)+".");ui.wp=n},
   nStd:el=>{const n=+el.value,voll=Math.max(0,...alleStd().map(p=>p.std));if(n<voll)return melde("In der "+voll+". Stunde steht noch etwas. Leere sie zuerst.",1);

@@ -569,7 +569,7 @@ function vReihen(){
   const oben=gruppenWahl()+`<span class="beidew">${ges2} Stunden, ${sum} verplant${sum>ges2?`, <span class="rot">${sum-ges2} zu viel</span>`:""}</span>`;
   const x=`${rPlan()}${planung(ui.g)}
   <div class="karte"><h2>Mehrere Reihen eintragen oder importieren</h2><p class="leise">Eine Reihe je Zeile. Für die gewählte Gruppe: <b>Parabeln und Brücken; 20</b>. Für andere Klassen: <b>10a; Mathematik; Parabeln und Brücken; 20</b>. Mit <b>10</b> statt 10a gilt die Zeile für alle 10. Klassen. Aus Excel kannst du die Spalten direkt einfügen.</p>
-  <textarea rows="5" data-c="imp" data-k="imp" aria-label="Reihen">${esc(ui.imp)}</textarea><div class="zeile" style="margin:10px 0"><label class="kn">Datei öffnen<input type="file" accept=".csv,.txt" data-c="impDatei" hidden></label>${kn("impPruefen","Prüfen")}</div><div data-live="imp">${impVorschau()}</div></div>`;
+  <textarea rows="5" data-c="imp" data-k="imp" aria-label="Reihen">${esc(ui.imp)}</textarea><div class="zeile" style="margin:10px 0"><label class="kn">Datei öffnen<input type="file" accept=".xlsx,.csv,.txt" data-c="impDatei" hidden></label>${kn("impPruefen","Prüfen")}<span class="lueck"></span>${kn("reihenVorlage","Vorlage für Excel")}</div><div data-live="imp">${impVorschau()}</div></div>`;
   return bau(oben,x+`<details class="alleK"${ui.alleK?" open":""}><summary>Alle Klassen im Überblick</summary>${band}</details>`);
 }
 /* Planung nach Abschnitten: Was wird bis zum Beratungstag oder Halbjahr fertig? */

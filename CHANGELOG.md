@@ -3,6 +3,8 @@
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
 ## 27.grace
+- Schüler aus Excel einlesen: Leere Vorlagen für Klassen und Kurse zum Herunterladen.
+- Reihen importieren: Vorlage für Excel zum Herunterladen, „Datei öffnen“ liest jetzt auch .xlsx.
 - Gruppenarbeit im Sitzplan: Die Note für einen einzelnen Schüler wird jetzt auch gespeichert, wenn sie in der Notenleiste angetippt wird. Am Platz steht „eigene 4“, und eine eigene Note bleibt bei jeder Änderung der Gruppennote stehen.
 - Beispieldaten auch für das letzte Schuljahr, mit Endnoten zu beiden Beratungstagen und beiden Zeugnissen. „Beispieldaten neu laden“ behält eingetragene Termine und freie Tage und löscht ältere Beispieljahre. Schuljahre mit eigenen Klassen bleiben unberührt.
 - Ständige Notizen: SV heißt jetzt Schülervertretung, neu sind IK (Internationale Klasse), LRS, SB (Schulbegleitung) und Med (Medikament).

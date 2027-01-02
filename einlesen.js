@@ -123,9 +123,30 @@ function einPlan(){
   for(const x of K.values()) x.fehlt=x.ziel?x.ziel.schueler.filter(s=>!x.gesehen.has(s.id)):[];
   return {K:new Map([...K].sort((a,b)=>a[1].name.localeCompare(b[1].name,"de",{numeric:true}))),ohne};
 }
+/* leere Vorlage zum Ausfüllen; die Beispiele stehen auf einem eigenen Blatt, damit sie niemand mit einliest */
+function einVorlage(kurs){
+  const F=Object.keys(EINNAME).filter(f=>kurs||f!=="kurs"), wie={id:["freiwillig","Nummer aus SchILD. Daran erkennt Ted die Schüler beim nächsten Einlesen wieder."],nach:["ja",""],vor:["ja",""],gs:["freiwillig","m, w oder d"],geb:["freiwillig","Tag.Monat.Jahr"],
+    kl:kurs?["freiwillig","Klasse, aus der die Schüler kommen"]:["ja","zum Beispiel 9a oder 09A"],kurs:["ja","Kürzel des Kurses, zum Beispiel 09TC"]};
+  const bsp=[["1001","Muster","Mia","w",{d:"2011-05-03"},"9a","09TC"],["1002","Beispiel","Tom","m",{d:"2011-11-21"},"9b","09TC"]].map(z=>z.slice(0,F.length));
+  return excel([{name:kurs?"Kurs":"Klassen",zeilen:[F.map(f=>EINNAME[f])]},
+    {name:"So geht es",zeilen:[["Spalte","Ausfüllen","Hinweis"],...F.map(f=>[EINNAME[f],...wie[f]]),[],["Trage auf dem ersten Blatt einen Schüler je Zeile ein, so wie hier:"],F.map(f=>EINNAME[f]),...bsp]}]);
+}
+/* Vorlage für die Reihen: erstes Blatt leer, auf dem zweiten stehen Beispiele und die eigenen Klassen mit Fach */
+function reihenVorlage(){
+  const kopf=["Klasse","Fach","Titel der Reihe","Stunden","Beginn"], [a,b]=S.gruppen.length>1?S.gruppen:[S.gruppen[0],S.gruppen[0]], z=(g,...r)=>[g?klasse(g.kl).name:"9a",g?.fach||"Mathematik",...r];
+  return excel([{name:"Reihen",zeilen:[kopf]},{name:"So geht es",zeilen:[["Spalte","Ausfüllen","Hinweis"],["Klasse","ja","Mit 10 statt 10a gilt die Zeile für alle 10. Klassen."],["Fach","ja",""],["Titel der Reihe","ja",""],["Stunden","ja","Länge in Unterrichtsstunden"],["Beginn","freiwillig","Tag.Monat.Jahr, sonst schließt die Reihe an die vorige an"],[],
+    ["Trage auf dem ersten Blatt eine Reihe je Zeile ein, in der Reihenfolge des Unterrichts, so wie hier:"],kopf,z(a,"Erste Reihe",20),z(a,"Zweite Reihe",16),z(b,"Reihe mit festem Beginn",12,{d:S.jahr.von}),[],["Deine Klassen und Fächer:"],...S.gruppen.map(g=>z(g))]}]);
+}
+/* Excel-Datei mit Reihen als Text, eine Zeile je Reihe; Überschriften fallen weg, ein Excel-Datum wird lesbar */
+async function reihenAus(puffer){
+  const Z=(await xlsxLesen(puffer))[0].zeilen.filter(z=>!z.some(c=>/^(stunden|std\.?|stundenzahl)$/i.test(c))).map(z=>z.map((c,i)=>(i===4||z.length===3&&i===2?datumText(einGeb(c))||c:c).replace(/;/g,",")).join(";"));
+  if(!Z.length) throw new Error("In der Datei stehen noch keine Reihen. Trage sie unter den Überschriften ein.");
+  return Z.join("\n");
+}
 async function einDatei(f){
   try{
     const b=await xlsxLesen(await f.arrayBuffer()), faech=Object.fromEntries([...new Set(S.gruppen.map(g=>g.fach))].map(n=>[n,1])), k=einKopf(b);
+    if(!k.zeilen.length) throw new Error("In der Datei stehen noch keine Schüler. Trage sie unter den Überschriften ein.");
     /* ein Kurs, wenn es eine Spalte Kurs gibt oder die Datei so heißt, z. B. „Kurs 09TC.xlsx“ */
     const kurse=k.sp.kurs<0?[]:k.zeilen.map(z=>(z[k.sp.kurs]||"").trim()).filter(Boolean), name=/(?:^|[^A-Za-z0-9])(\d{1,2}[A-Z]{2,4}\d?)(?![A-Za-z0-9])/.exec(f.name)?.[1]||"";
     if(!kurse.length) k.sp.kurs=-1;
@@ -173,7 +194,7 @@ function kursUebernehmen(L){
 }
 function einKarte(){
   const E=ui.ein, kurs=E?.art==="kurs", was=kurs?"Kurs":"Klasse", knopf=t=>`<label class="kn${E?"":" haupt"}">${t}<input type="file" accept=".xlsx" data-c="einDatei" hidden></label>`;
-  if(!E) return `<div class="karte"><div class="zeile"><h2>Schüler aus Excel einlesen</h2><span class="lueck"></span>${knopf("Datei wählen")}</div><p class="leise" style="margin:0">Zum Beispiel ein eigener Export aus SchILD als .xlsx. Ted übernimmt nur ID, Name, Geschlecht, Geburtsdatum, Klasse und Kurs. Du siehst vor dem Übernehmen, was sich ändert.</p></div>`;
+  if(!E) return `<div class="karte"><div class="zeile"><h2>Schüler aus Excel einlesen</h2><span class="lueck"></span>${knopf("Datei wählen")}</div><p class="leise" style="margin:0">Zum Beispiel ein eigener Export aus SchILD als .xlsx. Ted übernimmt nur ID, Name, Geschlecht, Geburtsdatum, Klasse und Kurs. Du siehst vor dem Übernehmen, was sich ändert.</p><div class="zeile" style="margin:10px 0 0"><span>Leere Vorlage zum Ausfüllen:</span>${kn("einVorlage","Vorlage für Klassen",{w:"kl"})}${kn("einVorlage","Vorlage für einen Kurs",{w:"kurs"})}</div></div>`;
   const {K,ohne}=einPlan(), L=[...K.values()], neue=L.some(x=>!x.ziel&&E.wahl[x.g]), an=L.filter(x=>E.wahl[x.g]), namen=(t,A,f)=>A.length?`<br><span class="leise">${t}: ${A.map(f||(s=>esc(s.nach+", "+s.vor))).join("; ")}</span>`:"";
   return `<div class="karte"><div class="zeile"><h2>Schüler aus Excel einlesen</h2><span class="leise">${esc(E.datei)} · ${E.zeilen.length} Zeilen</span><span class="lueck"></span>${knopf("Andere Datei")}</div>
   <div class="zeile"><span class="lab">Einlesen als</span><span class="seg">${[["kl","Klassen"],["kurs","Kurs"]].map(([w,n])=>kn("einArt",n,{w},"",E.art===w)).join("")}</span>${kurs?'<span class="leise">Die Schüler bleiben auch in ihren Klassen.</span>':""}</div>
