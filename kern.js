@@ -45,7 +45,19 @@ function anlaesse(d){
 /* ---------- Stand ---------- */
 function neuRechnen(){cache={}}
 /* vor jeder Änderung merken, damit „Rückgängig“ geht */
-function aendern(fn,text){rueck.push({s:JSON.stringify(S),o:ortJetzt()});if(rueck.length>30)rueck.shift();const v=rvBild();fn();rvAbgleich(v);fernSetzen();speichern();if(text)melde(text)}
+/* Schuljahre: das laufende ist das jüngste, das schon begonnen hat. Ältere sind gesperrt, bis sie entsperrt werden (ui.jahrAuf, nur bis zum nächsten Wechsel). */
+const jahrLauf=()=>{const L=Object.keys(T.jahre).sort(),h=heute();return L.filter(j=>(j===T.aktiv?S:T.jahre[j]).jahr.von<=h).at(-1)||L[0]};
+const jahrAlt=()=>T.aktiv<jahrLauf(), jahrZu=()=>jahrAlt()&&ui.jahrAuf!==T.aktiv;
+/* bricht jede Änderung im gesperrten Schuljahr ab, bevor etwas geschieht */
+function jahrPruefen(){
+  if(!jahrZu()) return;
+  setTimeout(()=>{zeichne();melde("Das Schuljahr "+T.aktiv+" ist gesperrt. Zum Ändern oben entsperren.",1)});
+  throw Object.assign(Error("Schuljahr gesperrt"),{gesperrt:true});
+}
+addEventListener("error",ev=>{if(ev.error?.gesperrt)ev.preventDefault()}); addEventListener("unhandledrejection",ev=>{if(ev.reason?.gesperrt)ev.preventDefault()});
+/* das laufende Halbjahr, vor und nach dem Schuljahr das erste oder zweite */
+const halbjahrJetzt=()=>heute()<=S.eck.hz?"z2":"z4";
+function aendern(fn,text){jahrPruefen();rueck.push({s:JSON.stringify(S),o:ortJetzt()});if(rueck.length>30)rueck.shift();const v=rvBild();fn();rvAbgleich(v);fernSetzen();speichern();if(text)melde(text)}
 
 const klasse=id=>S.klassen.find(k=>k.id===id), gruppe=id=>S.gruppen.find(g=>g.id===id), reihe=id=>S.reihen.find(r=>r.id===id);
 const schueler=sid=>{for(const k of S.klassen){const s=k.schueler.find(s=>s.id===sid);if(s)return s}};

@@ -42,6 +42,7 @@ function zeichne(oben){
   if(d.dataset.thema!==S.thema){d.dataset.thema=S.thema;$("meta[name=theme-color]").content=getComputedStyle(d).getPropertyValue("--schiene").trim()}
   try{localStorage.setItem("ted-bild",JSON.stringify({t:S.thema}))}catch(e){}
   if(S.gruppen.length&&!gruppe(ui.g)) ui.g=S.gruppen[0].id;
+  ui.lz??=halbjahrJetzt();
   if(!ui.w) ui.w=montag(jetzt().t?.d||S.jahr.von);
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf(); reiterWechsel();
@@ -56,7 +57,7 @@ function zeichne(oben){
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
   if(f) $(`[data-k="${CSS.escape(f)}"]`)?.focus({preventScroll:true});
-  try{const {tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
+  try{const {jahrAuf,tipp,tippO,entwurf,er,pop,detail,nz,menue,wahl,box,imp,impOk,schnell:_,hist,hs,...r}=ui;sessionStorage.setItem("ted-ui",JSON.stringify(r))}catch(e){}
 }
 function platziere(){
   const f=$(".fenster"), s=$(`.sitz[data-sid="${ui.pop}"]`); if(!f||!s) return;
@@ -124,14 +125,14 @@ const A={
   menue:d=>{const m=d?.m||true;ui.menue=ui.menue===m?null:m;ui.pop=null;zeichne()},
   markArt:d=>{const L=markArten(),n=L.includes(d.w)?L.filter(a=>a!==d.w):[...L,d.w];aendern(()=>{S.mark=n});zeichne()},
   kopfFarbe:d=>{kopffarbe(d.w==="1");zeichne()},
-  umbau:()=>{ui.menue=null;const t=terminAus(ui.key);if(planFuer(t).gr)grEntwurf(t);else entwurfAus(t);zeichne()},
+  umbau:()=>{jahrPruefen();ui.menue=null;const t=terminAus(ui.key);if(planFuer(t).gr)grEntwurf(t);else entwurfAus(t);zeichne()},
   grEnde:()=>{const t=terminAus(ui.key),ein=!planFuer(t).ab;aendern(()=>grSchluss(t),(ein?"In":"Ab")+" dieser Stunde gilt wieder der normale Sitzplan.");ui.grm=ui.pop=null;zeichne()},
   /* passt die Sitzordnung zu Gruppentischen, zeigt Ted gleich die Gruppen, sonst setzt es erst um */
   gruppen:()=>{const t=terminAus(ui.key),l=grAkt(t),G=grTischeVon(t),hat=l.id!=="neu"&&Object.keys(l.gr||{}).length;
     if(hat?grTische(l,G).ok:G.every(m=>m.length<=6)&&G.filter(m=>m.length>1).length>1){ui.grm=t.key;ui.werk="";ui.pop=null;return zeichne()}
     if(hat) return A.grUm({nach:1}); A.grLos()},
   grAus:()=>{ui.grm=ui.pop=null;zeichne()},
-  grLos:()=>{const t=terminAus(ui.key);grEntwurf(t);aufbau("g4",true);zeichne()},
+  grLos:()=>{jahrPruefen();const t=terminAus(ui.key);grEntwurf(t);aufbau("g4",true);zeichne()},
   grUm:d=>{const t=terminAus(ui.key),l=grAkt(t);grEntwurf(t);
     if(d?.nach){const G=Array.from({length:l.gn},(_,i)=>grMit(l,i+1).map(s=>s.id)).filter(m=>m.length),o=sch(t.g).map(s=>s.id).filter(s=>!l.gr[s]);if(o.length)G.push(o);Object.assign(ui.entwurf,grPlatz(G))}zeichne()},
   grTisch:()=>{const t=terminAus(ui.key),l=grAkt(t);aendern(()=>grAusTischen(l,grTischeVon(t)),"Jeder Tisch ist jetzt eine Gruppe.");zeichne()},
@@ -178,7 +179,8 @@ const A={
   fixExcel:()=>{const b=jahrBlaetter().find(b=>b.name==="Endnoten"),n=gName(ui.g);datei(`Ted ${n} Endnoten.xlsx`,excel([{name:b.name,zeilen:b.zeilen.filter((z,i)=>!i||z[0]===n)}]));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   excelJahr:()=>{datei(`Ted Noten ${T.aktiv.replace("/","-")}.xlsx`,excel(jahrBlaetter()));melde("Excel-Datei gespeichert. Sie ist nicht verschlüsselt.",1)},
   sperren, skala:d=>{aendern(()=>{S.skala.art=d.s});zeichne()},
-  jahrWahl:d=>{if(d.j===T.aktiv)return;T.aktiv=d.j;S=T.jahre[d.j];neuesJahr();melde("Schuljahr "+d.j,1)},
+  jahrSperre:()=>{if(jahrZu())ui.jahrAuf=T.aktiv;else{ui.jahrAuf=null;rueck=[]}$("#meldung").style.display="none";zeichne()},
+  jahrWahl:d=>{if(d.j===T.aktiv)return;const thema=S.thema;T.aktiv=d.j;S=T.jahre[d.j];S.thema=thema;neuesJahr();melde("Schuljahr "+d.j,1)},
   jahrNeu:d=>{const n=naechstesJahr(T.jahre[Object.keys(T.jahre).sort().at(-1)],!!d.k);T.jahre[n.name]=n.s;T.aktiv=n.name;S=n.s;neuesJahr();melde(n.name+" angelegt. Trage jetzt Beratungstage und freie Tage ein.",1)},
   wiederAb:()=>{ui.box=null;zeichne()},
   wiederLaden:async()=>{const pw=$("#wpw").value;try{const r=await aufschliessen(ui.box,pw),t=pruefeTresor(r.t);Object.assign(tresor,{key:r.key,salt:r.salt,it:r.it});t.stand=vereint(T.stand||{},t.stand);T=t;S=T.jahre[T.aktiv];await schnellWeg();auto.datei="";auto.tag="";ui.box=null;neuesJahr();melde("Sicherung geladen. Ab jetzt gilt das Passwort der Sicherung.",1)}catch(e){melde(e.message==="Datei"?"Die Datei ist beschädigt.":"Das Passwort stimmt nicht.",1)}},
@@ -309,8 +311,8 @@ const A={
   autoNochmal:async()=>{await autoErlauben();await autoSichern();if(!auto.fehler)melde("Gesichert.",1);zeichne()},
   sichern:async()=>{T.sicherung=heute();await speichern();datei(`Ted Sicherung ${heute()}.ted`,new Blob([JSON.stringify(await verschluesseln(T))],{type:"application/octet-stream"}));zeichne()},
   testklasse:()=>{if(testDa())return;aendern(()=>{ui.g=testklasse()},"Testklasse 9a Mathe ist angelegt.");geheZu("noten");zeichne(1)},
-  beispiel:()=>{const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
-  leeren:()=>{auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
+  beispiel:()=>{jahrPruefen();const alt=S;rueck.push({s:JSON.stringify(alt),o:ortJetzt()});beispielStand();speichern();ui.key=ui.ber=ui.lst=ui.pinsel=null;melde("Beispieldaten geladen.");zeichne()},
+  leeren:()=>{jahrPruefen();auto.datei="";auto.tag="";rueck.push({s:JSON.stringify(S),o:ortJetzt()});const alt=S;S=leererStand();for(const f of ["thema","drehen","jahr","zeiten","nStd","eck","zeitraeume","frei","tage","zaehlt","wert","gewicht","fachFarbe","teil","skala"])S[f]=alt[f];speichern();ui.key=ui.g=ui.ber=ui.lst=ui.pinsel=null;ui.kap="klassen";melde("Alles geleert.");zeichne()},
   thema:d=>{S.thema=d.t;speichern();zeichne()},
   gross:d=>{vergroessern(+d.n);zeichne()}, bewegt:d=>{bewegung(d.w==="1");zeichne()}, zeilen:d=>{zeilenfarbe(d.w==="1");zeichne()}
 };
@@ -333,7 +335,7 @@ const C={
   ber:el=>{ui.stand=null;ui.berU=false;if(el.value==="u:"&&ui.ber!=="u:")ui.berVor=ui.ber;if(el.value==="4w")return A.vierWochen();if(el.value==="f+"){const B=bereich();return kalZeitraum(B.von,B.bis,(v,w)=>{ui.von=v;ui.bis=w;ui.ber="f:";zeichne(1)})}ui.ber=el.value},
   kind:el=>{ui.kind=el.value||null}, nf:el=>{ui.nf=el.value},
   aj:el=>{ui.aj=el.value}, ak:el=>{ui.ak=el.value},
-  lz:el=>{ui.lz=el.value;ui.lst=null}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
+  lz:el=>{ui.lz=el.value;ui.lst=null}, oz:el=>{ui.oz=el.value}, mf:el=>{ui.mf=el.value}, ot:el=>{ui.ot=el.value}, sf:el=>{ui.sf=el.value},
   wert:el=>{const n=Math.round(+el.value);if(el.value===""||!(n>=+el.min&&n<=+el.max))return melde("Erlaubt sind "+el.min+" bis "+el.max+".",1);aendern(()=>{S.wert[el.dataset.f]=n})},
   filter:el=>{ui.filter=el.value},
   grThema:el=>{if(el.dataset.l==="neu"&&!el.value.trim())return 1;const neu=el.dataset.l==="neu"&&grAnlegen(),l=S.lst.find(l=>l.id===el.dataset.l);aendern(()=>{(l.gt??={})[el.dataset.n]=el.value.trim()});if(neu)rueck.pop();return 1},
@@ -356,7 +358,7 @@ const C={
   zeit:el=>{aendern(()=>{S.zeiten[el.dataset.i][el.dataset.j]=el.value});return 1},
   jahr:el=>{if(el.value)aendern(()=>{S.jahr[el.dataset.f]=el.value;abschnitte(S)})},
   eck:el=>{const f=el.dataset.f;if(!el.value&&f==="hz")return;aendern(()=>{S.eck[f]=el.value;abschnitte(S)},"Abschnitte sind neu berechnet.")},
-  springe:el=>{if(el.value)ui.w=montag(el.value)},
+  springe:el=>{if(el.value[0]==="j"){A.jahrWahl({j:el.value.slice(1)});return}if(el.value)ui.w=montag(el.value)},
   zr:el=>{if(el.value)aendern(()=>{S.zeitraeume.find(z=>z.id===el.dataset.id)[el.dataset.f]=el.value})},
   frei:el=>{aendern(()=>{const f=S.frei[el.dataset.i];f[el.dataset.f]=el.value;if(f.bis<f.von)f.bis=f.von})},
   wieder:async el=>{try{ui.box=await liesDatei(el.files[0]);zeichne();$("#wpw").focus()}catch(e){melde("Das ist keine Sicherung von Ted.",1)}},
@@ -529,7 +531,7 @@ document.addEventListener("click",ev=>{const l=ev.target.closest(".umbau .leer")
 addEventListener("resize",()=>{if(ui.pop)platziere()});
 setInterval(()=>{if(S&&!ui.entwurf&&!document.activeElement?.matches("input,textarea,select"))$("#kopf").innerHTML=kopf()},60000);
 
-function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=null;zeichne(1)}
+function neuesJahr(){rueck=[];ortNeu();speichern();ui.key=ui.g=ui.ber=ui.lst=ui.lz=ui.pinsel=ui.w=ui.pop=ui.detail=ui.rkop=ui.rneu=ui.rw=ui.oz=ui.jahrAuf=null;zeichne(1)}
 /* nach dem Öffnen: letzte Ansicht wiederherstellen */
 function losgehts(){try{Object.assign(ui,JSON.parse(sessionStorage.getItem("ted-ui"))||{})}catch(e){}zeichne(1);autoStart()}
 start();

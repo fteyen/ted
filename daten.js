@@ -177,6 +177,15 @@ const DEMO_THEMEN={
 "Quadratische Gleichungen":"Reinquadratische Gleichungen=Buch S. 12 Nr. 2 a bis f|Ausklammern und Nullprodukt=Buch S. 14 Nr. 3|Quadratische Ergänzung=Arbeitsblatt fertig rechnen|p-q-Formel=Formel auswendig lernen|Anzahl der Lösungen=Buch S. 19 Nr. 5|Sachaufgaben mit quadratischen Gleichungen=Buch S. 23 Nr. 1 und 4|Übungen zu quadratischen Gleichungen=Checkliste ausfüllen",
 "Parabeln und Brücken":"Normalparabel zeichnen=Wertetabelle und Graph fertig zeichnen|Verschieben der Parabel=Buch S. 36 Nr. 2|Scheitelpunktform=Buch S. 38 Nr. 4 a bis d|Strecken und Stauchen=Buch S. 41 Nr. 3|Nullstellen berechnen=Arbeitsblatt Nullstellen|Brückenbögen modellieren=Foto einer Brücke mitbringen|Funktionsgleichung aufstellen=Buch S. 48 Nr. 1 und 2|Übungen zu Parabeln=Lernplan Aufgabe 4",
 "Potenzen und Wachstum":"Potenzen mit ganzen Hochzahlen=Buch S. 62 Nr. 1 und 3|Potenzgesetze=Gesetze auf Karteikarten schreiben|Zehnerpotenzen und große Zahlen=Buch S. 66 Nr. 4|Lineares und exponentielles Wachstum=Tabelle zum Taschengeld fertig rechnen|Wachstumsfaktor=Buch S. 71 Nr. 2 a bis c|Zinseszins=Buch S. 74 Nr. 5|Halbwertszeit=Arbeitsblatt Zerfall|Übungen zum Wachstum=Checkliste ausfüllen",
+"Zylinder, Pyramide, Kegel":"Netze und Oberflächen=Netz eines Zylinders zeichnen und ausschneiden|Volumen des Zylinders=Buch S. 92 Nr. 1 und 3|Volumen der Pyramide=Buch S. 96 Nr. 2|Mantelfläche der Pyramide=Arbeitsblatt Pyramide|Volumen des Kegels=Buch S. 101 Nr. 4 a bis c|Zusammengesetzte Körper=Verpackung zu Hause ausmessen|Übungen zu Körpern=Lernplan Aufgabe 4",
+"Trigonometrie":"Seitenverhältnisse im rechtwinkligen Dreieck=Merkkasten ins Heft übertragen|Sinus=Buch S. 84 Nr. 2|Kosinus und Tangens=Buch S. 87 Nr. 1 a bis d|Winkel berechnen=Arbeitsblatt Winkel|Höhen und Entfernungen=Sachaufgabe Leuchtturm fertig rechnen|Sinussatz=Buch S. 95 Nr. 3|Sinusfunktion=Graph sauber fertig zeichnen|Übungen zur Trigonometrie=Checkliste ausfüllen",
+"Prüfungsvorbereitung":"Aufbau der Prüfung=Formelsammlung mitbringen|Basisaufgaben ohne Taschenrechner=Prüfungsheft Teil 1 Nr. 1 bis 5|Gleichungen und Funktionen=Prüfungsheft S. 12|Körper und Flächen=Prüfungsheft S. 20|Prozente und Zinsen=Prüfungsheft S. 26|Probeprüfung=Fehler der Probeprüfung verbessern",
+"Daten und Zufall":"Diagramme lesen=Ein Diagramm aus der Zeitung mitbringen|Mittelwert und Median=Buch S. 118 Nr. 2|Baumdiagramme=Buch S. 122 Nr. 3|Pfadregeln=Arbeitsblatt Glücksrad|Manipulierte Diagramme=Ein irreführendes Diagramm erklären",
+"Soziale Marktwirtschaft":"Bedürfnisse und Güter=Einkaufszettel einer Woche auswerten|Angebot und Nachfrage=Schaubild beschriften|Aufgaben des Staates=Buch S. 66 lesen, Nr. 2|Soziale Sicherung=Tabelle der Versicherungen ergänzen|Lohn und Abzüge=Musterabrechnung fertig rechnen",
+"Globalisierung":"Der Weg einer Jeans=Herkunft von fünf Kleidungsstücken notieren|Welthandel=Buch S. 58 Nr. 1|Gewinner und Verlierer=Stichworte zum Streitgespräch|Fairer Handel=Produkte im Supermarkt vergleichen|Klimaschutz weltweit=Zeitungsartikel mitbringen",
+"Wahlen und Parteien":"Wahlgrundsätze=Fünf Grundsätze auswendig lernen|Erst- und Zweitstimme=Arbeitsblatt Stimmzettel|Wahlprogramme vergleichen=Zwei Parteien vergleichen|Juniorwahl=Ergebnis auswerten",
+"Elektrische Schaltungen":"Stromkreis und Schaltzeichen=Schaltzeichen lernen|Reihenschaltung=Schaltplan sauber zeichnen|Parallelschaltung=Arbeitsblatt Parallelschaltung|Messen von Spannung und Strom=Messwerte ins Reine schreiben|Löten=Regeln zum Löten lernen",
+"Arbeiten mit Metall":"Metalle und Eigenschaften=Steckbrief zu einem Metall|Messen mit dem Messschieber=Ablesen üben, Arbeitsblatt|Biegen und Feilen=Arbeitsplan schreiben|Gewinde schneiden=Werkzeugliste ergänzen",
 "Jugend und Recht":"Rechte und Pflichten nach Alter=Tabelle im Heft ergänzen|Taschengeldparagraf=Fall 2 schriftlich lösen|Jugendschutzgesetz=Buch S. 18 lesen, Nr. 1|Strafmündigkeit=Stichworte zum Fallbeispiel|Ablauf einer Gerichtsverhandlung=Rollenkarte vorbereiten",
 "Demokratie in Deutschland":"Grundrechte im Grundgesetz=Artikel 1 bis 5 lesen|Gewaltenteilung=Schaubild abzeichnen und beschriften|Bundestag und Bundesrat=Buch S. 34 Nr. 2|Weg der Gesetzgebung=Schritte in eigenen Worten aufschreiben|Aufgaben der Parteien=Eine Partei auswählen, Steckbrief anlegen|Bürgerbeteiligung vor Ort=Zeitungsartikel aus dem Lokalteil mitbringen",
 "Medien und Meinung":"Medien im Alltag=Einen Tag lang Medientagebuch führen|Nachricht und Kommentar=Je ein Beispiel ausschneiden|Falschmeldungen erkennen=Eine Meldung mit der Checkliste prüfen|Pressefreiheit=Buch S. 52 lesen, Nr. 3",
@@ -229,10 +238,34 @@ function testklasse(){
   return g;
 }
 
+/* mit welchem Schuljahr ein neues Ted beginnt: mit dem laufenden, ab den Sommerferien mit dem nächsten */
+function jahrStart(){let s=leererStand();while(heute()>s.jahr.bis){const n=naechstesJahr(s,false);if(!n)break;s=n.s}return s}
+const jahrName=s=>{const j=+s.jahr.von.slice(0,4);return j+"/"+String(j+1).slice(2)};
+/* ausgedachte Termine für die Beispieldaten ab 2027/28: Beratungstage Anfang Dezember und Ende April, Zeugniskonferenz eine Woche
+   vor dem letzten Schultag des Halbjahres, Noteneingabe vier Tage davor, Klasse 10 zwei Wochen früher fertig. Arbeitet auf S. */
+function demoTermine(){
+  const e=S.eck, j=+S.jahr.von.slice(0,4), o=ostern(j+1), zu=d=>tagNr(d)%6===0||!!frei(d), vor=d=>{while(zu(d))d=plus(d,-1);return d}, nach=d=>{while(zu(d))d=plus(d,1);return d};
+  const ab=(d,t)=>{while(tagNr(d)!==t)d=plus(d,1);return d};
+  S.frei=[]; const b2=nach(ab((j+1)+"-04-27",1));
+  for(const [name,d] of [["Beweglicher Ferientag",plus(o,-48)],["Fortbildungstag 1",plus(o,-47)],["Fortbildungstag 2",vor(plus(b2,-4))],["Beweglicher Ferientag",plus(o,40)]]) if(!zu(d)) S.frei.push({name,von:d,bis:d});
+  e.b1=nach(ab(j+"-12-01",4)); e.b2=b2; e.mn=vor(plus(b2,-21));
+  const ende=(d,zk,ne)=>{e[zk]=vor(plus(d,-7));e[ne]=vor(plus(e[zk],-4))};
+  e.zg10=vor(plus(S.jahr.bis,-14)); ende(e.hz,"zk","ne"); ende(S.jahr.bis,"zk2","ne2"); ende(e.zg10,"zk10","ne10");
+  abschnitte(S); neuRechnen();
+}
+/* bis wann die Beispieldaten gefüllt sind: im 1. Halbjahr bis Weihnachten, danach bis kurz nach dem zweiten Beratungstag */
+function demoBis(){
+  let d=heute()<=S.eck.hz?plus(FERIEN.find(f=>f[0]==="Weihnachtsferien"&&f[1]>S.jahr.von)[1],-1):plus(S.eck.b2,11);
+  while(tagNr(d)%6===0||frei(d)) d=plus(d,-1); return d;
+}
+/* Endnoten aller Abschnitte, die schon vorbei sind, sind gespeichert */
+function demoEndnoten(g,HEUTE){
+  for(const [z,d] of [["z1",S.eck.b1],["z2",S.eck.hz],["z3",S.eck.b2]]){const b=S.zeitraeume.find(q=>q.id===z);if(b&&d&&d<=HEUTE){fuelleZeit(b,g);fixiere(b,g,d)}}
+}
 function beispielStand(){
-  S=leererStand(); neuRechnen();
-  const z=wuerfel(2027), HEUTE="2026-12-22";
-  const zg=wuerfel(77), geb=k=>plus((k==="9b"?"2011":"2010")+"-10-01",Math.floor(zg()*365)); let nr=4100;
+  S=jahrStart(); neuRechnen(); if(!S.eck.b1) demoTermine();
+  const z=wuerfel(2027), HEUTE=demoBis(), von=S.jahr.von, j=+von.slice(0,4);
+  const zg=wuerfel(77), geb=k=>plus((k==="9b"?j-15:j-16)+"-10-01",Math.floor(zg()*365)); let nr=4100;
   for(const k in DEMO_NAMEN) S.klassen.push({id:k,name:k,schueler:DEMO_NAMEN[k].split("|").map((n,i)=>{const t=n.split(" ");return {id:k+"-"+String(i+1).padStart(2,"0"),nach:t[0],vor:t[1],gs:DEMO_GS[k][i],nr:String(nr+=1+Math.floor(zg()*6)),geb:geb(k)}})});
   for(const k of ["9b","10a","10c"]){
     S.gruppen.push({id:k+"-M",kl:k,fach:"Mathematik",raum:"B 204"});
@@ -242,7 +275,7 @@ function beispielStand(){
   w.forEach((t,i)=>t.forEach((g,j)=>{if(g)S.plan.push({tag:i+1,std:j+1,g})}));
   for(const g in DEMO_REIHEN) for(const [titel,std] of DEMO_REIHEN[g]) S.reihen.push({id:"r"+S.nr++,g,titel,std,ab:""});
   for(const k of S.klassen){
-    S.plaene.push({id:"p"+S.nr++,kl:k.id,name:"Tischreihen",ab:"2026-09-02|1",...vorlage("reihen",k.schueler.map(s=>s.id))});
+    S.plaene.push({id:"p"+S.nr++,kl:k.id,name:"Tischreihen",ab:von+"|1",...vorlage("reihen",k.schueler.map(s=>s.id))});
   }
   neuRechnen();
   const koennen={};
@@ -256,16 +289,15 @@ function beispielStand(){
   for(const g of S.gruppen) demoStunden(g,HEUTE);
   neuRechnen();
   /* Endnoten zum ersten Beratungstag sind schon gespeichert, die späteren Abschnitte laufen noch */
-  const b=S.zeitraeume.find(z=>z.id==="z1");
-  for(const g of S.gruppen){fuelleZeit(b,g.id);fixiere(b,g.id,S.eck.b1)}
+  for(const g of S.gruppen) demoEndnoten(g.id,HEUTE);
   const nz=(a,s,g,r,d,x)=>S.notiz.push({i:S.nr++,a,s,g,r,d,x}), l=S.lst.find(l=>l.g==="10a-M");
-  nz("s","10a-05","","","2026-11-10","Möchte nach der 10 in die Oberstufe wechseln.");
-  nz("s","10a-08","10a-M","","2026-12-01","Hat Nachhilfe angeboten, kann anderen gut erklären.");
+  nz("s","10a-05","","",plus(von,69),"Möchte nach der 10 in die Oberstufe wechseln.");
+  nz("s","10a-08","10a-M","",plus(von,90),"Hat Nachhilfe angeboten, kann anderen gut erklären.");
   nz("t","10a-05","10a-M",t.key,t.d,"Hat die Ergebnisse der Gruppe vorgestellt.");
   nz("t","10a-12","10a-M",t.key,t.d,"Aufgabe 4 noch einmal besprechen.");
   nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
   nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
-  for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
+  for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:plus(von,8),k,x});
   technikKurs(HEUTE); politikGruppen(HEUTE);
 }
 /* Beispielkurs 09 Technik: 15 Teilnehmer, 5 davon stehen schon in der 9b, die anderen 10 kommen aus Klassen ohne eigenen Unterricht.
@@ -273,18 +305,21 @@ function beispielStand(){
 const TECHNIK_NAMEN="Albers Jonte 9a m|Baran Defne 9c w|Claßen Henrik 9d m|Dreier Maja 9a w|Esser Linus 9c m|Fuchs Emil 9d m|Greven Carla 9a w|Hamdan Yusuf 9c m|Jansky Ole 9d m|Lütke Nora 9c w";
 function technikKurs(HEUTE){
   const z=wuerfel(1909), kl="09TE", g=kl+"-T";
-  S.klassen.push({id:kl,name:"09 Technik",kurs:true,mit:[2,6,11,17,22].map(i=>klasse("9b").schueler[i].id),schueler:TECHNIK_NAMEN.split("|").map((n,i)=>{const [nach,vor,k,gs]=n.split(" ");return {id:kl+"-"+String(i+1).padStart(2,"0"),nach,vor,gs,kl:k,nr:String(4700+i*4),geb:plus("2011-10-01",Math.floor(z()*365))}})});
+  S.klassen.push({id:kl,name:"09 Technik",kurs:true,mit:[2,6,11,17,22].map(i=>klasse("9b").schueler[i].id),schueler:TECHNIK_NAMEN.split("|").map((n,i)=>{const [nach,vor,k,gs]=n.split(" ");return {id:kl+"-"+String(i+1).padStart(2,"0"),nach,vor,gs,kl:k,nr:String(4700+i*4),geb:plus((+S.jahr.von.slice(0,4)-15)+"-10-01",Math.floor(z()*365))}})});
   S.gruppen.push({id:g,kl,fach:"Technik",raum:"Werkraum"}); S.gewicht.Technik??=40;
   S.plan.push({tag:4,std:5,g},{tag:4,std:6,g});
   for(const [titel,std] of [["Sicher arbeiten in der Werkstatt",8],["Technisches Zeichnen",12],["Werkstück aus Holz",14],["Elektrische Schaltungen",14],["Arbeiten mit Metall",12]]) S.reihen.push({id:"r"+S.nr++,g,titel,std,ab:""});
   const L=leute(klasse(kl)), koennen={}; S.plaene.push({id:"p"+S.nr++,kl,name:"Werkbänke",ab:S.jahr.von+"|1",...vorlage("g3",L.map(s=>s.id))});
   neuRechnen(); for(const s of L) koennen[s.id]=z()*2-.6;
   demoEintraege(gruppe(g),z,koennen,HEUTE); demoStunden(gruppe(g),HEUTE); neuRechnen();
-  const b=S.zeitraeume.find(q=>q.id==="z1"); fuelleZeit(b,g); fixiere(b,g,S.eck.b1);
+  demoEndnoten(g,HEUTE);
 }
 /* Beispiel einer abgeschlossenen Gruppenarbeit: 10a Politik, drei Stunden im Dezember, eigene Tische, je Gruppe Thema und Note */
 function politikGruppen(HEUTE){
-  const g="10a-P", T=termine(g).filter(t=>!t.aus&&t.d<=HEUTE), L=T.slice(-5,-2), nach=T.at(-2), z=wuerfel(1010);
+  const g="10a-P", T=termine(g).filter(t=>!t.aus&&t.d<=HEUTE), z=wuerfel(1010);
+  /* die letzten drei Stunden ohne Test, die Stunde danach gilt wieder der normale Sitzplan */
+  let i=T.length-5; while(i>0&&S.lst.some(l=>l.g===g&&l.d>=T[i].d&&l.d<=T[i+2].d)) i--;
+  const L=T.slice(i,i+3), nach=T[i+3];
   const ids=mische(sch(g).map(s=>s.id),z), G=Array.from({length:6},(_,i)=>ids.filter((_,j)=>j%6===i)), ab=abWert(L[0].d,L[0].std);
   const l={id:"l"+S.nr++,...lstBau("Gruppenarbeit",g,L[0]),titel:"Friedenssicherung in der Welt",th:"Friedenssicherung in der Welt",von:L[0].d,d:L.at(-1).d,gn:6,gr:{},gm:{},
     gt:{1:"Vereinte Nationen",2:"NATO",3:"Europäische Union",4:"Bundeswehr im Ausland",5:"Hilfsorganisationen",6:"Diplomatie und Verträge"}};

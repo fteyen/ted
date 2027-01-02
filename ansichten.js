@@ -32,7 +32,14 @@ function einstKnopf(){
   const k=einstFuer(), t=ui.v==="stunde"?"Sitzplan und Punkte einstellen":k?"Einstellungen: "+EINST.find(e=>e[0]===k)[1]:"Einstellungen schließen";
   return `<button class="zahn" data-a="${ui.v==="stunde"?"menue":"einstZu"}"${k?` data-k="${k}"`:""} title="${t}" aria-label="${t}" aria-pressed="${ui.v==="einst"||ui.v==="stunde"&&!!ui.menue}">${bild("einst")}</button>`;
 }
-const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben"><button class="heim" data-a="seiteZurueck" title="Zurück zur letzten Seite" aria-label="Zurück zur letzten Seite">${bild("heim")}</button>${oben}${einstKnopf()}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div>${zeile?`<div class="zl">${zeile}</div>`:""}<div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp${zeile?" kzl":""}">${klapp}</div>`:""}`;
+const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben"><button class="heim" data-a="seiteZurueck" title="Zurück zur letzten Seite" aria-label="Zurück zur letzten Seite">${bild("heim")}</button>${oben}${einstKnopf()}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div>${zeile?`<div class="zl">${zeile}</div>`:""}<div class="feld">${jahrStreif()}${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp${zeile?" kzl":""}">${klapp}</div>`:""}`;
+/* steht Ted nicht im laufenden Schuljahr, sagt das ein Streifen auf jeder Seite */
+function jahrStreif(){
+  const j=jahrLauf(), alt=jahrAlt(); if(j===T.aktiv||!alt&&heute()>(T.jahre[j].jahr.bis)) return "";
+  const zu=kn("jahrWahl","Zurück zu "+j,{j});
+  return alt?`<div class="jstr${jahrZu()?"":" auf"}"><span><b>Schuljahr ${T.aktiv}</b> ${jahrZu()?"ist vorbei und gesperrt":"ist entsperrt, du änderst alte Daten"}</span>${kn("jahrSperre",jahrZu()?"Zum Ändern entsperren":"Wieder sperren")}${zu}</div>`
+    :`<div class="jstr"><span><b>Schuljahr ${T.aktiv}</b> beginnt am ${langDatum(S.jahr.von)}</span>${zu}</div>`;
+}
 /* Klasse und Fach in der Farbe des Stundenplans, abschaltbar unter Aussehen (data-kopf) */
 const fachTitel=(g,wahl)=>`<h1 class="${fachKlasse(gruppe(g).fach)}">${wahl?`<button class="fwahl" data-a="paStunde" title="Diese Stunde ändern: andere Klasse, Vertretung, Ausfall, verlegen">${esc(gName(g))}</button>`:esc(gName(g))}</h1>`;
 /* erst die Klassen, hinter dem Strich die Fächer der gewählten Klasse. Beim Wechsel der Klasse bleibt das Fach, wenn es dort unterrichtet wird.
@@ -49,11 +56,13 @@ const FILTER={
   mf:()=>[["alle","Alle Schüler"],["gef","Stand 5, nicht gemahnt"],["gem","Gemahnt"]],
   sf:()=>[["","Alle Schüler"],["ohne","Benotete ausblenden"],["uok","Unterschrift fehlt"],["bok","Berichtigung fehlt"],["hok","Hefter fehlt"]],
   nf:()=>[["","Alle Notizen"],["s","Allgemein"],["t","Aus Stunden"],["l","Schriftliches"],["z","Endnoten"]],
-  lz:()=>[["","Ganzes Jahr"],...S.zeitraeume.map(z=>[z.id,z.name])]
+  lz:()=>[["","Ganzes Jahr"],...S.zeitraeume.map(z=>[z.id,z.name])],
+  /* Offenes hat einen eigenen Zeitraum, damit nichts aus dem 1. Halbjahr übersehen wird */
+  oz:()=>FILTER.lz()
 };
 const filterOpt=f=>FILTER[f]().map(([w,t],i)=>opt(w,t,ui[f]||(i?null:w))).join("");
 const leer=(f,satz="")=>`<div class="nichts"><h2>Filter „${esc(FILTER[f]().find(x=>x[0]===ui[f])?.[1]||"")}“: keine Einträge</h2>${satz?`<p>${satz}</p>`:""}${kn("filterWeg","Filter zurücksetzen",{f},"haupt")}</div>`;
-const zeitWahl=()=>`<select data-c="lz" class="zeitw" aria-label="Zeitraum">${filterOpt("lz")}</select>`;
+const zeitWahl=(f="lz")=>`<select data-c="${f}" class="zeitw" aria-label="Zeitraum">${filterOpt(f)}</select>`;
 /* Zusatz im Spaltenkopf, der nicht mit in die Excel-Datei kommt */
 const klein=t=>`<br><span class="leise" data-weg>${t}</span>`;
 
@@ -103,7 +112,7 @@ function vPlan(){
     }
   }
   return bau(`<h1>KW ${kw(ui.w)}</h1><span class="leise">${kurzDatum(ui.w)}–${kurzDatum(plus(ui.w,4))}${plus(ui.w,4).slice(0,4)}</span><span class="lueck"></span>${kn("paAn","Ändern",{},"",!!ui.pa)}
-  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():""}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}${ht>=0&&!frei(h)?'<div class="uhrs" hidden><b></b></div>':""}</div>`);
+  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}${Object.keys(T.jahre).length>1?`<optgroup label="Schuljahr">${Object.keys(T.jahre).sort().map(j=>opt("j"+j,(j===T.aktiv?"✓ ":"")+j)).join("")}</optgroup>`:""}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():""}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}${ht>=0&&!frei(h)?'<div class="uhrs" hidden><b></b></div>':""}</div>`);
 }
 
 /* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
@@ -322,10 +331,9 @@ function bereich(){
   if(a==="z"){const z=S.zeitraeume.find(z=>z.id===id);if(z)return {art:"z",id,name:z.name,von:z.von,bis:endeFuer(ui.g,z.bis),std:planStd(ui.g).filter(t=>t.d>=z.von&&t.d<=z.bis).reduce((s,t)=>s+t.len,0)}}
   if(a==="f"&&ui.von&&ui.bis) return {art:"f",id:"frei",name:"Eigener Zeitraum",von:ui.von,bis:ui.bis,std:planStd(ui.g).filter(t=>t.d>=ui.von&&t.d<=ui.bis).reduce((s,t)=>s+t.len,0)};
   if(a==="u") return {art:"u",id:"u",name:"Endnoten",von:S.jahr.von,bis:S.jahr.bis,std:0};
-  /* Vorgabe: zuletzt beendetes Thema, sonst das erste */
-  const R=S.reihen.filter(r=>r.g===ui.g).map(r=>[r,spanne(r)]).filter(x=>x[1]);
-  const r=R.filter(([,sp])=>sp.bis<heute()).at(-1)||R[0]; if(!r){ui.ber="z:"+S.zeitraeume[0].id;return S.zeitraeume.length?bereich():null}
-  ui.ber="r:"+r[0].id; return bereich();
+  /* Vorgabe: das laufende Halbjahr */
+  const z=S.zeitraeume.find(z=>z.id===halbjahrJetzt())||S.zeitraeume[0]; if(!z) return null;
+  ui.ber="z:"+z.id; return bereich();
 }
 const notenFeld=(art,id,sid,teil,platz="")=>`<input class="note" data-note="${[art,id,sid,teil].join("|")}" data-k="${art+id+sid+teil}" data-spalte="${art+id+teil}" value="${zeigNote(note(art,id,sid,teil))}" autocomplete="off"${GROB} aria-label="Note ${esc(schueler(sid).vor)}"${platz}>`;
 function verlauf(T,es,sid){
@@ -450,7 +458,7 @@ function vOffen(){
   const g=ui.g, teil=["mahn","end"].includes(ui.ot)?ui.ot:"abg";
   /* links der Zeitraum oder Filter, rechts immer die Übersicht, damit nichts springt */
   const klassen=gruppenWahl(q=>teil==="abg"?fehltNoch(q).length:teil==="mahn"?mahnOffen(q).length:0), oben=`<select data-c="ot" class="filterw" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["end","Endnoten"],["mahn","Mahnungen"+(mahnOffen(g).length?` (${mahnOffen(g).length})`:"")]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
-  if(teil==="abg") return bau(klassen+zeitWahl()+oben,vAbgaben(g));
+  if(teil==="abg") return bau(klassen+zeitWahl("oz")+oben,vAbgaben(g));
   if(teil==="end") return bau(klassen+'<span class="zeitw"></span>'+oben,vEndStand());
   return bau(klassen+`<select data-c="mf" class="zeitw" aria-label="Schüler filtern">${filterOpt("mf")}</select>`+oben,vMahn(g));
 }
@@ -462,9 +470,9 @@ function vEndStand(){
 }
 /* je Schüler alles, was noch fehlt; rot = Frist vorbei */
 function vAbgaben(g){
-  const z=S.zeitraeume.find(z=>z.id===ui.lz), E=fehltNoch(g,z?.von,z?.bis), Z=sch(g).filter(s=>E.some(e=>e.s===s.id)), hf=E.some(e=>e.f==="hok"), nf=!hf||E.some(e=>e.f==="note");
+  const z=S.zeitraeume.find(z=>z.id===ui.oz), E=fehltNoch(g,z?.von,z?.bis), Z=sch(g).filter(s=>E.some(e=>e.s===s.id)), hf=E.some(e=>e.f==="hok"), nf=!hf||E.some(e=>e.f==="note");
   const feld=(s,f)=>`<td class="l"><div class="haken">${E.filter(e=>e.s===s.id&&e.f===f).map(e=>kn(f==="note"?"zurLst":"lstHaken",(n=>n?"Nachschreiben: "+esc(e.l.titel)+(e.l.ns.d?" am "+kurzDatum(e.l.ns.d):""):esc(e.l.titel)+" "+kurzDatum(e.l.d))(f==="note"&&nachschreiber(e.l).includes(s)),{l:e.l.id,f,sid:s.id},"vs "+((f==="note"&&nachschreiber(e.l).includes(s)?e.l.ns.d&&e.l.ns.d<heute():abgabeWert(e.l)===2)?"neg":""))).join("")}</div></td>`;
-  return `${Z.length?`<table><thead><tr><th>Name${klein(Z.length+" Schüler")}</th><th class="l">Unterschrift fehlt</th><th class="l">Berichtigung fehlt</th>${hf?'<th class="l">Hefter fehlt</th>':""}${nf?'<th class="l">Abgabe oder Note fehlt</th>':""}</tr></thead><tbody>${Z.map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${feld(s,"uok")}${feld(s,"bok")}${hf?feld(s,"hok"):""}${nf?feld(s,"note"):""}</tr>`).join("")}</tbody></table>`:z?leer("lz","In diesem Zeitraum haben alle alles abgegeben."):"<p>Alle haben alles abgegeben.</p>"}
+  return `${Z.length?`<table><thead><tr><th>Name${klein(Z.length+" Schüler")}</th><th class="l">Unterschrift fehlt</th><th class="l">Berichtigung fehlt</th>${hf?'<th class="l">Hefter fehlt</th>':""}${nf?'<th class="l">Abgabe oder Note fehlt</th>':""}</tr></thead><tbody>${Z.map(s=>`<tr><td class="name">${kn("detail",esc(s.nach+", "+s.vor)+ks(s.id),{sid:s.id})}</td>${feld(s,"uok")}${feld(s,"bok")}${hf?feld(s,"hok"):""}${nf?feld(s,"note"):""}</tr>`).join("")}</tbody></table>`:z?leer("oz","In diesem Zeitraum haben alle alles abgegeben."):"<p>Alle haben alles abgegeben.</p>"}
   <p class="leise">Rot: Frist vorbei, ${S.wert.frist} Tage nach der Rückgabe. Tippe eine Arbeit an, sobald Unterschrift, Berichtigung oder Hefter da ist. Nach der Frist gilt sie als nachgereicht.</p>`;
 }
 function vMahn(g){
@@ -658,7 +666,7 @@ function vEinst(){
     <div class="karte"><h2>Excel</h2><p>Alle Noten und Einträge aus ${T.aktiv}, je Gruppe ein Blatt. <span class="rot">Die Excel-Datei ist nicht verschlüsselt.</span></p>${kn("excelJahr","Als Excel speichern")}</div>
     <div class="karte"><h2>Passwort</h2><div class="zeile"><input type="password" id="pwn" placeholder="Neues Passwort" aria-label="Neues Passwort" autocomplete="new-password"><input type="password" id="pwn2" placeholder="Wiederholen" aria-label="Neues Passwort wiederholen" autocomplete="new-password">${kn("pwNeu","Passwort ändern")}</div><p class="leise">Ältere Sicherungen behalten ihr altes Passwort.</p><label>Sperren nach <input type="number" min="0" max="600" data-c="sperre" value="${T.sperre}" style="width:80px"> Minuten ohne Bedienung</label> <span class="leise">0 = nie</span></div>
     <div class="karte schnell"><h2>Schnell entsperren</h2><p>Gilt nur auf diesem Gerät. Dein Passwort funktioniert immer.</p>${[["finger","Gerätesperre","Fingerabdruck, Gesicht, PIN oder Muster deines Geräts. Viele Android-Geräte geben das Gesicht dafür nicht frei und fragen dann nach PIN oder Muster."],["code","Zahlencode","6 Ziffern, nach 5 Fehlversuchen nur noch Passwort. Schützt weniger als Gerätesperre und Passwort."]].map(([w,n,x])=>`<div class="zeile"><span class="wo">${n}</span><span class="seg">${kn(schnell[w]?"schnellAb":"schnellAuf","An",{w},"",!!schnell[w])}${kn(schnell[w]?"schnellAus":"schnellAb","Aus",{w},"",!schnell[w])}</span>${w==="code"&&schnell.code?kn("schnellAuf","Code ändern",{w}):""}<span class="leise">${x}</span></div>${ui.schnell===w?`<div class="zeile"><input type="password" id="spw" placeholder="Ted-Passwort" aria-label="Ted-Passwort" autocomplete="off">${w==="code"?`<input type="password" id="sco" inputmode="numeric" maxlength="6" placeholder="Neuer Code" aria-label="Neuer Code" autocomplete="off"><input type="password" id="sco2" inputmode="numeric" maxlength="6" placeholder="Wiederholen" aria-label="Neuen Code wiederholen" autocomplete="off">`:""}${kn("schnellAn","Einschalten",{},"haupt")}${kn("schnellAb","Abbrechen")}</div>`:""}`).join("")}</div>
-    <div class="karte"><h2>Schuljahr ${T.aktiv} zurücksetzen</h2><div class="zeile" style="margin:0">${T.aktiv==="2026/27"?kn("beispiel","Beispieldaten neu laden"):""}${kn("leeren","Alles leeren")}</div></div>`;
+    <div class="karte"><h2>Schuljahr ${T.aktiv} zurücksetzen</h2><div class="zeile" style="margin:0">${T.aktiv===jahrName(jahrStart())?kn("beispiel","Beispieldaten neu laden"):""}${kn("leeren","Alles leeren")}</div></div>`;
   if(ui.kap==="punkte"){
     const f=(k,min,max)=>`<input type="number" inputmode="numeric" min="${min}" max="${max}" step="1" data-c="wert" data-f="${k}" value="${S.wert[k]}" style="width:70px" aria-label="${k in ARTEN?"Abzug "+ARTEN[k].name:k}">`;
     const z=(k,zusatz="")=>`<tr><td>${ARTEN[k].name}</td><td>− ${f(k,0,10)}</td><td class="l">${zusatz}</td><td>${k==="ha"?`<span class="leise">wie schriftliche Mitarbeit</span>`:kn("zaehlt",S.zaehlt[k]?"zählt mit":"zählt nicht",{art:k},"vs",!!S.zaehlt[k])}</td></tr>`;
