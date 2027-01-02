@@ -35,7 +35,12 @@ function einstKnopf(){
 const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben"><button class="heim" data-a="seiteZurueck" title="Zurück zur letzten Seite" aria-label="Zurück zur letzten Seite">${bild("heim")}</button>${oben}${einstKnopf()}<button data-a="zurueck" class="rueck" title="Rückgängig"${kannZurueck()?"":" disabled"}>${bild("zurueck")}<span>Rückgängig</span></button></div>${zeile?`<div class="zl">${zeile}</div>`:""}<div class="feld">${inhalt}</div>${rechts?`<div class="rechts">${rechts}</div>`:""}${klapp&&ui.menue?`<div class="decke unter" data-a="menue"></div><div class="klapp${zeile?" kzl":""}">${klapp}</div>`:""}`;
 /* Klasse und Fach in der Farbe des Stundenplans, abschaltbar unter Aussehen (data-kopf) */
 const fachTitel=(g,wahl)=>`<h1 class="${fachKlasse(gruppe(g).fach)}">${wahl?`<button class="fwahl" data-a="paStunde" title="Diese Stunde ändern: andere Klasse, Vertretung, Ausfall, verlegen">${esc(gName(g))}</button>`:esc(gName(g))}</h1>`;
-const gruppenWahl=(zusatz=()=>"")=>`<div class="gruppen">${S.gruppen.map(g=>kn("gruppe",esc(gName(g.id))+zusatz(g.id),{g:g.id},fachKlasse(g.fach),ui.g===g.id)).join("")}</div>`;
+/* erst die Klassen, hinter dem Strich die Fächer der gewählten Klasse. Beim Wechsel der Klasse bleibt das Fach, wenn es dort unterrichtet wird.
+   anzahl(g) = was offen ist; die Zahl hat immer ihren Platz, damit beim Wechsel der Seite nichts springt */
+function gruppenWahl(anzahl=()=>0){
+  const jetzt=gruppe(ui.g), K=[...new Set(S.gruppen.map(g=>g.kl))], zahl=L=>{const n=L.reduce((a,g)=>a+anzahl(g.id),0);return n?`<small class="anz">${n}</small>`:""};
+  return `<div class="gruppen wg"><div class="wgr" role="group" aria-label="Klasse">${K.map(k=>{const L=S.gruppen.filter(g=>g.kl===k);return kn("gruppe",esc(klasse(k).name)+zahl(L),{g:(L.find(g=>g.fach===jetzt?.fach)||L[0]).id,kl:k},"wkl",k===jetzt?.kl)}).join("")}</div><i class="wst"></i><div class="wgr" role="group" aria-label="Fach">${S.gruppen.filter(g=>g.kl===jetzt?.kl).map(g=>kn("gruppe",esc(fachKurz(g.fach))+zahl([g]),{g:g.id},fachKlasse(g.fach),g===jetzt)).join("")}</div></div>`;
+}
 /* alle Filter mit ihren Namen, damit Auswahl und Hinweis bei leerer Liste gleich heißen */
 const FILTER={
   filter:()=>[["alle","Alle Schüler"],["offen","Ohne Note"],["ohne","Ohne Mitarbeitseintrag"],["minus","Negative Bilanz"],["marke","Ab "+S.wert.marke+" markiert"],["fehlt","Unentschuldigt gefehlt"],["mahn","Gemahnt"]],
@@ -284,7 +289,7 @@ function vKind(){
   if(!S.klassen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
   const k=klasse(ui.kl)||klasse(gruppe(ui.g)?.kl)||S.klassen[0], K=leute(k), i=K.findIndex(s=>s.id===ui.kind), s=K[i];
   const pf=(q,z,n)=>`<button data-a="kind" data-sid="${q?.id||""}" class="pfeil" aria-label="${n}"${q?"":" disabled"}>${z}</button>`;
-  const oben=`<div class="gruppen">${S.klassen.map(q=>kn("kl",esc(q.name),{k:q.id},"",q===k)).join("")}</div>${s?pf(K[i-1],"‹","Voriger Schüler")+pf(K[i+1],"›","Nächster Schüler"):""}<select data-c="kind" class="breit zeitw" aria-label="Schüler">${opt("",k.kurs?"Ganzer Kurs":"Ganze Klasse",s?.id||"")}${K.map(q=>opt(q.id,q.nach+", "+q.vor,s?.id)).join("")}</select>`;
+  const oben=`<div class="gruppen wg"><div class="wgr" role="group" aria-label="Klasse">${S.klassen.map(q=>kn("kl",esc(q.name),{k:q.id},"wkl",q===k)).join("")}</div></div>${s?pf(K[i-1],"‹","Voriger Schüler")+pf(K[i+1],"›","Nächster Schüler"):""}<select data-c="kind" class="breit zeitw" aria-label="Schüler">${opt("",k.kurs?"Ganzer Kurs":"Ganze Klasse",s?.id||"")}${K.map(q=>opt(q.id,q.nach+", "+q.vor,s?.id)).join("")}</select>`;
   if(!s) return bau(oben+'<span class="filterw"></span>',`<table><thead><tr><th>Name${klein(K.length+" Schüler")}</th><th>Notizen</th><th class="l">Neueste Notiz</th><th></th></tr></thead><tbody>${(ui.tipp?S.klassen.flatMap(k=>k.schueler):K).map(q=>{const N=notizenVon(q.id),n=N[0];return `<tr><td class="name">${kn("kind",esc(q.nach+", "+q.vor)+ks(q.id),{sid:q.id})}${ui.tipp||k.kurs?`<span class="leise">${esc(herkunft(q))}</span>`:""}</td><td>${N.length||""}</td><td class="l text">${n?`<span class="leise">${kurzDatum(n.d)} · ${esc(n.zu)}</span><br>${esc(n.n.x)}`:""}</td><td>${notizNeu(q.id,"+ Notiz")}</td></tr>`}).join("")}</tbody></table>`);
   const FS=staendig(s.id), N=notizenVon(s.id), Z=N.filter(n=>!ui.nf||n.n.a===ui.nf), G=S.gruppen.filter(g=>sch(g.id).includes(s)), E=FIXBAR.filter(z=>S.zeitraeume.some(q=>q.id===z));
   /* frühere Schuljahre aus dem Archiv, eine Zeile je Jahr und Fach */
@@ -437,7 +442,7 @@ function vOffen(){
   if(!S.gruppen.length) return bau("<h1>Noch keine Klasse</h1>",kn("ansicht","Klasse anlegen",{v:"einst"},"haupt"));
   const g=ui.g, teil=["mahn","end"].includes(ui.ot)?ui.ot:"abg";
   /* links der Zeitraum oder Filter, rechts immer die Übersicht, damit nichts springt */
-  const klassen=gruppenWahl(q=>{const n=teil==="abg"?fehltNoch(q).length:teil==="mahn"?mahnOffen(q).length:0;return n?`<small class="anz">${n}</small>`:""}), oben=`<select data-c="ot" class="filterw" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["end","Endnoten"],["mahn","Mahnungen"+(mahnOffen(g).length?` (${mahnOffen(g).length})`:"")]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
+  const klassen=gruppenWahl(q=>teil==="abg"?fehltNoch(q).length:teil==="mahn"?mahnOffen(q).length:0), oben=`<select data-c="ot" class="filterw" aria-label="Übersicht">${[["abg","Nicht abgegeben"],["end","Endnoten"],["mahn","Mahnungen"+(mahnOffen(g).length?` (${mahnOffen(g).length})`:"")]].map(([w,t])=>opt(w,t,teil)).join("")}</select>`;
   if(teil==="abg") return bau(klassen+zeitWahl()+oben,vAbgaben(g));
   if(teil==="end") return bau(klassen+'<span class="zeitw"></span>'+oben,vEndStand());
   return bau(klassen+`<select data-c="mf" class="zeitw" aria-label="Schüler filtern">${filterOpt("mf")}</select>`+oben,vMahn(g));

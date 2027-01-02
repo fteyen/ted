@@ -46,6 +46,7 @@ function zeichne(oben){
   if(!ui.key||!gruppe(ui.key.split("|")[0])||!terminAus(ui.key)) ui.key=jetzt().t?.key||null;
   $("#kopf").innerHTML=kopf(); reiterWechsel();
   $("#inhalt").innerHTML=ANSICHT[ui.v]()+(ui.pop&&ui.v==="stunde"&&!ui.entwurf?fenster():"")+(ui.detail?seite():"")+(ui.hist&&ui.v==="stunde"&&!ui.entwurf?histSeite():"")+(ui.pf?abwFenster():"")+(ui.nz?notizFenster():"")+(abglFrage?abglFenster():"");
+  $(".wkl[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   $("#leiste").innerHTML="";
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;

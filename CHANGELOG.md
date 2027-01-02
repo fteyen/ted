@@ -4,6 +4,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 
 ## 27.felix
 - Vom Stundenplan abweichen: über „Ändern“ im Stundenplan oder mit einem Tipp auf die Klasse im Sitzplan. Andere Klasse, Vertretung, Ausfall, verlegen, tauschen, zusätzliche Stunde.
+- Kopfzeile: Klasse und Fach sind getrennte Knöpfe. Beim Wechsel der Klasse bleibt das Fach gewählt.
 - Ein fehlender Hefter zählt −1, einstellbar unter „Punkte“.
 
 ## 27.emmy

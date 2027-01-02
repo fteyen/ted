@@ -265,13 +265,13 @@ tr.ziel>td{background:var(--frei)}
 @media(hover:hover){.ba:hover{box-shadow:inset 0 0 0 2px var(--blau)}.ba.ne:hover{box-shadow:none}}
 /* Kopfzeile: feste Plätze, der gewählte Knopf ist gleich breit wie vorher (Strichstärke statt fetter Schrift) */
 .oben button[aria-pressed=true]{font-weight:400;-webkit-text-stroke:.55px currentColor}
-.oben .gruppen{flex:1 1 0;min-width:0}.oben .gruppen button{position:relative}.anz{position:absolute;left:0;right:0;bottom:0;font-size:14px;line-height:13px;font-weight:600;color:var(--ro);-webkit-text-stroke:0}[aria-pressed=true]>.anz{color:inherit}
+.oben .gruppen{flex:1 1 0;min-width:0}.oben .gruppen button{position:relative}.anz{position:absolute;right:4px;top:0;line-height:32px;font-size:14px;font-weight:600;color:var(--ro);-webkit-text-stroke:0}[aria-pressed=true]>.anz{color:inherit}
 .oben>span.zeitw,.oben>span.filterw{flex:none;padding:0}.oben>span.beidew{width:380px;flex:none;text-align:right;overflow:hidden;text-overflow:ellipsis}
 .oben .heutew{width:92px;padding:0}.oben [data-a=modus][data-m=sitz],.oben [data-a=modus][data-m=liste]{width:90px;padding:0}.oben .zeitw,.oben .filterw{flex:none}
 /* der Inhalt rückt nicht, wenn die Bildlaufleiste kommt oder geht */
 .feld{scrollbar-gutter:stable}
 .lk.lk{height:auto;min-height:36px;min-width:0;padding:0 2px;margin:0;background:transparent;box-shadow:none;color:inherit;font:inherit;line-height:1.25;white-space:normal;text-align:center;text-decoration:underline;text-underline-offset:3px}@media(hover:hover){.lk.lk:hover{background:var(--hov)}}
-@media(max-width:1150px){.oben .gruppen button{padding:0 7px}}
+
 /* Hausaufgaben */
 .haz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;margin:0 0 8px}.haz.mitp{grid-template-columns:minmax(0,1fr) 200px minmax(0,1fr);margin:7px 0}.haz .pult{margin:0;width:auto}
 .haz label{display:flex;align-items:center;gap:8px;min-width:0}.haz label b{font-size:14px;line-height:1.2;flex:none}.haz input{flex:1;min-width:0;width:0}
@@ -335,3 +335,9 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .abws{padding-right:0}.woche.abwm{height:max(100dvh/var(--z,1) - 114px,var(--n)*70px + var(--p)*22px + 28px)}
 .fwahl{height:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;box-shadow:none}.fwahl::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .fenster.abwf{width:600px}.abwf .pal{flex:1;display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.abwf .pal button{width:auto;min-width:0}.abwf .zeile{align-items:center}
+@media(max-width:1150px){.oben .gruppen:not(.wg) button{padding:0 5px;letter-spacing:-.1px}}
+/* Klasse und Fach als einzelne Kästen; die Tippfläche reicht über den Rand hinaus */
+.oben .wg{align-items:center;align-self:stretch;padding:0 8px;overflow:hidden}.wgr{display:flex;align-items:center;gap:6px;flex:none;align-self:stretch}.wgr:first-child{flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.wgr button{flex:none}.wst{width:2px;height:24px;margin:0 14px;background:var(--tx2);flex:none}
+.oben .wg button{height:32px;min-width:80px;padding:0 28px;border:0;box-shadow:inset 0 0 0 1px var(--li)}.oben .wg .wkl{padding:0 10px;font-weight:600}.oben .wg .wkl:not([aria-pressed=true]){background:var(--fl);color:var(--tx)}
+.oben .wg button::before{content:"";position:absolute;inset:-4px -3px}
+@media(hover:hover){.oben .wg .wkl:not([aria-pressed=true]):hover{background:var(--frei);box-shadow:inset 0 0 0 1px var(--blau)}}
