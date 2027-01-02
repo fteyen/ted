@@ -137,7 +137,7 @@ function naechstesJahr(alt,mitKlassen){
 /* ausgedachte Einträge, Arbeiten und Noten einer Gruppe bis HEUTE */
 function demoEintraege(g,z,koennen,HEUTE){
   const alt=plus(HEUTE,-32);
-  const sch=klasse(g.kl).schueler;
+  const sch=leute(klasse(g.kl));
   for(const t of termine(g.id)){
     if(t.d>HEUTE) break;
     for(const s of sch){
@@ -168,11 +168,36 @@ function demoEintraege(g,z,koennen,HEUTE){
     S.lst.push(l);
   }
 }
+/* Stundenthemen und Hausaufgaben je Reihe in der Reihenfolge des Unterrichts: Thema = Hausaufgabe */
+const DEMO_THEMEN={
+"Reelle Zahlen":"Quadratzahlen und Quadratwurzeln=Quadratzahlen bis 20 auswendig lernen|Wurzeln näherungsweise bestimmen=Buch S. 14 Nr. 2 und 4|Irrationale Zahlen=Merkkasten ins Heft übertragen|Rechnen mit Wurzeln=Buch S. 18 Nr. 5 a bis d|Wurzelterme vereinfachen=Arbeitsblatt Wurzeln fertig rechnen|Kubikwurzeln=Buch S. 22 Nr. 3|Übungen zu reellen Zahlen=Checkliste ausfüllen",
+"Ähnlichkeit":"Vergrößern und Verkleinern=Ein Foto im Maßstab 2 : 1 zeichnen|Maßstab und Längenverhältnis=Buch S. 34 Nr. 1 und 3|Ähnliche Dreiecke=Buch S. 38 Nr. 4|Zentrische Streckung=Konstruktion sauber fertig zeichnen|Erster Strahlensatz=Buch S. 44 Nr. 2 a bis c|Zweiter Strahlensatz=Buch S. 46 Nr. 5|Höhen messen mit dem Strahlensatz=Messprotokoll ins Reine schreiben|Übungen zur Ähnlichkeit=Lernplan Aufgabe 4",
+"Kreis und Kreisteile":"Kreiszahl Pi durch Messen=Drei runde Gegenstände zu Hause ausmessen|Umfang des Kreises=Buch S. 58 Nr. 2 und 3|Flächeninhalt des Kreises=Buch S. 61 Nr. 4|Kreisring=Arbeitsblatt Kreisring|Kreisbogen=Buch S. 66 Nr. 1 a bis d|Kreisausschnitt=Buch S. 67 Nr. 6|Zusammengesetzte Flächen=Eigene Figur entwerfen und berechnen|Übungen zu Kreisteilen=Checkliste ausfüllen",
+"Satz des Pythagoras":"Rechtwinklige Dreiecke=Buch S. 76 Nr. 1|Satz des Pythagoras entdecken=Merksatz lernen|Hypotenuse berechnen=Buch S. 79 Nr. 3|Katheten berechnen=Buch S. 80 Nr. 2 a bis d|Pythagoras in Sachaufgaben=Arbeitsblatt Leiter und Mast|Übungen zum Pythagoras=Lernplan Aufgabe 4",
+"Quadratische Gleichungen":"Reinquadratische Gleichungen=Buch S. 12 Nr. 2 a bis f|Ausklammern und Nullprodukt=Buch S. 14 Nr. 3|Quadratische Ergänzung=Arbeitsblatt fertig rechnen|p-q-Formel=Formel auswendig lernen|Anzahl der Lösungen=Buch S. 19 Nr. 5|Sachaufgaben mit quadratischen Gleichungen=Buch S. 23 Nr. 1 und 4|Übungen zu quadratischen Gleichungen=Checkliste ausfüllen",
+"Parabeln und Brücken":"Normalparabel zeichnen=Wertetabelle und Graph fertig zeichnen|Verschieben der Parabel=Buch S. 36 Nr. 2|Scheitelpunktform=Buch S. 38 Nr. 4 a bis d|Strecken und Stauchen=Buch S. 41 Nr. 3|Nullstellen berechnen=Arbeitsblatt Nullstellen|Brückenbögen modellieren=Foto einer Brücke mitbringen|Funktionsgleichung aufstellen=Buch S. 48 Nr. 1 und 2|Übungen zu Parabeln=Lernplan Aufgabe 4",
+"Potenzen und Wachstum":"Potenzen mit ganzen Hochzahlen=Buch S. 62 Nr. 1 und 3|Potenzgesetze=Gesetze auf Karteikarten schreiben|Zehnerpotenzen und große Zahlen=Buch S. 66 Nr. 4|Lineares und exponentielles Wachstum=Tabelle zum Taschengeld fertig rechnen|Wachstumsfaktor=Buch S. 71 Nr. 2 a bis c|Zinseszins=Buch S. 74 Nr. 5|Halbwertszeit=Arbeitsblatt Zerfall|Übungen zum Wachstum=Checkliste ausfüllen",
+"Jugend und Recht":"Rechte und Pflichten nach Alter=Tabelle im Heft ergänzen|Taschengeldparagraf=Fall 2 schriftlich lösen|Jugendschutzgesetz=Buch S. 18 lesen, Nr. 1|Strafmündigkeit=Stichworte zum Fallbeispiel|Ablauf einer Gerichtsverhandlung=Rollenkarte vorbereiten",
+"Demokratie in Deutschland":"Grundrechte im Grundgesetz=Artikel 1 bis 5 lesen|Gewaltenteilung=Schaubild abzeichnen und beschriften|Bundestag und Bundesrat=Buch S. 34 Nr. 2|Weg der Gesetzgebung=Schritte in eigenen Worten aufschreiben|Aufgaben der Parteien=Eine Partei auswählen, Steckbrief anlegen|Bürgerbeteiligung vor Ort=Zeitungsartikel aus dem Lokalteil mitbringen",
+"Medien und Meinung":"Medien im Alltag=Einen Tag lang Medientagebuch führen|Nachricht und Kommentar=Je ein Beispiel ausschneiden|Falschmeldungen erkennen=Eine Meldung mit der Checkliste prüfen|Pressefreiheit=Buch S. 52 lesen, Nr. 3",
+"Europa":"Europa und die EU=Länder auf der Karte beschriften|Geschichte der Einigung=Zeitleiste fertigstellen|Organe der EU=Schaubild lernen|Binnenmarkt und Euro=Buch S. 24 Nr. 2|Europäisches Parlament=Stichworte zum Kurzvortrag|Zukunft der EU=Eigene Meinung in fünf Sätzen",
+"Frieden und Sicherheit":"Was bedeutet Frieden?=Eigene Definition aufschreiben|Ursachen von Konflikten=Zeitungsartikel mitbringen|Aufgaben der Vereinten Nationen=Buch S. 42 lesen, Nr. 2|Der Sicherheitsrat=Rolle für das Planspiel vorbereiten|NATO und Bündnisse=Tabelle ergänzen|Friedenssicherung an einem Beispiel=Stichworte zum Kurzvortrag",
+"Sicher arbeiten in der Werkstatt":"Werkstattordnung=Werkstattordnung unterschreiben lassen|Werkzeuge und ihre Namen=Werkzeugblatt beschriften|Sicher sägen und feilen=Regeln auswendig lernen|Werkstattführerschein=Schutzbrille mitbringen",
+"Technisches Zeichnen":"Linienarten und Blattaufteilung=Schriftfeld sauber zeichnen|Bemaßung=Werkstück mit Maßen fertig zeichnen|Dreitafelprojektion=Seitenansicht ergänzen|Zeichnen im Maßstab=Streichholzschachtel im Maßstab 2 : 1 zeichnen|Schrägbild=Arbeitsblatt Schrägbild|Eigene Werkstückzeichnung=Zeichnung mit Stückliste fertigstellen",
+"Werkstück aus Holz":"Holzarten und Eigenschaften=Zwei Holzproben mitbringen|Arbeitsplan erstellen=Arbeitsplan fertig schreiben|Anreißen und Sägen=Materialliste schreiben|Bohren an der Ständerbohrmaschine=Regeln zum Bohren lernen|Leimen und Schleifen=Werkstück beschriften"};
 function demoStunden(g,HEUTE){
-  const A=g.fach.startsWith("Mathe")?["Buch S. 84 Nr. 3 und 5","Arbeitsblatt fertig rechnen","Buch S. 91 Nr. 2 a bis d","Lernplan Aufgabe 4"]:["Buch S. 42 lesen, Nr. 2","Zeitungsartikel mitbringen","Stichworte zum Kurzvortrag"];
-    termine(g.id).filter(t=>t.d<=HEUTE).reverse().forEach((t,i)=>{if(i%2===0)(S.std[t.key]??={}).ha=A[(i/2)%A.length];
-      if(i<24&&i%4===1)(S.std[t.key]??={}).th=["Einführung","Stationenlernen","Übungsstunde"][(i>>2)%3];
-      if(i<24&&i%3!==2)(S.std[t.key]??={}).notiz=["Aufgaben besprochen, die letzte ist noch offen","Partnerarbeit, lief gut","Neues Thema eingeführt, Beispiel nächstes Mal wiederholen","Fragen gesammelt, Tafelbild fotografiert"][i%4]})
+  const L=termine(g.id).filter(t=>t.d<=HEUTE), letzte=L.length-1;
+  const N=["Aufgaben besprochen, die letzte ist noch offen","Partnerarbeit, lief gut","Neues Thema eingeführt, Beispiel nächstes Mal wiederholen","Fragen gesammelt, Tafelbild fotografiert"];
+  for(const r of [...new Set(L.map(t=>t.r))]){
+    const Q=termine(g.id).filter(t=>t.r===r), T=(DEMO_THEMEN[reihe(r)?.titel]||"Einführung=Stichworte ins Heft|Stationenlernen=Station zu Hause beenden|Übungsstunde=Arbeitsblatt fertigstellen").split("|").map(x=>x.split("="));
+    /* auf die Stunden der Reihe verteilt; geht ein Thema länger, heißt es „Übung“. Ab und zu bleibt ein Feld leer */
+    Q.forEach((t,j)=>{const i=letzte-L.indexOf(t); if(i>letzte) return;
+      const n=Math.floor(j*T.length/Q.length), neu=!j||Math.floor((j-1)*T.length/Q.length)!==n, s=S.std[t.key]??={};
+      if(i&&i%6!==5) s.th=T[n][0]+(neu||T[n][0].startsWith("Übung")?"":", Übung");
+      if(!i||neu) s.ha=T[n][1];
+      if(i<24&&i%3!==2) s.notiz=N[i%4];
+      if(!Object.keys(s).length) delete S.std[t.key]});
+  }
 }
 
 /* Testklasse 9a Mathe: kommt zu den vorhandenen Klassen dazu und belegt nur freie Stunden. Alle Namen sind ausgedacht. */
@@ -241,6 +266,34 @@ function beispielStand(){
   nz("l","10a-05","10a-M",l.id,l.d,"Rechenweg gut, Einheiten vergessen.");
   nz("z","10a-05","10a-M","z1@10a-M",S.eck.b1,"Im Gespräch: mündlich öfter melden.");
   for(const [s,k,x] of [["10a-05","KS","Klassensprecher"],["10a-12","SV","Stellvertretung"],["10a-15","","Sitzt vorn (Brille)"]]) S.notiz.push({i:S.nr++,a:"f",s,g:"",r:"",d:"2026-09-10",k,x});
+  technikKurs(HEUTE); politikGruppen(HEUTE);
+}
+/* Beispielkurs 09 Technik: 15 Teilnehmer, 5 davon stehen schon in der 9b, die anderen 10 kommen aus Klassen ohne eigenen Unterricht.
+   Eigener Zufall, damit die übrigen Beispieldaten gleich bleiben. Alle Namen sind ausgedacht. */
+const TECHNIK_NAMEN="Albers Jonte 9a m|Baran Defne 9c w|Claßen Henrik 9d m|Dreier Maja 9a w|Esser Linus 9c m|Fuchs Emil 9d m|Greven Carla 9a w|Hamdan Yusuf 9c m|Jansky Ole 9d m|Lütke Nora 9c w";
+function technikKurs(HEUTE){
+  const z=wuerfel(1909), kl="09TE", g=kl+"-T";
+  S.klassen.push({id:kl,name:"09 Technik",kurs:true,mit:[2,6,11,17,22].map(i=>klasse("9b").schueler[i].id),schueler:TECHNIK_NAMEN.split("|").map((n,i)=>{const [nach,vor,k,gs]=n.split(" ");return {id:kl+"-"+String(i+1).padStart(2,"0"),nach,vor,gs,kl:k,nr:String(4700+i*4),geb:plus("2011-10-01",Math.floor(z()*365))}})});
+  S.gruppen.push({id:g,kl,fach:"Technik",raum:"Werkraum"}); S.gewicht.Technik??=40;
+  S.plan.push({tag:4,std:5,g},{tag:4,std:6,g});
+  for(const [titel,std] of [["Sicher arbeiten in der Werkstatt",8],["Technisches Zeichnen",12],["Werkstück aus Holz",14],["Elektrische Schaltungen",14],["Arbeiten mit Metall",12]]) S.reihen.push({id:"r"+S.nr++,g,titel,std,ab:""});
+  const L=leute(klasse(kl)), koennen={}; S.plaene.push({id:"p"+S.nr++,kl,name:"Werkbänke",ab:S.jahr.von+"|1",...vorlage("g3",L.map(s=>s.id))});
+  neuRechnen(); for(const s of L) koennen[s.id]=z()*2-.6;
+  demoEintraege(gruppe(g),z,koennen,HEUTE); demoStunden(gruppe(g),HEUTE); neuRechnen();
+  const b=S.zeitraeume.find(q=>q.id==="z1"); fuelleZeit(b,g); fixiere(b,g,S.eck.b1);
+}
+/* Beispiel einer abgeschlossenen Gruppenarbeit: 10a Politik, drei Stunden im Dezember, eigene Tische, je Gruppe Thema und Note */
+function politikGruppen(HEUTE){
+  const g="10a-P", T=termine(g).filter(t=>!t.aus&&t.d<=HEUTE), L=T.slice(-5,-2), nach=T.at(-2), z=wuerfel(1010);
+  const ids=mische(sch(g).map(s=>s.id),z), G=Array.from({length:6},(_,i)=>ids.filter((_,j)=>j%6===i)), ab=abWert(L[0].d,L[0].std);
+  const l={id:"l"+S.nr++,...lstBau("Gruppenarbeit",g,L[0]),titel:"Friedenssicherung in der Welt",th:"Friedenssicherung in der Welt",von:L[0].d,d:L.at(-1).d,gn:6,gr:{},gm:{},
+    gt:{1:"Vereinte Nationen",2:"NATO",3:"Europäische Union",4:"Bundeswehr im Ausland",5:"Hilfsorganisationen",6:"Diplomatie und Verträge"}};
+  G.forEach((m,i)=>{const n=["2+","1-","3","2","3+","2-"][i];l.gm[i+1]=n;for(const s of m){l.gr[s]=i+1;l.noten[s]=n}});
+  /* eine eigene Note abweichend von der Gruppe */
+  l.noten[G[2][0]]="2-";
+  S.lst.push(l); S.plaene.push({id:"p"+S.nr++,kl:"10a",name:"Gruppenarbeit Frieden",ab,seit:ab,bis:abWert(nach.d,nach.std),gr:1,g,lst:l.id,...grPlatz(G)});
+  for(const t of L) if(S.std[t.key]) delete S.std[t.key].th;
+  neuRechnen();
 }
 /* Buildnummer Jahr.Name: Vornamen berühmter Forscherinnen und Forscher von A bis Z, jedes Jahr neu. Hochzählen nur mit hoch.mjs. */
 const BAU="27.felix";

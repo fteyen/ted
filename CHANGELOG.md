@@ -4,6 +4,7 @@ Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und For
 
 ## 27.felix
 - Vom Stundenplan abweichen: über „Ändern“ im Stundenplan oder mit einem Tipp auf die Klasse im Sitzplan. Andere Klasse, Vertretung, Ausfall, verlegen, tauschen, zusätzliche Stunde.
+- Beispieldaten: Kurs „09 Technik“ mit 15 Teilnehmern, 5 davon aus der 9b. Dazu passende Stundenthemen und Hausaufgaben für alle Reihen und eine Gruppenarbeit in 10a Politik mit Gruppentischen, Themen und Noten.
 - Thema der Stunde: Schnellauswahl mit dem vorherigen Thema und, bei verknüpften Reihen, dem Thema der Parallelklasse.
 - „Rückgängig“ geht jetzt auch sofort nach dem Ändern von Thema, Notiz und Hausaufgabe.
 - Kopfzeile: Klasse und Fach sind getrennte Knöpfe. Beim Wechsel der Klasse bleibt das Fach gewählt.
