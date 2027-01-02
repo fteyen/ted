@@ -51,7 +51,7 @@ function zeichne(oben){
   ortMerken(y);
   $(".rueck").disabled=!kannZurueck(); $(".heim").disabled=!ortNr&&!ui.entwurf;
   if(ui.pop) platziere();
-  obenKnopf(); zeileZeigen(); blattMalen();
+  obenKnopf(); zeileZeigen(); blattMalen(); uhrStellen();
   const pf=$(".arten2"); if(pf&&pf.getBoundingClientRect().right>$(".feld").getBoundingClientRect().right-12) pf.classList.add("links");
   $(".feld").scrollTop=oben?0:y; $(".gruppen [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
   if(ui.tipp&&ui.tippO!==tippOrt()) ui.tipp=""; tippZeig();
@@ -122,6 +122,7 @@ const A={
   drehen:()=>{ui.menue=null;S.drehen=!S.drehen;speichern();ui.pop=null;zeichne()},
   ausfall:()=>{ui.menue=null;const t=terminAus(ui.key);aendern(()=>{(S.std[t.key]??={}).aus=!t.aus},t.aus?"Stunde findet statt. Die Reihe ist neu verteilt.":"Ausfall eingetragen. Die Reihe verschiebt sich nach hinten.");zeichne()},
   menue:d=>{const m=d?.m||true;ui.menue=ui.menue===m?null:m;ui.pop=null;zeichne()},
+  markArt:d=>{const L=markArten(),n=L.includes(d.w)?L.filter(a=>a!==d.w):[...L,d.w];aendern(()=>{S.mark=n});zeichne()},
   kopfFarbe:d=>{kopffarbe(d.w==="1");zeichne()},
   umbau:()=>{ui.menue=null;const t=terminAus(ui.key);if(planFuer(t).gr)grEntwurf(t);else entwurfAus(t);zeichne()},
   grEnde:()=>{const t=terminAus(ui.key),ein=!planFuer(t).ab;aendern(()=>grSchluss(t),(ein?"In":"Ab")+" dieser Stunde gilt wieder der normale Sitzplan.");ui.grm=ui.pop=null;zeichne()},
@@ -589,3 +590,18 @@ document.addEventListener("focusout",ev=>{if(themaFeld(ev.target))setTimeout(()=
 document.addEventListener("input",ev=>{const e=themaFeld(ev.target);if(e)themaAuf(e)});
 document.addEventListener("scroll",ev=>{if($(".thv")&&!ev.target.closest?.(".thv"))themaZu()},true);
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$(".thv")){themaZu();ev.stopPropagation()}},true);
+
+/* ---------- Uhrzeit im Stundenplan ---------- */
+/* Minuten seit Mitternacht; zwischen Beginn und Ende der Stunden wandert der Strich gleichmäßig, in Pausen von Stunde zu Stunde */
+function uhrStellen(){
+  const u=$(".uhrs"); if(!u) return;
+  const min=x=>+x.slice(0,2)*60+ +x.slice(3), d=new Date(), m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+  const Z=$$(".woche .zeit").map((e,i)=>S.zeiten[i]?.[0]&&S.zeiten[i][1]?{a:min(S.zeiten[i][0]),e:min(S.zeiten[i][1]),o:e.offsetTop,u:e.offsetTop+e.offsetHeight}:null).filter(Boolean);
+  let y=null;
+  Z.forEach((q,i)=>{const f=Z[i+1];if(m>=q.a&&m<=q.e)y=q.o+(m-q.a)/(q.e-q.a||1)*(q.u-q.o);else if(f&&m>q.e&&m<f.a)y=q.u+(m-q.e)/(f.a-q.e)*(f.o-q.u)});
+  u.hidden=y===null; if(y===null) return;
+  u.style.top=y+"px"; u.firstChild.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+setInterval(()=>{if(S&&!document.hidden)uhrStellen()},10000);
+addEventListener("resize",()=>{if(S)uhrStellen()});
+document.addEventListener("visibilitychange",()=>{if(S&&!document.hidden)uhrStellen()});

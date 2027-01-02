@@ -201,6 +201,15 @@ function stdLst(t){
   const i=S.std[t.key]?.lst, L=S.lst.filter(l=>l.g===t.g), p=planRoh(t); if(i==="-") return null;
   return i&&L.find(l=>l.id===i)||p?.gr&&L.find(l=>l.id===p.lst)||L.find(l=>l.std&&lstPasst(l,t))||L.find(l=>lstPasst(l,t))||L.find(l=>l.von&&l.von<=t.d&&t.d<=l.d)||null;
 }
+/* Welche Arten im Stundenplan einen Streifen bekommen, einstellbar unter Aussehen */
+const markArten=()=>S.mark??["Arbeit","Test"];
+/* die letzte Stunde vor einer Leistung; eine Gruppenarbeit beginnt mit l.von */
+function stundeVor(l){
+  const T=termine(l.g), x=l.von?T.find(t=>t.d>=l.von&&!t.aus):T.find(t=>lstPasst(l,t));
+  return x?vorStunde(x):T.findLast(t=>!t.aus&&t.d<l.d)||null;
+}
+/* welche markierten Leistungen in der Stunde nach t kommen */
+const lstDanach=t=>S.lst.filter(l=>l.g===t.g&&(l.von||l.d)>=t.d&&markArten().includes(l.art)&&!lstPasst(l,t)&&stundeVor(l)===t);
 /* Thema der Stunde: eigenes, sonst das der Gruppenarbeit (l.th) */
 const stdThema=t=>S.std[t.key]?.th??stdLst(t)?.th??"";
 /* l.d zählt für Zeitraum und Note; l.von = Beginn, l.auf=1 solange die Gruppenarbeit läuft */

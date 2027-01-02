@@ -345,3 +345,10 @@ tr.gz>td{background:var(--frei)!important;height:54px;text-align:left}tr.gz div{
 .thv{position:fixed;z-index:38;display:grid;background:var(--fl);box-shadow:var(--sch),inset 0 0 0 1px var(--li)}
 .thv button{display:flex;align-items:center;justify-content:space-between;gap:12px;height:auto;min-height:44px;padding:6px 12px;text-align:left;white-space:normal;background:transparent;box-shadow:none;border-bottom:1px solid var(--li2)}.thv button:last-child{border-bottom:0}.thv b{overflow-wrap:anywhere}.thv span{flex:none;max-width:55%;font-size:14px;color:var(--tx2)}
 @media(hover:hover){.thv button:hover{background:var(--frei)}}
+/* Streifen für Arbeiten und Tests, in der Stunde davor hell mit Datum */
+.woche .block .auf .lstr{margin-top:auto;padding:3px 10px;background:var(--tx);color:var(--fl);font-weight:600;white-space:nowrap}.woche .block .auf .lstr~.lstr{margin-top:0}
+.woche .block .auf .lstr.vor{background:transparent;color:var(--tx);box-shadow:inset 0 1px 0 var(--li)}
+.pvor{display:grid;gap:4px;align-content:center;min-width:0;max-height:96px;overflow:hidden}.pvor .pult{padding-block:2px;min-height:0}.pvor button{height:auto;min-height:44px;padding:3px 4px;display:block;font-size:14px;line-height:1.25;font-weight:400;white-space:normal;background:var(--fl)}.pvor button b{display:block}
+/* heute und Uhrzeit im Stundenplan */
+.woche{position:relative}.tgs{grid-row:1/-1;margin:-2px -4px;background:color-mix(in srgb,var(--akt) 16%,transparent);pointer-events:none}
+.uhrs{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--ro);pointer-events:none;z-index:2}.uhrs[hidden]{display:none}.uhrs b{position:absolute;left:0;top:-9px;padding:0 5px;background:var(--ro);color:var(--fl);font-size:14px;line-height:20px}

@@ -2,6 +2,11 @@
 
 Buildnummer: Jahr.Name. Die Namen sind Vornamen berühmter Forscherinnen und Forscher von A bis Z und beginnen jedes Jahr neu. Einen neuen Namen gibt es nach fünf Uploads oder bei größeren Veränderungen. In Ted steht er unter „Aussehen“.
 
+## 27.grace
+- Stundenplan: Arbeiten und Tests stehen als dunkler Streifen in der Stunde. Die Stunde davor zeigt Tag und Art, auch im Sitzplan und in der Liste. Welche Arten markiert werden, stellst du unter „Aussehen“ ein.
+- Stundenplan: Die Spalte von heute ist getönt, ein roter Strich zeigt die Uhrzeit.
+- Kopfzeile: Ein Kurs steht mit seinem Jahrgang bei den Klassen, daneben steht das Fach.
+
 ## 27.felix
 - Vom Stundenplan abweichen: über „Ändern“ im Stundenplan oder mit einem Tipp auf die Klasse im Sitzplan. Andere Klasse, Vertretung, Ausfall, verlegen, tauschen, zusätzliche Stunde.
 - Beispieldaten: Kurs „09 Technik“ mit 15 Teilnehmern, 5 davon aus der 9b. Dazu passende Stundenthemen und Hausaufgaben für alle Reihen und eine Gruppenarbeit in 10a Politik mit Gruppentischen, Themen und Noten.

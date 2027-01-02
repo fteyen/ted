@@ -37,9 +37,11 @@ const bau=(oben,inhalt,rechts="",klapp="",zeile="")=>`<div class="oben"><button 
 const fachTitel=(g,wahl)=>`<h1 class="${fachKlasse(gruppe(g).fach)}">${wahl?`<button class="fwahl" data-a="paStunde" title="Diese Stunde ändern: andere Klasse, Vertretung, Ausfall, verlegen">${esc(gName(g))}</button>`:esc(gName(g))}</h1>`;
 /* erst die Klassen, hinter dem Strich die Fächer der gewählten Klasse. Beim Wechsel der Klasse bleibt das Fach, wenn es dort unterrichtet wird.
    anzahl(g) = was offen ist; die Zahl hat immer ihren Platz, damit beim Wechsel der Seite nichts springt */
+/* ein Kurs steht oben mit seinem Jahrgang wie eine Klasse: „09 Technik“ und „09TC“ werden „09“, daneben steht das Fach */
+const klasseKurz=k=>k.kurs&&(/^\d{1,2}[a-z]?(?=\s|$)/i.exec(k.name)||/^\d{1,2}/.exec(k.name))?.[0]||k.name;
 function gruppenWahl(anzahl=()=>0){
-  const jetzt=gruppe(ui.g), K=[...new Set(S.gruppen.map(g=>g.kl))], zahl=L=>{const n=L.reduce((a,g)=>a+anzahl(g.id),0);return n?`<small class="anz">${n}</small>`:""};
-  return `<div class="gruppen wg"><div class="wgr" role="group" aria-label="Klasse">${K.map(k=>{const L=S.gruppen.filter(g=>g.kl===k);return kn("gruppe",esc(klasse(k).name)+zahl(L),{g:(L.find(g=>g.fach===jetzt?.fach)||L[0]).id,kl:k},"wkl",k===jetzt?.kl)}).join("")}</div><i class="wst"></i><div class="wgr" role="group" aria-label="Fach">${S.gruppen.filter(g=>g.kl===jetzt?.kl).map(g=>kn("gruppe",esc(fachKurz(g.fach))+zahl([g]),{g:g.id},fachKlasse(g.fach),g===jetzt)).join("")}</div></div>`;
+  const jetzt=gruppe(ui.g), an=g=>klasseKurz(klasse(g.kl)), da=jetzt&&an(jetzt), K=[...new Set(S.gruppen.map(an))], F=S.gruppen.filter(g=>an(g)===da), zahl=L=>{const n=L.reduce((a,g)=>a+anzahl(g.id),0);return n?`<small class="anz">${n}</small>`:""};
+  return `<div class="gruppen wg"><div class="wgr" role="group" aria-label="Klasse">${K.map(k=>{const L=S.gruppen.filter(g=>an(g)===k), z=L.find(g=>g.fach===jetzt?.fach)||L[0];return kn("gruppe",esc(k)+zahl(L),{g:z.id,kl:z.kl},"wkl",k===da)}).join("")}</div><i class="wst"></i><div class="wgr" role="group" aria-label="Fach">${F.map(g=>kn("gruppe",esc(F.filter(q=>q.fach===g.fach).length>1&&klasse(g.kl).kurs?gName(g.id):fachKurz(g.fach))+zahl([g]),{g:g.id},fachKlasse(g.fach),g===jetzt)).join("")}</div></div>`;
 }
 /* alle Filter mit ihren Namen, damit Auswahl und Hinweis bei leerer Liste gleich heißen */
 const FILTER={
@@ -64,7 +66,9 @@ function gebPlan(d,freitag){
 /* die 20 Fachfarben, oben satt, unten hell */
 const farbWahl=(aktion,jetzt,daten={})=>`<div class="pal">${FACHFARBEN.map(([f,n])=>kn(aktion,(f===jetzt?"✓ ":"")+n,{...daten,f},"fb q-"+f+(f===jetzt?" an":""))).join("")}</div>`;
 function vPlan(){
-  const n=stdZahl(), naechste=jetzt().t?.key, h=heute(); let x="";
+  const n=stdZahl(), naechste=jetzt().t?.key, h=heute(), mk=markArten(); let x="";
+  /* heute: getönte Spalte, der rote Strich zeigt die Uhrzeit (uhrStellen) */
+  const ht=Array.from({length:5},(_,i)=>plus(ui.w,i)).indexOf(h); if(ht>=0) x+=`<div class="tgs" style="grid-column:${ht+2}"></div>`;
   /* nach diesen Stunden ist eine Pause; sie bekommt eine eigene schmale Zeile */
   const P=Array.from({length:n-1},(_,i)=>i+1).filter(s=>{const e=S.zeiten[s-1]?.[1],b=S.zeiten[s]?.[0];return e&&b&&e<b});
   const zeile=s=>s+1+P.filter(p=>p<s).length, platz=(s,len)=>`grid-row:${zeile(s)}/${zeile(s+len-1)+1}`;
@@ -91,13 +95,15 @@ function vPlan(){
       const g=gruppe(t.g), l=t.ns?[]:S.lst.filter(l=>lstPasst(l,t)), N=tag.filter(q=>q.std<t.std+t.len&&t.std<q.std+q.len), neben=N.length>1?`;width:calc(${100/N.length}% - 2px);margin-left:${N.indexOf(t)*100/N.length}%`:"";
       if(t.vt){const a=`<b>${esc(t.vt)}</b><span class="abw">Vertretung</span>`;x+=`<div class="block vt" style="grid-column:${i+2};${platz(t.std,t.len)}${neben}"><button class="auf" data-a="paVtAuf" data-d="${d}" data-std="${t.std}" data-len="${t.len}" title="Vertretung ändern">${a}</button></div>`;continue}
       if(t.ns){const W=nachschreiber(t.ns).map(s=>s.vor+" "+s.nach[0]+".").join(", ");x+=`<div class="block ${fachKlasse(g.fach)} lang" style="grid-column:${i+2};${platz(t.std,t.len)}${neben}"><button class="auf" data-a="lstAuf" data-id="${t.ns.id}" title="${esc("Nachschreiben: "+t.ns.titel+", "+W)}"><b>${esc(gName(t.g))}</b><span><strong>Nach&shy;schreiben</strong></span><span>${esc(W)}</span></button></div>`;continue}
-      const th=stdThema(t);
+      const th=stdThema(t), vor=t.aus?[]:lstDanach(t);
+      /* in einer kurzen Stunde ist nur für zwei Zeilen Platz, dann entfällt die Reihe */
+      const kurz=t.len===1&&!t.aus&&l.length+vor.length>1;
       x+=`<div class="block ${fachKlasse(g.fach)}${ui.pz?.key===t.key?" wahlb":""}${t.key===naechste?" naechste":""}${t.aus?" aus":""}${t.len>1?" lang":""}" style="grid-column:${i+2};${platz(t.std,t.len)}${neben}">
-      <button class="auf" ${ui.pa?`data-a="paWahl" data-key="${t.key}" title="Stunde ändern"`:`data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"`}><b>${esc(gName(t.g))}</b>${(a=>a?`<span class="abw">${esc(a)}</span>`:"")(abwText(t))}${l.map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}${th&&t.len>1?`<span class="thp">${esc(th)}</span>`:""}<span>${t.aus?"Ausfall":t.r?(t.n1===t.n2?t.n1:t.n1+"–"+t.n2)+"/"+reihe(t.r).std+" · "+esc(th&&t.len===1?th:reihe(t.r).titel):th&&t.len===1?esc(th):t.zus?"zusätzlich":"ohne Reihe"}</span></button></div>`;
+      <button class="auf" ${ui.pa?`data-a="paWahl" data-key="${t.key}" title="Stunde ändern"`:`data-a="stunde" data-key="${t.key}" data-m="sitz" title="Sitzplan öffnen"`}><b>${esc(gName(t.g))}</b>${(a=>a?`<span class="abw">${esc(a)}</span>`:"")(abwText(t))}${l.filter(l=>!mk.includes(l.art)).map(l=>`<span><strong>${esc(l.titel)}</strong></span>`).join("")}${th&&t.len>1?`<span class="thp">${esc(th)}</span>`:""}${kurz?"":`<span>${t.aus?"Ausfall":t.r?(t.n1===t.n2?t.n1:t.n1+"–"+t.n2)+"/"+reihe(t.r).std+" · "+esc(th&&t.len===1?th:reihe(t.r).titel):th&&t.len===1?esc(th):t.zus?"zusätzlich":"ohne Reihe"}</span>`}${t.aus?"":l.filter(l=>mk.includes(l.art)).map(l=>`<span class="lstr">${esc(l.titel)}</span>`).join("")+vor.map(l=>`<span class="lstr vor">${langDatum(l.von||l.d).slice(0,9)} ${esc(l.art)}</span>`).join("")}</button></div>`;
     }
   }
   return bau(`<h1>KW ${kw(ui.w)}</h1><span class="leise">${kurzDatum(ui.w)}–${kurzDatum(plus(ui.w,4))}${plus(ui.w,4).slice(0,4)}</span><span class="lueck"></span>${kn("paAn","Ändern",{},"",!!ui.pa)}
-  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():""}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}</div>`);
+  <select data-c="springe" class="zeitw" aria-label="Gehe zu Termin">${opt("","Gehe zu …","")}${TERMINE().map(([d,n])=>opt(d,kurzDatum(d)+" "+n)).join("")}</select><button data-a="woche" data-n="-7" aria-label="Woche zurück" class="pfeil">‹</button><button data-a="woche" data-n="0" class="heutew" title="Aktuelle Woche">Heute</button><button data-a="woche" data-n="7" aria-label="Woche weiter" class="pfeil">›</button>`,`${ui.pa?abwStreif():""}<div class="woche${n>6?" eng":""}${ui.pa?" abwm":""}" style="--n:${n};--p:${P.length};grid-template-rows:auto ${Array.from({length:n},(_,i)=>"minmax(0,1fr)"+(P.includes(i+1)?" 16px":"")).join(" ")}">${x}${ht>=0&&!frei(h)?'<div class="uhrs" hidden><b></b></div>':""}</div>`);
 }
 
 /* ---------- Unterrichtsstunde: Sitzplan oder Liste ---------- */
@@ -135,6 +141,7 @@ function grStreif(t,p){
 }
 /* links die letzte Stunde mit Notiz und Hausaufgabe, rechts die neuen Felder; im Sitzplan neben dem Pult */
 function haZeile(t,mitte=""){
+  const D=t.aus?[]:lstDanach(t); if(D.length) mitte=`<div class="pvor">${mitte}${D.map(l=>`<button data-a="lstAuf" data-id="${l.id}" title="${esc(l.titel)} in Schriftliches öffnen">Nächste Stunde<b>${esc(l.art)} ${langDatum(l.von||l.d).slice(0,9)}</b></button>`).join("")}</div>`;
   const v=vorStunde(t), n=v&&[stdThema(v),S.std[v.key]?.notiz].filter(Boolean).join(" · "), h=v&&haText(v), i=S.std[t.key]||{}, l=stdLst(t);
   const feld=(c,k,name,wert,platz,zu)=>`<label class="fe"><b>${name}</b><input data-c="${c}" data-k="${k}" value="${esc(wert||"")}"${zu?" disabled":""} placeholder="${platz}" aria-label="${name}"></label>`;
   return `<div class="haz${mitte?" mitp":""}"><button class="hah" data-a="hist" title="Alle Stunden öffnen"><b>${v?"Letzte Stunde "+langDatum(v.d).slice(0,9):"Erste Stunde"}<i>Alle Stunden</i></b>${n?`<span class="${h?"":"zwei"}">${esc(n)}</span>`:""}${h?`<span><span class="leise">Hausaufgabe:</span> ${esc(h)}</span>`:""}${n||h||!v?"":'<span class="leise">Nichts notiert</span>'}</button>${mitte}<div class="haf">${feld("stundenThema","th","Thema der Stunde",stdThema(t),"")}${feld("stundenNotiz","sn","Notiz zur Stunde",i.notiz,"auch nächstes Mal zu sehen")}${feld("stundenHa","ha","Neue Hausaufgabe",i.ha,"bis zur nächsten Stunde",t.aus)}<div class="fl"><label class="fe"><b>Schriftliche Leistung</b><select data-c="stundenLst" aria-label="Schriftliche Leistung">${opt("-","keine",l?.id||"-")}${S.lst.filter(q=>q.g===t.g).sort((a,b)=>a.d<b.d?1:-1).map(q=>opt(q.id,q.titel+" · "+lstDatum(q),l?.id)).join("")}<optgroup label="Neu anlegen">${LARTEN.map(a=>opt("neu:"+a,"+ "+a,"")).join("")}</optgroup></select></label>${l?kn("lstAuf","Öffnen",{id:l.id}):""}</div></div></div>`;
@@ -668,6 +675,7 @@ function vEinst(){
     <div class="zeile"><span class="lab">Animationen</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("bewegt",n,{w},"",bewegt===(w==="1"))).join("")}</span><span class="leise">Weiche Übergänge beim Wechsel der Reiter, nur auf diesem Gerät</span></div>
     <div class="zeile"><span class="lab">Zeilen färben</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("zeilen",n,{w},"",streifen===(w==="1"))).join("")}</span><span class="leise">Jede zweite Zeile in der Farbe der Seite, nur auf diesem Gerät</span></div>
     <div class="zeile"><span class="lab">Fachfarbe oben</span><span class="seg vg">${[["1","An"],["0","Aus"]].map(([w,n])=>kn("kopfFarbe",n,{w},"",kopfbunt===(w==="1"))).join("")}</span><span class="leise">Klasse und Fach in der Kopfzeile wie im Stundenplan, nur auf diesem Gerät</span></div>
+    <div class="zeile"><span class="lab">Im Stundenplan markieren</span>${LARTEN.map(a=>kn("markArt",a,{w:a},"",markArten().includes(a))).join("")}<span class="leise">Streifen in dieser Stunde und Hinweis in der Stunde davor</span></div>
     <div class="kacheln">${[["hell","Hell"],["dunkel","Dunkel"]].map(kachel).join("")}</div></div>
     <p class="leise">Ted ${BAU}, benannt nach ${esc(FORSCHER[wer.replace(/\d+$/,"")])}</p>`;
   }
